@@ -11,7 +11,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
-from custom_components.panel_assistant.client import InvalidResponseError
+from custom_components.panel_assistant.client_errors import InvalidResponseError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
@@ -175,8 +175,7 @@ async def test_repair_rechecks_loss_and_lock_before_the_actual_restart_command(
         # The Repair opens on its menu; only choosing Restart checks the panel.
         assert menu["menu_options"] == [
             "confirm_restart",
-            "send_report",
-            "support_report",
+            "support",
         ]
         response = await admin.post(
             f"/api/repairs/issues/fix/{menu['flow_id']}",

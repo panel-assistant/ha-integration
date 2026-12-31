@@ -18,7 +18,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiohttp import web
@@ -57,6 +57,8 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetState,
 )
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
+
+from .config_flow_helpers import CURRENT_FORMAT
 
 VENDOR_HOME = "com.eWeLinkControlPanel/.HomeActivity"
 FALLBACK_HOME = "com.android.settings/.FallbackHome"
@@ -129,6 +131,9 @@ case "${0##*/} $1 $2" in
     else
         echo "$2" > "$s/density"; echo "wm density $2" >> "$s/events"
     fi ;;
+# Android 8.1 keeps a reserved screen edge itself, so an uninstall leaves it.
+"wm overscan "*)
+    if [ "$2" = reset ]; then rm -f "$s/overscan"; else echo "$2" > "$s/overscan"; fi ;;
 "am force-stop"*) touch "$s/stopped/$2" ;;
 "am broadcast"*)
     stopped=
@@ -153,6 +158,9 @@ case "${0##*/} $1 $2" in
         n=$(($(cat "$f") - 1))
         if [ "$n" -le 0 ]; then rm "$f"; else echo "$n" > "$f"; fi
     done ;;
+"dumpsys package cloud.shelly.stargate")
+    [ ! -f "$s/shelly_version" ] || { echo "    versionName=$(cat "$s/shelly_version")"
+        echo "Hidden system packages:"; echo "    versionName=1.0.0"; } ;;
 "am "*|"dumpsys "*) ;;
 *) exit 1 ;;
 esac
@@ -328,7 +336,7 @@ class FakePanel:
 
 @pytest.fixture
 async def panel(
-    tmp_path: Path, socket_enabled: None
+    tmp_path: Path, socket_enabled: None, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[tuple[FakePanel, TestServer]]:
     fake = FakePanel(tmp_path)
     app = web.Application()
@@ -372,21 +380,21 @@ async def panel(
         assert address == pin.pinned
         return HaPaneldClient(session, PanelAddress("127.0.0.1", server.port), **kwargs)
 
-    with (
-        patch.object(removal, "HaPaneldClient", side_effect=panel_client),
-        patch.object(
-            removal,
-            "async_get_durable_adb_credential",
-            AsyncMock(return_value=SimpleNamespace(signer=object())),
-        ),
-        patch.object(removal, "async_pin_install_target", AsyncMock(return_value=pin)),
-        patch.object(removal, "async_probe_install_target", fake.probe),
-        patch.object(install_adb, "_async_connect", AsyncMock(return_value=object())),
-        patch.object(install_adb, "_async_close", AsyncMock()),
-        patch.object(install_adb, "_parse_identity_root", lambda *_args: None),
-        patch.object(install_adb, "_async_shell", fake.shell),
-    ):
-        yield fake, server
+    monkeypatch.setattr(removal, "HaPaneldClient", MagicMock(side_effect=panel_client))
+    monkeypatch.setattr(
+        removal,
+        "async_get_durable_adb_credential",
+        AsyncMock(return_value=SimpleNamespace(signer=object())),
+    )
+    monkeypatch.setattr(
+        removal, "async_pin_install_target", AsyncMock(return_value=pin)
+    )
+    monkeypatch.setattr(removal, "async_probe_install_target", fake.probe)
+    monkeypatch.setattr(install_adb, "_async_connect", AsyncMock(return_value=object()))
+    monkeypatch.setattr(install_adb, "_async_close", AsyncMock())
+    monkeypatch.setattr(install_adb, "_parse_identity_root", lambda *_args: None)
+    monkeypatch.setattr(install_adb, "_async_shell", fake.shell)
+    yield fake, server
     await server.close()
 
 
@@ -396,6 +404,7 @@ def _entry(hass: HomeAssistant, server: TestServer, status: Any = None) -> Any:
         title="Test display",
         unique_id="a" * 64,
         data={CONF_ADDRESS: f"127.0.0.1:{server.port}"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     if status is not None:
@@ -424,8 +433,7 @@ async def _choose_removal(admin: Any, menu: dict[str, Any]) -> dict[str, Any]:
     assert menu["type"] == "menu", menu
     assert menu["menu_options"] == [
         "confirm",
-        "send_report",
-        "support_report",
+        "support",
         "keep_app",
     ]
     response = await admin.post(
@@ -572,6 +580,76 @@ async def test_the_risks_link_names_the_panel_make_model_and_firmware(
     assert "Lounge" not in str(link)
     assert "Test" not in str(link)
     assert fake.installed == [PACKAGE_ID]
+
+
+@pytest.mark.parametrize("version", ["2.8.4", None], ids=["readable", "unreadable"])
+async def test_the_risks_link_names_a_shellys_own_firmware(
+    hass: HomeAssistant, panel: tuple[FakePanel, TestServer], version: str | None
+) -> None:
+    """Android's build ID never changes on a Shelly; its app's version does."""
+    fake, server = panel
+    fake.set(
+        installed=[PACKAGE_ID, "cloud.shelly.stargate"], firmware="RD2A.211001.002"
+    )
+    if version is not None:
+        fake.set(shelly_version=version)
+
+    form = await _open_form(hass, _entry(hass, server))
+
+    link = URL(form["description_placeholders"]["risks_url"])
+    assert link.query.get("fw") == version
+
+
+@pytest.mark.parametrize(
+    ("shelly", "build", "reported", "named"),
+    [
+        (True, "RD2A.211001.002", "2.8.4", "2.8.4"),
+        (True, "RD2A.211001.002", "RD2A.211001.002", None),
+        (True, None, "RD2A.211001.002", None),
+        (True, "RD2A.211001.002", None, None),
+        (True, "RD2A.211001.002", "2" * 81, None),
+        (False, "RD2A.211001.002", "2.8.4", "RD2A.211001.002"),
+    ],
+    ids=["shelly", "older-app", "build-unread", "no-status", "too-long", "other-panel"],
+)
+async def test_the_risks_link_over_the_session_names_no_android_build(
+    hass: HomeAssistant,
+    panel: tuple[FakePanel, TestServer],
+    monkeypatch: pytest.MonkeyPatch,
+    shelly: bool,
+    build: str | None,
+    reported: str | None,
+    named: str | None,
+) -> None:
+    """The app's helper reads Android's build ID; the app's status knows better."""
+    _fake, server = panel
+    status = PanelStatus(
+        warning_count=0,
+        capability_count=0,
+        panel_assistant_hardware={"firmware": reported} if reported else None,
+    )
+    target = SimpleNamespace(address="127.0.0.1", local_commands=object())
+    monkeypatch.setattr(
+        removal, "async_app_target", AsyncMock(return_value=(target, None))
+    )
+    monkeypatch.setattr(
+        removal,
+        "async_move_step",
+        AsyncMock(
+            return_value=install_adb.MoveObservation(
+                legacy_installed=False,
+                successor_installed=True,
+                home=PACKAGE_ID,
+                firmware=build,
+                shelly_installed=shelly,
+            )
+        ),
+    )
+
+    form = await _open_form(hass, _entry(hass, server, status))
+
+    link = URL(form["description_placeholders"]["risks_url"])
+    assert link.query.get("fw") == named
 
 
 @pytest.mark.parametrize(
@@ -1056,8 +1134,8 @@ async def test_device_action_waits_for_owner_confirmation_then_deletes_entry(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.device import panel_display_name
-    from custom_components.panel_assistant.repairs_removal import removal_issue_id
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.panel_names import panel_display_name
 
     from .test_native import _setup
 
@@ -1145,10 +1223,8 @@ async def test_options_removal_posts_no_press_notice(
     from homeassistant.components import persistent_notification
     from homeassistant.helpers import issue_registry as ir
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     from .test_native import _setup
 
@@ -1221,10 +1297,8 @@ async def test_deleted_entry_withdraws_an_open_removal_confirmation(
 ) -> None:
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1279,10 +1353,8 @@ async def test_uninstall_keeps_repair_until_entry_deletion_has_completed(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1332,7 +1404,7 @@ async def test_options_uninstall_retains_retry_when_entry_deletion_is_interrupte
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import removal_issue_id
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1369,10 +1441,8 @@ async def test_repair_keeps_request_when_home_assistant_declines_entry_deletion(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1648,10 +1718,8 @@ async def test_repair_keeps_failed_app_removal_retryable(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1760,10 +1828,8 @@ async def test_the_owner_can_withdraw_a_removal_request_and_keep_the_app(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1805,11 +1871,9 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
     """The Repair offers its own Allow step instead of naming one it lacks."""
     from homeassistant.setup import async_setup_component
 
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
     from custom_components.panel_assistant.removal import REASON_ADB_AUTHORIZATION
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1846,7 +1910,7 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
         return "adb_still_unauthorized"
 
     with patch(
-        "custom_components.panel_assistant.config_flow.async_authorize_existing_panel_adb",
+        "custom_components.panel_assistant.adb_authorization.async_authorize_existing_panel_adb",
         wait_for_panel,
     ):
         try:
@@ -1912,10 +1976,8 @@ async def test_a_missing_original_launcher_is_named_with_its_fix(
     it; an older app's no-replacement-home keeps its own message."""
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -2205,7 +2267,7 @@ async def test_vendor_brightness_failure_preserves_app_and_retry_restores(
     }
     entry = _entry(hass, server)
     result = await _remove(hass, entry)
-    assert result.get("errors") == {"base": "removal_home_not_handed"}
+    assert result.get("errors") == {"base": "removal_brightness_not_restored"}
     assert fake.installed == [PACKAGE_ID]
     assert not any(event.startswith("uninstall") for event in fake.read()["events"])
     fake.vendor_brightness = "restored"
@@ -2266,7 +2328,7 @@ async def test_local_session_validates_vendor_brightness_before_home_acknowledge
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     from custom_components.panel_assistant import local_adb
-    from custom_components.panel_assistant.client import HandBackRefusedError
+    from custom_components.panel_assistant.client_errors import HandBackRefusedError
 
     from .test_local_adb import _panel
     from .test_transport import _receive

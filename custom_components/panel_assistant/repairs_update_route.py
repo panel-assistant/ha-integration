@@ -27,6 +27,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name
 from .status import PanelStatus
 
 ISSUE_NO_UPDATE_ROUTE = "no_update_route"
@@ -99,8 +100,6 @@ def async_reconcile_update_route_issue(
     if has_route:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
-
-    from .device import panel_display_name
 
     ir.async_create_issue(
         hass,

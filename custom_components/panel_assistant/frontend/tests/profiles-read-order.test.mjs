@@ -79,3 +79,21 @@ test('a panel whose read failed once is read on the next push and counts as curr
   hass.ws.length=0;await hass.push();await settle();
   assert.deepEqual(asked(hass,'panel'),[],'answered: no further reads');
 });
+
+test('a failed first read says so, and a read after reconnecting shows as reading until it answers',async()=>{
+  const {hass,state}=fixture([panel('kitchen','Kitchen')]);
+  const shows=message=>text($('#pr-installed')).includes(message.replace('{panel}','Kitchen'));
+  const first=deferred();state.read=()=>first.promise;
+  const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.ok(shows(M.installedReading),'the first read is still running');
+  first.resolve(null);await settle();
+  assert.ok(shows(M.installedNotRead),'the read failed');
+  state.panels=[panel('kitchen','Kitchen',false)];
+  await hass.push([{...row('kitchen','unreachable','Kitchen'),catalog:0}]);await settle();
+  const second=deferred();state.read=()=>second.promise;
+  state.panels=[panel('kitchen','Kitchen')];
+  await hass.push([{...row('kitchen','reachable','Kitchen'),catalog:0}]);await settle();
+  assert.ok(shows(M.installedReading),'the new read is still running');
+  second.resolve(catalog(summary(used)));await settle();
+  assert.ok(shows('Fleet hardware'));
+});

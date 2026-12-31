@@ -25,9 +25,11 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_BEFORE_UPDATE,
     TRIGGER_SCHEDULED,
-    PanelBackupInvalidError,
     PanelBackupStore,
     retained_snapshot_ids,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupInvalidError,
     verify_panel_backup,
 )
 

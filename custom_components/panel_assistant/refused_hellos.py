@@ -26,6 +26,8 @@ DATA_REFUSED_HELLOS: Final = "refused_hellos"
 # panel has stopped calling in, and an add attempt is not explained by it.
 REFUSED_HELLO_TTL: Final = timedelta(minutes=30)
 MAX_REFUSED_HELLOS: Final = 16
+_DATA_REFUSED_CALLS: Final = "refused_calls"
+_MAX_REFUSED_CALLS: Final = 64
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +107,30 @@ def async_record_refused_hello(
 def async_forget_refused_hello(hass: HomeAssistant, did: str) -> None:
     """Forget a panel whose session is now accepted."""
     hass.data.get(DOMAIN, {}).get(DATA_REFUSED_HELLOS, {}).pop(did, None)
+    _refused_calls(hass).pop(did, None)
+
+
+def _refused_calls(hass: HomeAssistant) -> dict[str, datetime]:
+    calls: dict[str, datetime] = hass.data.setdefault(DOMAIN, {}).setdefault(
+        _DATA_REFUSED_CALLS, {}
+    )
+    return calls
+
+
+@callback
+def async_note_call(hass: HomeAssistant, did: str) -> None:
+    """Count a hello as refused, for whatever reason, until it is accepted."""
+    calls = _refused_calls(hass)
+    calls.pop(did, None)
+    calls[did] = dt_util.utcnow()
+    if len(calls) > _MAX_REFUSED_CALLS:
+        del calls[next(iter(calls))]
+
+
+@callback
+def async_last_refused_call(hass: HomeAssistant, did: str) -> datetime | None:
+    """When this panel last called without being accepted since."""
+    return _refused_calls(hass).get(did)
 
 
 @callback

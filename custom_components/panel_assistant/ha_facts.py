@@ -8,6 +8,8 @@ session that grants management is sent a section again whenever its value
 changes (for the roster: a panel joining, leaving, moving or renamed): a
 changed ``area`` as ``ha_area.refresh`` (which an older panel answers by
 reading its Area again, as before), anything else as ``ha_facts.update``.
+An Area chosen on the panel comes back as ``panel_assistant/area``, which moves
+that panel's own device.
 Each session remembers what was delivered so failed pushes can be retried
 on the next trigger.
 """
@@ -15,10 +17,13 @@ on the next trigger.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Final
 
+import voluptuous as vol
 from homeassistant.auth.models import User
+from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
@@ -27,14 +32,21 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .address import normalize_interface_address
-from .client import (
-    InvalidAddressError,
-    PanelAddress,
-    normalize_address,
+from .assist_pipelines import async_get_pipelines
+from .client import PanelAddress, normalize_address
+from .client_errors import InvalidAddressError
+from .const import (
+    CONF_RELAY_LABELS,
+    DOMAIN,
+    MAX_RELAY_LABEL_LENGTH,
+    MAX_RELAY_LABELS,
 )
-from .const import DOMAIN
+from .device import async_settle_install_area
+from .shared_settings import MAX_PIPELINE_ID
 from .transport_protocol import (
+    AREA_SCHEMA,
+    ERR_INVALID_VALUE,
+    ERR_SESSION_UNKNOWN,
     FEATURE_HA_FACTS_PANELS,
     MANAGE_HA_AREA_REFRESH,
     MANAGE_HA_FACTS_UPDATE,
@@ -48,6 +60,7 @@ from .transport_sessions import (
     async_manage,
     session_manages,
 )
+from .wire_values import normalize_interface_address
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,6 +73,48 @@ _UNKNOWN_COMMAND: Final = "unknown_command"
 # The section each op carries; every other section goes as ``ha_facts.update``.
 _AREA: Final = "area"
 _PANELS: Final = "panels"
+_RELAY_LABELS: Final = "relay_labels"
+
+
+def session_relay_count(session: PanelSession | None) -> int:
+    """Return the highest 1-based relay index a session describes, or 0."""
+    if session is None:
+        return 0
+    highest = 0
+    for descriptor in session.descriptors.values():
+        if descriptor.get("family") != "relay":
+            continue
+        index = descriptor.get("index")
+        if (
+            isinstance(index, int)
+            and not isinstance(index, bool)
+            and 1 <= index <= MAX_RELAY_LABELS
+            and index > highest
+        ):
+            highest = index
+    return highest
+
+
+def relay_labels_from_options(options: Any) -> dict[str, str]:
+    """Return normalized 1-based relay labels from an entry's options mapping."""
+    if not isinstance(options, Mapping):
+        return {}
+    raw = options.get(CONF_RELAY_LABELS)
+    if not isinstance(raw, Mapping):
+        return {}
+    labels: dict[str, str] = {}
+    for key, value in raw.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            continue
+        if not key.isdigit():
+            continue
+        index = int(key)
+        if not (1 <= index <= MAX_RELAY_LABELS) or str(index) != key:
+            continue
+        cleaned = value.strip()
+        if cleaned and len(cleaned) <= MAX_RELAY_LABEL_LENGTH:
+            labels[key] = cleaned
+    return labels
 
 
 def _fits(*values: str | None) -> bool:
@@ -101,10 +156,7 @@ def _site(hass: HomeAssistant) -> dict[str, Any] | None:
 def _pipelines(hass: HomeAssistant) -> dict[str, Any] | None:
     if "assist_pipeline" not in hass.config.components:
         return None
-    from homeassistant.components.assist_pipeline import (
-        PipelineNotFound,
-        async_get_pipelines,
-    )
+    from homeassistant.components.assist_pipeline import PipelineNotFound
     from homeassistant.components.assist_pipeline.pipeline import (
         async_get_pipeline,
     )
@@ -120,7 +172,8 @@ def _pipelines(hass: HomeAssistant) -> dict[str, Any] | None:
             "tts_language": pipeline.tts_language,
         }
         for pipeline in async_get_pipelines(hass)
-        if _fits(pipeline.id, pipeline.name, pipeline.tts_language)
+        if len(pipeline.id) <= MAX_PIPELINE_ID
+        and _fits(pipeline.name, pipeline.tts_language)
     ][:MAX_PIPELINES]
     return {
         "preferred_pipeline": preferred if _fits(preferred) else None,
@@ -252,6 +305,10 @@ def async_build_ha_facts(
         facts["pipelines"] = pipelines
     if _supports_roster(session):
         facts[_PANELS] = _panels(hass, session)
+    entry = hass.config_entries.async_get_entry(entry_id)
+    labels = relay_labels_from_options(entry.options) if entry is not None else {}
+    if labels or session_relay_count(session) > 0 or session.ha_facts_relay_labels_sent:
+        facts[_RELAY_LABELS] = labels
     return facts
 
 
@@ -282,6 +339,8 @@ class HaFacts:
     def hello(self, session: PanelSession, user: User) -> dict[str, Any]:
         """Return the facts for an accepted hello and remember them as sent."""
         facts = async_build_ha_facts(self._hass, session, user)
+        if _RELAY_LABELS in facts:
+            session.ha_facts_relay_labels_sent = True
         session.ha_facts_sent = dict(facts)
         return facts
 
@@ -329,6 +388,8 @@ class HaFacts:
                 )
                 if not (changed := _changed(session, facts, area)):
                     return
+                if _RELAY_LABELS in changed:
+                    session.ha_facts_relay_labels_sent = True
                 session.ha_facts_sent.update(changed)
                 try:
                     await async_manage(self._hass, session, op, args={"ha": changed})
@@ -363,14 +424,18 @@ class HaFacts:
     def attach(self, entry: ConfigEntry) -> Callable[[], None]:
         """Follow the facts for one entry; the first attach starts the listeners."""
         address = entry.data.get(CONF_ADDRESS)
+        labels = relay_labels_from_options(entry.options)
 
-        async def address_changed(_hass: HomeAssistant, updated: ConfigEntry) -> None:
-            nonlocal address
+        async def entry_changed(_hass: HomeAssistant, updated: ConfigEntry) -> None:
+            nonlocal address, labels
             if (current_address := updated.data.get(CONF_ADDRESS)) != address:
                 address = current_address
                 self.refresh_all()
+            if (current_labels := relay_labels_from_options(updated.options)) != labels:
+                labels = current_labels
+                self.refresh(async_get_sessions(self._hass).get(updated.entry_id))
 
-        unsubscribe_address = entry.add_update_listener(address_changed)
+        unsubscribe_address = entry.add_update_listener(entry_changed)
         if not self._entries:
             bus = self._hass.bus
             self._unsubscribe = [
@@ -428,3 +493,35 @@ def async_get_ha_facts(hass: HomeAssistant) -> HaFacts:
     if facts is None:
         facts = domain_data[DATA_HA_FACTS] = HaFacts(hass)
     return facts
+
+
+@callback
+@websocket_command(vol.All(AREA_SCHEMA))
+def ws_area(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Move the asking panel's own device to an Area that exists, or to none.
+
+    The device is the session's, never one the message names. No administrator
+    account is needed: a panel's own account usually is not one. The panel
+    learns the result as it learns any other move, by ``ha_area.refresh``.
+    """
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    registry = dr.async_get(hass)
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, session.entry_id), session.entry_id
+    )
+    area_id = msg["area_id"]
+    if device is None or (
+        area_id is not None and ar.async_get(hass).async_get_area(area_id) is None
+    ):
+        connection.send_error(msg["id"], ERR_INVALID_VALUE, "No such device or area.")
+        return
+    # Choosing none is an answer too: the install default must not fill it in.
+    if (entry := hass.config_entries.async_get_entry(session.entry_id)) is not None:
+        async_settle_install_area(hass, entry)
+    registry.async_update_device(device.id, area_id=area_id)
+    connection.send_result(msg["id"])

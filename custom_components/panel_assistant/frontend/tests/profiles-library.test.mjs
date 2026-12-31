@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mount, fakeHass, tick, markup } from './fixtures/sidebar-harness.mjs';
+import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 
+const M=ENGLISH_MESSAGES.profiles;
 const ref={id:'panel',revision:'a'.repeat(64)};
 const profile={key:'stock:panel:a',ref,display_name:'<b>Panel</b>',content_version:'1.0',source:'stock',yaml:'schema: 2\nid: panel\n'};
 const panelProfile={ref,display_name:'Panel',origin:'bundled',compatible:true,matches_this_device:true};
@@ -181,6 +183,24 @@ test('dirty YAML survives list refresh, inspect, reconnect and edits during save
   assert.equal(calls(hass).find(m=>m.action==='save').yaml,'first edit');
 });
 
+// Home Assistant drops the whole page element when its browser tab has been hidden for five minutes, or when
+// another Home Assistant page opens, and builds a new one on return. The address is the same both times.
+test('an unsaved profile is still there after Home Assistant removes the page and builds it again',async()=>{
+  const {hass}=fixture();
+  const first=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click(first.$,'new');
+  const draft='schema: 2\nid: my-wall\ndisplay_name: My wall\n';
+  first.$('#pr-yaml').value=draft;first.$('#pr-yaml').fire('input');
+  // Control: while the page element stays, a library change and a reconnect both keep the draft.
+  await hass.notice('profiles');hass.connection.listeners.get('ready')?.();for(let n=0;n<4;n++)await tick();
+  assert.equal(first.$('#pr-yaml').value,draft,'the draft is kept while the page stays');
+  assert.equal(calls(hass).some(m=>m.action==='save'),false,'the draft was never saved');
+
+  first.panel.isConnected=false;first.panel.disconnectedCallback();await tick();
+  const second=await mount(hass,false,'/all/profiles');for(let n=0;n<4;n++)await tick();
+  assert.equal(second.$('#pr-yaml').value,draft,`the owner's unsaved YAML is back (status shown: "${second.$('#pr-status').textContent}")`);
+});
+
 test('a panel-only custom row copies that exact revision to the library, and a library row is used by assigning it',async()=>{
   const f=fixture();
   const localRef={id:'local',revision:'e'.repeat(64)};
@@ -356,8 +376,8 @@ test('Validate checks the unsaved editor text on the target panel and lists issu
   click($,'validate');await tick();await tick();
   assert.deepEqual(calls(hass).find(m=>m.action==='validate'),{type:'panel_assistant/profiles',action:'validate',entry_id:'one',yaml:'schema: 2\ndisplay:\n  width_px: wide\n'});
   assert.deepEqual(issueRows($).map(row=>[row.className,row.children[0].textContent,row.children[1].textContent]),[
-    ['profile-issue error','display.width_px','expected an integer'],
-    ['profile-issue error','error','odd severity'],
+    ['profile-issue error','Error · display.width_px','expected an integer'],
+    ['profile-issue error','Error','odd severity'],
   ]);
   assert.equal($('#pr-status').getAttribute('data-kind'),'error');
   assert.equal(calls(hass).some(m=>m.action==='save'),false,'validation stores nothing');
@@ -386,19 +406,20 @@ test('the coloured editor replaces the textarea, takes the panel schema, marks i
   globalThis.ProfileCodeEditor={create(host,options){
     const editor={host,options,value:options.value,readOnly:options.readOnly,schema:null,diagnostics:[],
       getValue:()=>editor.value,setValue:v=>{editor.value=v;options.onChange(v);},setReadOnly:v=>{editor.readOnly=v;},
-      setSchema:v=>{editor.schema=v;},setDiagnostics:v=>{editor.diagnostics=v;},focus(){}};
+      setSchema:v=>{editor.schema=v;},setDiagnostics:v=>{editor.diagnostics=v;},focus(){},destroy(){}};
     made.push(editor);return editor;
   }};
   try {
     const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
-    assert.equal(made.length,1);const editor=made[0];
+    let editor=made.at(-1);
     assert.equal(editor.host,$('#pr-editor'));assert.equal($('#pr-editor').hidden,false);assert.equal($('#pr-yaml').hidden,true);
     assert.equal(editor.value,profile.yaml);
     assert.equal(editor.readOnly,true,'a supplied profile is read-only');
     assert.deepEqual(editor.schema,fields);
     assert.deepEqual(calls(hass).find(m=>m.action==='schema'),{type:'panel_assistant/profiles',action:'schema',entry_id:'one'});
     assert.equal($('#pr-save').disabled,true,'loading text is not an edit');
-    click($,'fork');assert.equal(editor.readOnly,false);
+    click($,'fork');editor=made.at(-1);
+    assert.deepEqual([editor.value,editor.readOnly,editor.schema],[profile.yaml,false,fields],'the copy has an editor of its own');
     click($,'validate');await tick();await tick();
     assert.equal(calls(hass).find(m=>m.action==='validate').yaml,profile.yaml);
     const at=profile.yaml.indexOf('id: panel');
@@ -415,13 +436,13 @@ test('the coloured editor takes Home Assistant\'s light or dark choice at creati
   const made=[];
   globalThis.ProfileCodeEditor={create(host,options){
     const editor={options,value:options.value,themes:[],getValue:()=>editor.value,setValue:v=>{editor.value=v;},setReadOnly(){},
-      setSchema(){},setDiagnostics(){},setTheme:v=>{editor.themes.push(v);},focus(){}};
+      setSchema(){},setDiagnostics(){},setTheme:v=>{editor.themes.push(v);},focus(){},destroy(){}};
     made.push(editor);return editor;
   }};
   try {
     hass.themes={darkMode:true};
     const {panel}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
-    assert.equal(made.length,1);const editor=made[0];
+    const editor=made.at(-1);
     assert.equal(editor.options.theme,'dark','created in Home Assistant\'s dark mode, whatever the browser prefers');
     panel.hass={...hass,themes:{darkMode:false}};await tick();await tick();
     assert.deepEqual(editor.themes,['light']);
@@ -451,8 +472,17 @@ async function validateWith(reply) {
 test('after validation the changes against the active profile list each path with before and after, and one row per repeated issue',async()=>{
   const $=await validateWith(realReply([{path:'display_name',before:'Electron WF1589T',after:'Unknown panel'},{path:'hardware.camera',before:'true',after:null},{path:'<b>x</b>',before:null,after:'0'}]));
   assert.deepEqual(diffRows($),[['display_name','Electron WF1589T → Unknown panel'],['hardware.camera','true → (unset)'],['<b>x</b>','(unset) → 0']]);
-  assert.deepEqual(issueRows($).map(row=>row.children[0].textContent),['match.fallback']);
+  assert.deepEqual(issueRows($).map(row=>row.children[0].textContent),['Error · match.fallback']);
   assert.ok(!markup.some(html=>html.includes('<b>x</b>')),'changed paths are text, never markup');
+});
+
+test('a valid profile for different hardware says so instead of passing as valid',async()=>{
+  const reply=matches=>({outcome:'applied',result:{summary:{matches_this_device:matches,compatible:true,issues:[]},issues:[],diff_from_active:[],compatible:true}});
+  const status=async matches=>{const $=await validateWith(reply(matches));return [$('#pr-status').textContent,$('#pr-status').getAttribute('data-kind')];};
+  assert.deepEqual(await status(true),[M.valid,'ok']);
+  assert.deepEqual(await status(undefined),[M.valid,'ok'],'a panel that does not say is not accused');
+  assert.deepEqual(await status(false),[M.validOtherHardware,'info']);
+  assert.match(M.validOtherHardware,/do not fit the panel you checked it on/);
 });
 
 test('a validation with no differences says so, and before any validation the comparison shows nothing',async()=>{

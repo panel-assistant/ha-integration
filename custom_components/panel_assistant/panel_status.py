@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
-from .foreign_ha import foreign_ha_issue_id
+from .issue_ids import foreign_ha_issue_id
 
 if TYPE_CHECKING:
     from .coordinator import HaPaneldDataUpdateCoordinator

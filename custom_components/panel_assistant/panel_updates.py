@@ -7,6 +7,8 @@ through that panel's own update entity, by the ``update.install`` service that
 Update all also calls:
 
 - one panel at a time, in name order;
+- each panel is read just before its install, so one that has started running
+  the release since its last poll is not sent it again;
 - a panel that is offline is installed when it comes back, since its entity's
   state changes then and that starts a pass;
 - only the app build this Panel Assistant release declares
@@ -25,14 +27,17 @@ Update all also calls:
 - a failed install leaves the panel's one failed-update Repair, and Panel
   Assistant does not try that panel again while it stands; its Try again is
   the retry. A target that failed without a Repair is tried again after
-  ``RETRY_AFTER``, after the panel reconnects, or when the offer changes.
+  ``RETRY_AFTER``, once the panel has been offline, or when the offer changes.
+  A panel whose connection went before it answered the read is asked again over
+  its next one, at most once per ``RETRY_AFTER``.
 - a panel that was sent a build and has not shown it runs it stops the pass
   for that build on every panel: one that leaves the app unable to start is
   not installed on the rest. The saved update report is what says so, so it
-  holds across a restart or a reload; the panel reporting the build, a retry
-  that succeeds, the owner clearing the Repair or removing the panel, or a
-  different declared build ends it. A panel that was offline, or refused
-  before anything was sent, stops nobody.
+  holds across a restart or a reload; the panel showing its dashboard on the
+  build or finishing an update to a newer one, a retry that succeeds, the owner
+  clearing the Repair or removing the panel, or a different declared build ends
+  it. A panel that was offline, or refused before anything was sent, stops
+  nobody.
 
 While the setting is on the update entities report ``auto_update``. Home
 Assistant uses it only to refuse Skip; it still lists a pending update, so the
@@ -81,16 +86,26 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, LOADED_AT
+from .failure_store import async_unproven_app_builds
+from .issue_ids import adb_authorization_issue_id, panel_failure_issue_id
+from .runtime import DATA_PANEL_UPDATES, async_get_panel_updates
+from .transport_sessions import (
+    SIDEBAR_SESSION,
+    SIGNAL_SIDEBAR,
+    PanelSession,
+    async_get_sessions,
+    async_sidebar_changed,
+)
 from .update_offer import stable_retry_artifact
 
 if TYPE_CHECKING:
     from .release import ReleaseArtifact
-    from .repairs_failure import UnprovenAppBuild
+    from .renderer_order import RendererChoice
+    from .saved_updates import UnprovenAppBuild
     from .update import HaPaneldUpdateEntity
 
 _LOGGER = logging.getLogger(__name__)
 
-DATA_PANEL_UPDATES: Final = "panel_updates"
 STORAGE_KEY: Final = f"{DOMAIN}.panel_updates"
 STORAGE_VERSION: Final = 1
 # What a new install starts with.
@@ -116,9 +131,12 @@ class PanelUpdates:
         self._entities: dict[str, HaPaneldUpdateEntity] = {}
         # entry id -> (target, when) of the last automatic attempt.
         self._attempted: dict[str, tuple[str, float]] = {}
+        # entry id -> the connection its last read began on, if it got no answer.
+        self._unanswered: dict[str, PanelSession | None] = {}
+        # entry id -> when it was last asked again for that reason.
+        self._asked_again: dict[str, float] = {}
         self._task: asyncio.Task[None] | None = None
         self._again = False
-        self._running = False
         # entry id -> the wake for its retry after RETRY_AFTER.
         self._timers: dict[str, Callable[[], None]] = {}
         # The state listener on the panels' update entities, while it is on.
@@ -127,7 +145,7 @@ class PanelUpdates:
         # App builds some panel was sent and has not shown it runs, as the
         # running pass last read them.
         self._unproven: dict[UnprovenAppBuild, dict[str, str]] = {}
-        self._unlisten_entries: Callable[[], None] | None = None
+        self._unlisten_signals: list[Callable[[], None]] = []
 
     @property
     def enabled(self) -> bool:
@@ -137,9 +155,15 @@ class PanelUpdates:
     async def async_load(self) -> None:
         """Read the choice; at the first load decide it once and save it."""
         self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
-        self._unlisten_entries = async_dispatcher_connect(
-            self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
+        self._hass.bus.async_listen(
+            ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._repair_changed
         )
+        self._unlisten_signals = [
+            async_dispatcher_connect(
+                self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
+            ),
+            async_dispatcher_connect(self._hass, SIGNAL_SIDEBAR, self._sidebar_changed),
+        ]
         stored = await self._store.async_load()
         if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
             self._enabled = stored["enabled"]
@@ -167,8 +191,6 @@ class PanelUpdates:
 
     async def async_set_enabled(self, enabled: bool) -> None:
         """Save the owner's choice and show it on every panel's update."""
-        from .transport_sessions import async_sidebar_changed
-
         async with self._choosing:
             await self._async_choose(enabled)
         async_sidebar_changed(self._hass, "system")
@@ -181,6 +203,17 @@ class PanelUpdates:
         for entity in list(self._entities.values()):
             entity.set_auto_update(enabled)
         self.poke()
+
+    def offered_choice(self, entry_id: str) -> RendererChoice | None:
+        """Return the active entity's update choice, if one is available."""
+        entity = self._entities.get(entry_id)
+        return entity.offered_choice() if entity else None
+
+    @callback
+    def in_progress(self, entry_id: str) -> bool:
+        """Return whether a panel update is still being observed."""
+        entity = self._entities.get(entry_id)
+        return entity is not None and entity.in_progress
 
     @callback
     def add(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:
@@ -212,8 +245,17 @@ class PanelUpdates:
             self._listen()
 
     @callback
+    def _repair_changed(self, event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        # A panel whose Repair is gone is due again, and its retry may have come
+        # and gone while the Repair stood, or been lost in a restart.
+        if event.data["domain"] == DOMAIN and event.data["action"] == "remove":
+            self.poke()
+
+    @callback
     def _entry_changed(self, change: ConfigEntryChange, entry: ConfigEntry) -> None:
         if change is ConfigEntryChange.REMOVED and entry.domain == DOMAIN:
+            self._unanswered.pop(entry.entry_id, None)
+            self._asked_again.pop(entry.entry_id, None)
             self.poke()
 
     @callback
@@ -250,26 +292,52 @@ class PanelUpdates:
         self.poke()
 
     @callback
+    def _sidebar_changed(self, entry_id: str | None, topic: str) -> None:
+        if entry_id is not None and topic == SIDEBAR_SESSION:
+            self._ask_again_if_reconnected(entry_id)
+
+    @callback
+    def _ask_again_if_reconnected(self, entry_id: str) -> None:
+        """Look again at a panel whose read was lost with its connection.
+
+        Its entities stay available through a short drop, so ``_state_changed``
+        never hears of one. A panel whose every connection drops is left to its
+        retry: it would keep the pass from the panels after it.
+        """
+        session = async_get_sessions(self._hass).get(entry_id)
+        now = time.monotonic()
+        asked = self._asked_again.get(entry_id)
+        if (
+            entry_id in self._unanswered
+            and session is not None
+            and session is not self._unanswered[entry_id]
+            and (asked is None or now - asked >= RETRY_AFTER)
+        ):
+            self._asked_again[entry_id] = now
+            del self._unanswered[entry_id]
+            self._attempted.pop(entry_id, None)
+            self.poke()
+
+    @callback
     def poke(self) -> None:
         """Start a pass, or ask the running one to look again when it ends."""
         if not self._can_run():
             return
-        # A flag, not the task: the task starts eagerly, and a state write in
-        # its first step calls back here before it is assigned.
-        if self._running:
+        if self._task is not None:
             self._again = True
             return
         # Whether a build is unproven is read by the pass itself, from disk.
         if self._next(held=False) is None:
             return
-        self._running = True
         self._task = self._hass.async_create_background_task(
-            self._run(), "panel_assistant update every panel"
+            self._run(),
+            "panel_assistant update every panel",
+            # A panel that connects is ready before its hello is answered, and
+            # drops what it is asked until then.
+            eager_start=False,
         )
 
     def _repair_open(self, entry_id: str) -> bool:
-        from .repairs_failure import adb_authorization_issue_id, panel_failure_issue_id
-
         issues = ir.async_get(self._hass)
         return (
             issues.async_get_issue(DOMAIN, panel_failure_issue_id(f"update:{entry_id}"))
@@ -282,8 +350,6 @@ class PanelUpdates:
         self, *, settled_only: bool = False
     ) -> dict[UnprovenAppBuild, dict[str, str]]:
         """Snapshot which panels received each still-unanswered build."""
-        from .repairs_failure import async_unproven_app_builds
-
         found: dict[UnprovenAppBuild, dict[str, str]] = {}
         entries = self._hass.config_entries.async_entries(DOMAIN)
         reports = await async_unproven_app_builds(
@@ -389,6 +455,7 @@ class PanelUpdates:
             yield entity.panel_name().casefold(), entry_id, entity, target, artifact
 
     async def _run(self) -> None:
+        read: str | None = None
         try:
             while self._can_run():
                 self._again = False
@@ -399,6 +466,22 @@ class PanelUpdates:
                 if picked is None:
                     break
                 entry_id, entity, target, artifact = picked
+                if read != entry_id:
+                    # The last poll can be older than what an update has shown
+                    # since, and a Repair goes before the poll that proved its
+                    # panel is published. Read it, then pick again.
+                    self._unanswered.pop(entry_id, None)
+                    session = async_get_sessions(self._hass).get(entry_id)
+                    if await entity.async_read_panel():
+                        read = entry_id
+                    else:
+                        read = None
+                        self._attempted[entry_id] = (target, time.monotonic())
+                        self._schedule_retry(entry_id)
+                        self._unanswered[entry_id] = session
+                        self._ask_again_if_reconnected(entry_id)
+                    continue
+                read = None
                 self._attempted[entry_id] = (target, time.monotonic())
                 # The install refuses (RetrySafetyHold) if the offer changed since.
                 token = stable_retry_artifact.set((entry_id, artifact))
@@ -421,10 +504,11 @@ class PanelUpdates:
                     self._schedule_retry(entry_id)
                 finally:
                     stable_retry_artifact.reset(token)
+        except Exception:
+            # The saved reports could not be read: the next poke tries again.
+            _LOGGER.exception("The check for automatic panel updates stopped early")
         finally:
-            # Also when the saved reports cannot be read: the next poke tries again.
             self._task = None
-            self._running = False
         if self._again:
             self.poke()
 
@@ -448,22 +532,14 @@ class PanelUpdates:
     @callback
     def _stop(self, _event: Event[Any]) -> None:
         self._stopping = True
-        if self._unlisten_entries is not None:
-            self._unlisten_entries()
-            self._unlisten_entries = None
+        while self._unlisten_signals:
+            self._unlisten_signals.pop()()
         for wake in self._timers.values():
             wake()
         self._timers.clear()
         if self._unlisten is not None:
             self._unlisten()
             self._unlisten = None
-
-
-@callback
-def async_get_panel_updates(hass: HomeAssistant) -> PanelUpdates | None:
-    """The setting, once Panel Assistant is set up."""
-    found = hass.data.get(DOMAIN, {}).get(DATA_PANEL_UPDATES)
-    return found if isinstance(found, PanelUpdates) else None
 
 
 async def async_setup_panel_updates(hass: HomeAssistant) -> None:

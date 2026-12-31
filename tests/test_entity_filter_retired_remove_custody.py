@@ -12,6 +12,10 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import (
+    entity_filter_retirement,
+    entity_filter_seed_schema,
+)
 from tests.test_entity_filter_manual_rework import _pause_replacement
 from tests.test_entity_filter_retired import PATH, Retired
 from tests.test_entity_filter_retired import hass_storage as hass_storage
@@ -80,7 +84,7 @@ async def test_cancelled_index_phase_keeps_owner_until_replacement_can_load(
         )
     assert not await _exists(retired, _archive_path(retired))
     async with replacement.lock:
-        assert await replacement.async_list_retired() == []
+        assert await replacement.retirement.async_list_retired() == []
     # A replacement retains evidence but must reanalyze before serving it.
     assert await replacement.async_get_document(PATH) == {
         **retired.current,
@@ -113,10 +117,14 @@ async def test_uncertain_index_confirmation_requires_validated_replacement(
 
     with monkeypatch.context() as patch:
         patch.setattr(storage.json_util, "open", unreadable, raising=False)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _remove(retired)
         assert failed_reads == 2
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _remove(retired)
         unavailable = documents.EntityFilterDocuments(retired.hass)
         with pytest.raises(OSError, match="unreadable"):
@@ -126,18 +134,22 @@ async def test_uncertain_index_confirmation_requires_validated_replacement(
     assert await _exists(retired, _archive_path(retired)) == (phase == "mark")
     old = retired.service
     await _reload(retired)
-    with pytest.raises(documents.ManualEditError, match="storage_error"):
-        await old.async_remove_retired(
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="storage_error"
+    ):
+        await old.retirement.async_remove_retired(
             PATH,
             incarnation,
-            retired_snapshot=documents.retired_snapshot(retired.archive),
+            retired_snapshot=entity_filter_retirement.retired_snapshot(retired.archive),
             actor_id="stale-admin",
             authorize=lambda: asyncio.sleep(0, result=True),
         )
     if phase == "mark":
         assert (await _remove(retired))["removed"]
     else:
-        with pytest.raises(documents.ManualEditError, match="retired_not_found"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="retired_not_found"
+        ):
             await _remove(retired)
     assert not await _exists(retired, _archive_path(retired))
     assert (await _index(retired))["retired"] == []
@@ -150,7 +162,9 @@ async def test_pending_snapshot_cannot_delete_changed_archive(
     archive = _archive_path(retired)
     with monkeypatch.context() as patch:
         _fail_unlink(patch, archive)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _remove(retired)
     pending = await _pending(retired)
     key = pending["storage_key"]
@@ -158,7 +172,9 @@ async def test_pending_snapshot_cannot_delete_changed_archive(
     changed["analyzed_at"] = "2026-11-14T01:01:01+00:00"
     await Store[Any](retired.hass, 1, key, atomic_writes=True).async_save(changed)
     before = await _bytes(retired, archive)
-    with pytest.raises(documents.ManualEditError, match="snapshot_changed"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="snapshot_changed"
+    ):
         await _remove(retired)
     assert await _bytes(retired, archive) == before
     assert await _pending(retired) == pending

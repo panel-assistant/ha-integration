@@ -23,6 +23,8 @@ from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoor
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.release import ReleaseResolutionError
 
+from .patch_bindings import patch_everywhere
+
 # The shared fixture suppresses background GitHub reads. These diagnostic tests
 # explicitly exercise the production release refresh with a local failing resolver.
 _release_update = StableReleaseCoordinator._async_update_data
@@ -97,7 +99,7 @@ async def test_release_authentication_failure_log_includes_cause(
     coordinator = StableReleaseCoordinator(hass)
     detail = "Release signature does not match"
 
-    async def cannot_authenticate(_session: object) -> None:
+    async def cannot_authenticate(_session: object, **_: object) -> None:
         try:
             raise ValueError(detail)
         except ValueError as err:
@@ -105,7 +107,7 @@ async def test_release_authentication_failure_log_includes_cause(
 
     with (
         patch.object(StableReleaseCoordinator, "_async_update_data", _release_update),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.release_catalog."
             "async_resolve_update_candidates",
             side_effect=cannot_authenticate,

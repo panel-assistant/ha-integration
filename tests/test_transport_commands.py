@@ -8,7 +8,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_ADDRESS, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.icon import async_get_icons
@@ -16,10 +16,17 @@ from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import transport_sessions
+from custom_components.panel_assistant.client import PanelInstallStatus
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.panel_assistant.panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
+)
+from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
+from custom_components.panel_assistant.update_progress import UpdateProgress
 
 from . import test_native
 from .test_native import (
@@ -31,6 +38,7 @@ from .test_native import (
     panel_patches,
 )
 from .test_transport import DID, WsClientFactory, _receive, _send
+from .test_transport_contract import CHANNEL_DESCRIPTORS
 
 ALL_CAPABILITIES = ["state", "events", "commands", "approval"]
 _COMMAND_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -500,11 +508,49 @@ async def test_refused_and_failed_raise_their_code(
     if code == "refused_hardened":
         strings = await async_get_translations(hass, "en", "exceptions", {DOMAIN})
         assert strings[f"component.{DOMAIN}.exceptions.{code}.message"] == (
-            "The panel's Hardened mode does not allow this command"
+            "The panel's Hardened mode does not allow this command. Update the "
+            "panel's app to version 1.1 or later, which no longer has this mode"
         )
     commands = await _commands(hass, native)
     assert commands["recent"][-1]["code"] == code
     assert commands["counts"][outcome] == 1
+
+
+@pytest.mark.parametrize(
+    ("channel", "locked", "code", "key"),
+    [
+        ("reboot", True, "not_commandable", "reboot_screen_locked"),
+        ("reload", True, "not_commandable", "not_commandable"),
+        ("android_settings", True, "hardware_unavailable", "dashboard_locked"),
+        ("launcher", True, "hardware_unavailable", "dashboard_locked"),
+        ("recents", True, "hardware_unavailable", "dashboard_locked"),
+        ("launcher", False, "hardware_unavailable", "hardware_unavailable"),
+        ("back", True, "hardware_unavailable", "hardware_unavailable"),
+        ("launcher", True, "failed", "failed"),
+    ],
+)
+async def test_a_lock_that_refuses_a_command_is_named(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    channel: str,
+    locked: bool,
+    code: str,
+    key: str,
+) -> None:
+    """A screen lock or dashboard lock is named only where it is the cause."""
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    lock = {"channel": "kiosk_lock", "state": "known", "value": locked}
+    assert (await _send(panel.client, _report(panel.token, "delta", [lock])))["success"]
+    session = transport_sessions.async_get_sessions(hass).get(native.entry_id)
+    call = asyncio.ensure_future(
+        transport_sessions.async_send_command(hass, session, channel, None)
+    )
+    command = await panel.command()
+    await panel.answer(command["command_id"], "refused", code=code)
+
+    assert (await _raised(call)).translation_key == key
 
 
 async def test_approval_then_final_outcome_within_the_wait_returns(
@@ -605,18 +651,31 @@ async def test_no_outcome_raises_panel_unavailable(
     ]
 
 
+RESTART_APP = next(d for d in CHANNEL_DESCRIPTORS if d["channel"] == "restart_app")
+
+
+@pytest.mark.parametrize(
+    ("domain", "service", "suffix"),
+    [("switch", "turn_on", "relay1"), ("button", "press", "restart_app")],
+)
 async def test_session_end_fails_the_waiting_call_at_once(
     hass: HomeAssistant,
     native: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    domain: str,
+    service: str,
+    suffix: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A closed socket fails the command now; it is never sent again."""
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
-    call = _call(
-        hass, "switch", "turn_on", {"entity_id": _entity_id(hass, native, "relay1")}
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        channels=DESCRIPTORS,
     )
+    call = _call(hass, domain, service, {"entity_id": _entity_id(hass, native, suffix)})
     await panel.command()
 
     await panel.client.close()
@@ -866,3 +925,98 @@ async def test_malformed_results_are_invalid_format_and_resolve_nothing(
     assert (await panel.answer(command["command_id"], "applied"))["success"]
     async with asyncio.timeout(5):
         await call
+
+
+async def test_restart_app_requires_opt_in(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The app restart is registered disabled next to the existing controls."""
+    await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        channels=[
+            RESTART_APP if d["channel"] == "restart_app" else d for d in DESCRIPTORS
+        ],
+    )
+    entries = _native_entries(hass, native.entry_id)
+    button = entries[f"{DID}_restart_app"]
+    assert button.disabled_by == "integration"
+    assert hass.states.get(button.entity_id) is None
+    assert button.device_id == entries[f"{DID}_reload"].device_id
+
+
+async def test_restart_app_unavailable_during_update(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """Both a local install and a recovered Android prompt block restart only."""
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        channels=DESCRIPTORS,
+    )
+    button = _entity_id(hass, native, "restart_app")
+    reload_button = _entity_id(hass, native, "reload")
+    session = transport_sessions.async_get_sessions(hass).get(native.entry_id)
+
+    async def blocked() -> None:
+        await hass.async_block_till_done()
+        assert hass.states.get(button).state == STATE_UNAVAILABLE
+        assert hass.states.get(reload_button).state != STATE_UNAVAILABLE
+        with pytest.raises(HomeAssistantError) as error:
+            async with asyncio.timeout(2):
+                await transport_sessions.async_send_command(
+                    hass, session, "restart_app", None
+                )
+        assert error.value.translation_key == "update_busy"
+        await panel.nothing_sent()
+
+    assert claim_panel_operation(hass, native.entry_id)
+    try:
+        await blocked()
+    finally:
+        release_panel_operation(hass, native.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(button).state != STATE_UNAVAILABLE
+    coordinator = native.runtime_data.update_coordinator
+    coordinator.async_set_updated_data(
+        PanelUpdateSnapshot(
+            PanelInstallStatus(True, "APK", awaiting_confirmation=True), None
+        )
+    )
+    await blocked()
+    # After a Core restart, a missed status read must not interrupt the
+    # observer waiting for the new build to come back.
+    ready = asyncio.Event()
+
+    async def wait_for_panel(_hass: HomeAssistant) -> bool:
+        await ready.wait()
+        return False
+
+    with patch.object(
+        UpdateProgress, "async_wait_for_installed_version", side_effect=wait_for_panel
+    ):
+        coordinator.async_set_updated_data(
+            PanelUpdateSnapshot(PanelInstallStatus(True, "ha-paneld"), None)
+        )
+        coordinator.async_set_updated_data(PanelUpdateSnapshot(None, "unavailable"))
+        try:
+            await asyncio.sleep(0)
+            assert hass.states.get(button).state == STATE_UNAVAILABLE
+        finally:
+            ready.set()
+    await hass.async_block_till_done()
+    assert hass.states.get(button).state != STATE_UNAVAILABLE
+    call = _call(hass, "button", "press", {"entity_id": button})
+    command = await panel.command()
+    assert command["channel"] == "restart_app"
+    assert command["value"] is None
+    await panel.answer(command["command_id"], "applied")
+    await call

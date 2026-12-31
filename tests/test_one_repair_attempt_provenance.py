@@ -7,10 +7,10 @@ import pytest
 
 from custom_components.panel_assistant import device_setup, update
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_AWAITS
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.repairs_failure import (
     async_record_apk_submission,
     async_record_update_failure,
-    async_setup_update_pending,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
@@ -169,3 +169,40 @@ async def test_proof_of_cleared_receipt_does_not_replace_other_awaited_build(
     assert panel.visible() == set()
     assert entry.data[CONF_DEVICE_SETUP_AWAITS] == awaited
     panel.attempt.assert_not_awaited()
+
+
+async def test_a_proven_apk_replaces_the_wait_while_a_newer_failure_keeps_its_repair(
+    panel: Panel,  # noqa: F811
+) -> None:
+    """Nothing is left waiting for the cleared build once the newer one runs."""
+    hass, entry = panel.hass, panel.entry
+
+    async def fails(target: str) -> None:
+        error = RuntimeError("the update failed")
+        await async_record_update_failure(
+            hass, entry.entry_id, entry.title, target, error
+        )
+
+    async def runs(version: str, code: int) -> None:
+        health = replace(panel.health, version=version, version_code=code)
+        await entry.runtime_data.coordinator._async_clear_update_failure(
+            health,
+            webview_completed=True,
+            read_home_proof=AsyncMock(return_value=HOME_READY),
+        )
+        await panel.settle()
+
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+    await fails("0.9.13 build 105")
+    await panel.clear_error()
+    entity, _ = _entity(hass)
+    sent = entity._offer.host_release()
+    assert sent is not None
+    await async_record_apk_submission(hass, entry.entry_id, "0.9.10 build 102", sent)
+    await fails("0.9.10 build 102")
+    await fails("0.9.12 build 104")
+
+    await runs("0.9.10", 102)
+    assert panel.visible() == {UPDATE}
+    await runs("0.9.12", 104)
+    assert panel.visible() == {SETUP}

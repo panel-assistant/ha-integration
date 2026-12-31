@@ -22,10 +22,9 @@ from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMA
 from custom_components.panel_assistant.entity_filter_delivery_plan import (
     async_plan_panel_filter,
 )
-from custom_components.panel_assistant.entity_filter_runtime import (
-    async_get_filter_runtime,
-)
+from custom_components.panel_assistant.entity_filter_publication import ADDITIONS_WINDOW
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
+from custom_components.panel_assistant.runtime import async_get_filter_runtime
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests.test_entity_filter_documents import _config, _save, _settle
 from tests.test_entity_filter_documents import hass_storage as hass_storage
@@ -90,10 +89,16 @@ async def entry(
     return transport_entry
 
 
+def _tile(entity_id: str) -> dict[str, str]:
+    return {"type": "tile", "entity": entity_id}
+
+
 class AutoPeer(HandoverPeer):
-    """A panel on its own filter with both automatic-add preferences on."""
+    """A panel on its own filter, with its old automatic-add preferences."""
 
     first_set = False
+    auto_static = True
+    auto_runtime = True
 
     def result(self, event: dict[str, Any]) -> dict[str, Any]:
         if self.first_set and event["op"] == "dashboard.entities.evidence":
@@ -101,10 +106,13 @@ class AutoPeer(HandoverPeer):
         result = super().result(event)
         if event["op"] == "config.values":
             result["settings"].update(
-                dashboard_entity_auto_static=True, dashboard_entity_auto_runtime=True
+                dashboard_entity_auto_static=self.auto_static,
+                dashboard_entity_auto_runtime=self.auto_runtime,
             )
         elif event["op"] == "dashboard.entity_filter":
-            result["learning"].update(auto_static=True, auto_runtime=True)
+            result["learning"].update(
+                auto_static=self.auto_static, auto_runtime=self.auto_runtime
+            )
         return result
 
 
@@ -153,6 +161,7 @@ async def ready(
         "light.second",
         "light.needed",
         "light.blocked",
+        "light.computed",
         _ORPHAN,
     ):
         hass.states.async_set(entity_id, "on")
@@ -245,10 +254,14 @@ async def _served(
     hass_ws_client: WsClientFactory,
     token: str,
     runtime_owner: Any,
+    *,
+    auto_static: bool = True,
+    auto_runtime: bool = True,
 ) -> AutoPeer:
     """Connect a 1.1 panel on its own filter and follow it to its first served set."""
     _, clock = runtime_owner
     peer = await _panel(hass, entry, hass_ws_client, token, _OFFERS)
+    peer.auto_static, peer.auto_runtime = auto_static, auto_runtime
     # The hello itself grants the filter: no YAML, no fixture grant.
     assert "entity_filter" in peer.panel.result["capabilities"]
     session = async_get_sessions(hass).get(entry.entry_id)
@@ -373,6 +386,75 @@ async def test_a_reported_miss_reaches_a_panel_handed_over_with_runtime_addition
     assert [offer["entity_ids"] for offer in offers] == [list(_BASELINE)]
 
 
+@pytest.mark.parametrize("yaml", [None], indirect=True)
+@pytest.mark.parametrize(
+    ("auto_static", "auto_runtime"), [(False, True), (True, False), (False, False)]
+)
+async def test_a_panel_gets_what_its_dashboard_uses_whatever_its_old_preferences(
+    hass: HomeAssistant,
+    ready: None,
+    entry: Any,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    runtime_owner: Any,
+    auto_static: bool,
+    auto_runtime: bool,
+) -> None:
+    """The panel's old add preferences no longer hold back an Automatic entity."""
+    _, clock = runtime_owner
+    peer = await _served(
+        hass,
+        entry,
+        hass_ws_client,
+        hass_read_only_access_token,
+        runtime_owner,
+        auto_static=auto_static,
+        auto_runtime=auto_runtime,
+    )
+    document = await peer.service.async_get_document("lovelace")
+    assert document["seeded"][0]["add_policy"]["auto_static"] is auto_static
+    assert document["seeded"][0]["add_policy"]["auto_runtime"] is auto_runtime
+    await _edit(peer, "light.blocked", "excluded")
+    await _drive(peer)
+    # The dashboard is saved with two more cards, one for the excluded entity.
+    config = _unicode_config()
+    config["views"].append(
+        {"title": "New", "cards": [_tile("light.needed"), _tile("light.blocked")]}
+    )
+    await _save(hass, config)
+    await _settle(hass)
+    named = tuple(sorted({*_BASELINE, "light.needed"}))
+    await _drive(peer)
+    clock.advance(20)
+    offers = (await _drive(peer, expect_offer=peer))[id(peer)]
+    assert offers and offers[-1]["entity_ids"] == list(named)
+    await peer.report_applied(hash=filter_hash(named), count=len(named))
+    await _drive(peer)
+
+    # A card computes one more entity at render time, and the panel misses it.
+    response = await _send(
+        peer.panel.client,
+        _report(
+            peer.panel.token,
+            applied={
+                "hash": filter_hash(named),
+                "count": len(named),
+                "authority": "server",
+                "stream": "filtered",
+                "pending": None,
+            },
+            missing=["light.computed", "light.blocked"],
+        ),
+    )
+    assert response["success"], response
+    used = sorted({*named, "light.computed"})
+    await _drive(peer)
+    # Two additions in ten minutes is the publication limit; this is the third.
+    clock.advance(ADDITIONS_WINDOW)
+    offers = (await _drive(peer, expect_offer=peer))[id(peer)]
+    assert offers and offers[-1]["entity_ids"] == used
+
+
 async def test_a_handed_over_panel_stays_served_after_a_reload(
     hass: HomeAssistant,
     ready: None,
@@ -431,6 +513,42 @@ async def test_a_fresh_panel_is_served_its_first_set_without_enrolment(
     assert offers[0]["hash"] == filter_hash(wanted)
     document = await peer.service.async_get_document("lovelace")
     assert [seed["entry_id"] for seed in document["seeded"]] == [entry.entry_id]
+
+
+@pytest.mark.parametrize("yaml", [None], indirect=True)
+async def test_live_grant_waits_for_a_complete_first_set_on_the_same_session(
+    hass: HomeAssistant,
+    ready: None,
+    entry: Any,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    runtime_owner: Any,
+) -> None:
+    """An accepted grant cannot turn a generated dashboard into a safe first list."""
+    _, clock = runtime_owner
+    await _save(hass, {"strategy": {"type": "areas"}})
+    await _settle(hass)
+    peer = await _panel(
+        hass, entry, hass_ws_client, hass_read_only_access_token, _OFFERS
+    )
+    assert "entity_filter" in peer.panel.result["capabilities"]
+    _configure_first_set(peer, "held")
+    peer.first_set = True
+    session = async_get_sessions(hass).get(entry.entry_id)
+    assert session is not None and "entity_filter" in session.capabilities
+    assert (await _drive(peer, clock=clock))[id(peer)] == []
+    await _quiet(peer.panel.client)
+    document = await peer.service.async_get_document("lovelace")
+    assert document["seeded"] == []
+    assert [row["type"] for row in document["findings"]] == ["runtime_coverage"]
+
+    # Save an explicit list of entities without a new hello or grant.
+    await _save(hass, _unicode_config())
+    offers = (await _drive(peer, expect_offer=peer))[id(peer)]
+    wanted = ("light.first", _ORPHAN)
+    assert [offer["entity_ids"] for offer in offers] == [list(wanted)]
+    assert offers[0]["hash"] == filter_hash(wanted)
+    assert async_get_sessions(hass).get(entry.entry_id) is session
 
 
 async def test_a_local_exclusion_of_a_shown_entity_is_served_until_activated(
@@ -520,7 +638,7 @@ async def _twin(
     return peer
 
 
-async def test_a_miss_reported_by_one_panel_reaches_it_when_another_seeded_it(
+async def test_two_panels_on_one_dashboard_get_everything_its_list_holds(
     hass: HomeAssistant,
     ready: None,
     entry: Any,
@@ -529,7 +647,7 @@ async def test_a_miss_reported_by_one_panel_reaches_it_when_another_seeded_it(
     hass_read_only_user: Any,
     runtime_owner: Any,
 ) -> None:
-    """Shared dashboard: panel A's handover holds light.second unmarked."""
+    """light.second is on the list, shown as Automatic, only by the first's handover."""
     _, clock = runtime_owner
     first = await _served(
         hass, entry, hass_ws_client, hass_read_only_access_token, runtime_owner
@@ -542,32 +660,9 @@ async def test_a_miss_reported_by_one_panel_reaches_it_when_another_seeded_it(
     await _drive(first, second)
     clock.advance(20)
     offers = await _drive(first, second, expect_offer=second)
-    own = ("light.first", _ORPHAN)
-    assert [offer["entity_ids"] for offer in offers[id(second)]] == [list(own)]
-    await second.report_applied(authority="server", hash=filter_hash(own), count=2)
-    await _drive(first, second)
     document = await second.service.async_get_document("lovelace")
-    assert "light.second" in document["effective"]
-    assert document["observed"]["light.second"].get("reported") is not True
-
-    response = await _send(
-        second.panel.client,
-        _report(
-            second.panel.token,
-            applied={
-                "hash": filter_hash(own),
-                "count": 2,
-                "authority": "server",
-                "stream": "filtered",
-                "pending": None,
-            },
-            missing=["light.second"],
-        ),
-    )
-    assert response["success"], response
-    await _drive(first, second)
-    clock.advance(20)
-    offers = await _drive(first, second, expect_offer=second)
+    assert document["observed"]["light.second"].keys() == {"last_day"}
+    assert "light.second" not in document["static"] + document["pins"]
     assert [offer["entity_ids"] for offer in offers[id(second)]] == [
         ["light.first", "light.second", _ORPHAN]
     ]

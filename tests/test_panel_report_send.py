@@ -23,12 +23,13 @@ from yarl import URL
 
 from custom_components.panel_assistant.client import PanelHealth, normalize_address
 from custom_components.panel_assistant.const import DIAG_PATH, DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .test_failure_panel_logs import BacklogPanel, line
 
 REFERENCE = "PA-482913"
@@ -45,6 +46,7 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Any
         title="Kitchen",
         unique_id=DID,
         data={CONF_ADDRESS: "kitchen.local"},
+        **CURRENT_FORMAT,
     )
     result.add_to_hass(hass)
     result.runtime_data = SimpleNamespace(
@@ -70,9 +72,9 @@ async def _menu(hass: HomeAssistant, entry: Any) -> dict[str, Any]:
 
 async def _confirm(hass: HomeAssistant, entry: Any) -> dict[str, Any]:
     menu = await _menu(hass, entry)
-    assert {"send_report", "support_report"} <= set(menu["menu_options"])
+    assert "support" in menu["menu_options"]
     return await hass.config_entries.options.async_configure(
-        menu["flow_id"], {"next_step_id": "send_report"}
+        menu["flow_id"], {"next_step_id": "support"}
     )
 
 
@@ -86,7 +88,7 @@ async def test_send_reads_nothing_until_confirmed_then_sends_everything(
     )
 
     confirm = await _confirm(hass, entry)
-    assert confirm["step_id"] == "send_report"
+    assert confirm["step_id"] == "support"
     assert aioclient_mock.mock_calls == [] and panel.requests == []
     sent = await hass.config_entries.options.async_configure(confirm["flow_id"], {})
 
@@ -146,11 +148,10 @@ async def test_a_failed_send_leaves_the_owner_on_the_copy_path(
     confirm = await _confirm(hass, entry)
     failed = await hass.config_entries.options.async_configure(confirm["flow_id"], {})
 
-    assert failed["step_id"] == "send_report"
+    assert failed["step_id"] == "support"
     assert failed["errors"] == {"base": "send_failed"}
-    copy_menu = await _menu(hass, entry)
     copy = await hass.config_entries.options.async_configure(
-        copy_menu["flow_id"], {"next_step_id": "support_report"}
+        failed["flow_id"], {"how_to_report": "manual"}
     )
     report = next(
         item for item in copy["data_schema"].schema if item == "report"

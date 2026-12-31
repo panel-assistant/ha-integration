@@ -559,7 +559,7 @@ async def test_setup_refuses_a_registry_split_across_two_identities(
     ],
 )
 def test_malformed_identity_hints_do_not_establish_authority(extra):
-    from custom_components.panel_assistant.client import InvalidResponseError
+    from custom_components.panel_assistant.client_errors import InvalidResponseError
 
     with pytest.raises(InvalidResponseError):
         parse_health_response(

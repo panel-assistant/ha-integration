@@ -5,7 +5,7 @@ streams 16 kHz mono PCM16 after a wake word and plays what it is handed. Home
 Assistant runs the pipeline through the satellite entity
 (``assist_satellite.py``), exactly as it does for every other satellite.
 
-Three requests and one event kind carry it, all on the panel's session:
+These requests and events carry it, all on the panel's session:
 
 - ``voice_configuration``: the panel reports its wake words, which are active,
   and the pipeline each one runs. Sent after hello and whenever they change.
@@ -25,14 +25,32 @@ Three requests and one event kind carry it, all on the panel's session:
   ``outcome: "stopped"`` when the owner stopped it.
 - ``voice_announce`` events on the hello subscription ask the panel to play an
   announcement, and optionally to listen afterwards.
+- ``voice_verification`` on the hello subscription maps listening wake word
+  IDs to phrases in ``wake_words``. While requested, a wake turn starts with
+  the wake audio and reports its duration as ``wake_word_audio_ms``. A false
+  detection ends quietly with outcome ``wake_word_rejected``. An empty map
+  withdraws the request.
+- ``voice_shared_wake_words`` on the hello subscription lists the wake word IDs
+  another panel in this one's area also listens for, to a panel that states
+  ``wake_claim_v1``. On such a word it makes no sound and sends ``wake_claim``
+  with its ``voice_run``: the ``level`` in dB the word reached over the panel's
+  own noise floor, and the detector's ``score``. The run's result then says it
+  may answer, and the error ``duplicate_wake_up_detected`` that another panel
+  does (see ``best_heard.py``).
 - ``voice_colors`` events on the hello subscription give the colour of each
   wake word's pipeline, which the panel's listening overlay takes. Home
   Assistant hands every pipeline one colour, kept for all panels, so a
   pipeline looks the same wherever it answers.
+- ``voice_timers`` events on the hello subscription list the Assist timers
+  running for the panel, each a ``name`` or null and whole ``seconds_left``.
+  Every change sends the whole list, and only a panel that states
+  ``voice_timers_v1`` is sent it. Home Assistant keeps the time; the panel only
+  counts down to show it.
 - ``voice_stream_frame`` carries one Sendspin message from a panel granted
   ``voice_stream_session``. ``voice_stream_ready`` admits audio after the
-  panel has reserved its speaker, and ``voice_stream_stop`` takes it off the
-  stream it names (see ``voice_stream.py``).
+  panel has reserved its speaker, ``voice_stream_stop`` takes it off the
+  stream it names, and ``voice_stream_result`` says what came of a stream that
+  played to its end (see ``voice_stream.py``).
 
 A binary handler lives for one turn, never a session, because a connection has
 only 255 of them.
@@ -45,7 +63,7 @@ import base64
 import binascii
 import logging
 from collections import Counter
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping
+from collections.abc import AsyncIterator, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -58,16 +76,11 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import Platform
-from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_platform
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.network import is_hass_url
 from homeassistant.helpers.storage import Store
 
+from .best_heard import ERR_DUPLICATE_WAKE_UP, BestHeard
 from .const import DOMAIN
 from .repairs_microphone import async_reconcile_microphone_issue
 from .repairs_permission import async_reconcile_permission_issue_for_voice
@@ -77,18 +90,23 @@ from .transport_protocol import (
     CAPABILITY_VOICE,
     CAPABILITY_VOICE_STREAM_SESSION,
     ERR_SESSION_UNKNOWN,
-    MANAGE_SETTINGS,
     _bounded_list,
     _code,
+    _finite_number,
     _plain_string,
     _session_token,
+    _strict_int,
 )
 from .transport_sessions import (
     async_get_sessions,
-    async_manage,
-    signal_session_changed,
 )
-from .voice_stream import VoiceStream, async_get_voice_stream
+from .voice_stream import (
+    OUTCOME_FAILED,
+    OUTCOME_PLAYED,
+    OUTCOME_SILENT,
+    VoiceStream,
+    async_get_voice_stream,
+)
 from .wake_words import async_get_shared_wake_words
 
 if TYPE_CHECKING:
@@ -103,9 +121,13 @@ OUTCOME_STOPPED: Final = "stopped"
 COMMAND_VOICE_STREAM_FRAME: Final = f"{DOMAIN}/voice_stream_frame"
 COMMAND_VOICE_STREAM_RESET: Final = f"{DOMAIN}/voice_stream_reset"
 COMMAND_VOICE_STREAM_READY: Final = f"{DOMAIN}/voice_stream_ready"
+COMMAND_VOICE_STREAM_RESULT: Final = f"{DOMAIN}/voice_stream_result"
 COMMAND_VOICE_STREAM_STOP: Final = f"{DOMAIN}/voice_stream_stop"
 EVENT_VOICE_ANNOUNCE: Final = "voice_announce"
+EVENT_VOICE_VERIFICATION: Final = "voice_verification"
+EVENT_VOICE_SHARED_WAKE_WORDS: Final = "voice_shared_wake_words"
 EVENT_VOICE_COLORS: Final = "voice_colors"
+EVENT_VOICE_TIMERS: Final = "voice_timers"
 
 ERR_VOICE_UNAVAILABLE: Final = "voice_unavailable"
 ERR_VOICE_STREAM_UNAVAILABLE: Final = "voice_stream_unavailable"
@@ -120,6 +142,7 @@ AUDIO_IDLE_TIMEOUT: Final = 5.0
 MAX_QUEUED_FRAMES: Final = 2_000
 
 _DATA_SATELLITES: Final = f"{DOMAIN}_voice_satellites"
+_DATA_BEST_HEARD: Final = f"{DOMAIN}_best_heard"
 _DATA_COLORS: Final = f"{DOMAIN}_voice_colors"
 _COLORS_STORAGE_KEY: Final = f"{DOMAIN}.voice_colors"
 _COLORS_STORAGE_VERSION: Final = 1
@@ -129,7 +152,7 @@ _COLORS_STORAGE_VERSION: Final = 1
 PIPELINE_COLORS: Final = (
     "#00FF88",
     "#3D8BFF",
-    "#FFB020",
+    "#0E9F8E",
     "#FF4FD8",
     "#22D3EE",
     "#9B6BFF",
@@ -281,6 +304,15 @@ VOICE_RUN_SCHEMA: Final = vol.Schema(
         # The wake word that started this turn; null when it continues a
         # conversation or follows an announcement.
         vol.Optional("wake_word_id", default=None): vol.Any(None, _code),
+        vol.Optional("wake_word_audio_ms"): _strict_int(1, 3000),
+        # How well the panel heard a wake word that others in its area share.
+        vol.Optional("wake_claim"): vol.Schema(
+            {
+                vol.Required("level"): _finite_number,
+                vol.Required("score"): _finite_number,
+            },
+            extra=vol.REMOVE_EXTRA,
+        ),
         # A later turn of the same conversation repeats its pipeline selection
         # or wake word ID without speaking the wake phrase again.
         vol.Optional("continued", default=False): bool,
@@ -332,6 +364,15 @@ VOICE_STREAM_READY_SCHEMA: Final = VOICE_STREAM_STOP_SCHEMA.extend(
     {vol.Required("type"): COMMAND_VOICE_STREAM_READY}
 )
 
+VOICE_STREAM_RESULT_SCHEMA: Final = VOICE_STREAM_STOP_SCHEMA.extend(
+    {
+        vol.Required("type"): COMMAND_VOICE_STREAM_RESULT,
+        vol.Required("outcome"): vol.In(
+            (OUTCOME_PLAYED, OUTCOME_SILENT, OUTCOME_FAILED)
+        ),
+    }
+)
+
 VOICE_PLAYED_SCHEMA: Final = vol.Schema(
     {
         vol.Required("type"): COMMAND_VOICE_PLAYED,
@@ -348,6 +389,14 @@ VOICE_PLAYED_SCHEMA: Final = vol.Schema(
 def satellites(hass: HomeAssistant) -> dict[str, PanelAssistSatellite]:
     """Return the satellite entity of each entry that has one."""
     known: dict[str, PanelAssistSatellite] = hass.data.setdefault(_DATA_SATELLITES, {})
+    return known
+
+
+def best_heard(hass: HomeAssistant) -> BestHeard:
+    """Return the one decision on which panel answers a wake word."""
+    known: BestHeard | None = hass.data.get(_DATA_BEST_HEARD)
+    if known is None:
+        known = hass.data[_DATA_BEST_HEARD] = BestHeard(hass, satellites(hass))
     return known
 
 
@@ -422,9 +471,12 @@ class VoiceRun:
     connection: ActiveConnection
     msg_id: int
     wake_word_id: str | None
-    continued: bool
+    wake_word_phrase: str | None
     audio: asyncio.Queue[bytes | None]
     pipeline_id: str | None = None
+    wake_word_audio_ms: int | None = None
+    # The timer ring to stop if Core accepts the turn's wake word.
+    ring: asyncio.Event | None = None
 
     @callback
     def send(self, event: dict[str, Any]) -> None:
@@ -528,6 +580,16 @@ def ws_voice_run(
             msg["id"], ERR_PIPELINE_NOT_FOUND, "No such Assist pipeline."
         )
         return
+    phrase = None
+    session = async_get_sessions(hass).get(entry.entry_id)
+    if not msg["continued"] and session is not None and session.voice is not None:
+        phrase = session.voice.phrase(msg["wake_word_id"])
+    duration = msg.get("wake_word_audio_ms")
+    if duration is not None and not phrase:
+        connection.send_error(
+            msg["id"], "invalid_format", "Wake audio requires a wake phrase."
+        )
+        return
     audio: asyncio.Queue[bytes | None] = asyncio.Queue(MAX_QUEUED_FRAMES)
 
     @callback
@@ -562,12 +624,38 @@ def ws_voice_run(
         connection,
         msg["id"],
         msg["wake_word_id"],
-        msg["continued"],
+        phrase,
         audio,
         pipeline_id=pipeline_id,
+        wake_word_audio_ms=duration,
     )
+    verdict = (
+        best_heard(hass).claim(entry.entry_id, phrase, msg.get("wake_claim"))
+        if phrase
+        else None
+    )
+
+    async def _answer() -> None:
+        if verdict is not None:
+            answers = False
+            satellite.claims.add(verdict)
+            try:
+                answers = await verdict
+            finally:
+                satellite.claims.discard(verdict)
+                # Also when the panel gave way itself: it keeps what it heard
+                # until its request is answered.
+                if not answers:
+                    connection.send_error(
+                        msg["id"], ERR_DUPLICATE_WAKE_UP, "Another panel answers."
+                    )
+            if not answers:
+                return
+            connection.send_result(msg["id"], {"handler_id": handler_id})
+        await satellite.async_run(run)
+
     task = entry.async_create_background_task(
-        hass, satellite.async_run(run), f"{satellite.entity_id}_voice_run"
+        hass, _answer(), f"{satellite.entity_id}_voice_run"
     )
 
     @callback
@@ -583,7 +671,8 @@ def ws_voice_run(
 
     task.add_done_callback(_done)
     connection.subscriptions[msg["id"]] = _unsubscribe
-    connection.send_result(msg["id"], {"handler_id": handler_id})
+    if verdict is None:
+        connection.send_result(msg["id"], {"handler_id": handler_id})
 
 
 @callback
@@ -659,6 +748,19 @@ def ws_voice_stream_ready(
     connection.send_result(msg["id"], {})
 
 
+@callback
+@websocket_command(vol.All(VOICE_STREAM_RESULT_SCHEMA))
+def ws_voice_stream_result(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Take the panel's own word on a stream it played to its end."""
+    if (found := _stream_session(hass, connection, msg)) is None:
+        return
+    voice_stream, token = found
+    voice_stream.take_receipt(token, msg["stream_id"], msg["outcome"])
+    connection.send_result(msg["id"], {})
+
+
 @websocket_command(vol.All(VOICE_STREAM_STOP_SCHEMA))
 @async_response
 async def ws_voice_stream_stop(
@@ -675,11 +777,13 @@ async def ws_voice_stream_stop(
 @callback
 def async_setup_voice(hass: HomeAssistant) -> None:
     """Register the voice requests once for the domain, never per entry."""
+    best_heard(hass).async_follow_areas()
     websocket_api.async_register_command(hass, ws_voice_configuration)
     websocket_api.async_register_command(hass, ws_voice_run)
     websocket_api.async_register_command(hass, ws_voice_played)
     websocket_api.async_register_command(hass, ws_voice_stream_frame)
     websocket_api.async_register_command(hass, ws_voice_stream_ready)
+    websocket_api.async_register_command(hass, ws_voice_stream_result)
     websocket_api.async_register_command(hass, ws_voice_stream_stop)
     websocket_api.async_register_command(hass, ws_voice_stream_reset)
 
@@ -687,210 +791,3 @@ def async_setup_voice(hass: HomeAssistant) -> None:
 def satellite_unique_id(entry_id: str) -> str:
     """The unique ID of an entry's satellite entity."""
     return f"{entry_id}_assist_satellite"
-
-
-def satellite_known(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Whether this panel has been a satellite before, so its entity is restored."""
-    return (
-        er.async_get(hass).async_get_entity_id(
-            Platform.ASSIST_SATELLITE, DOMAIN, satellite_unique_id(entry.entry_id)
-        )
-        is not None
-    )
-
-
-async def async_load_voice(
-    hass: HomeAssistant, entry: ConfigEntry, platforms: list[Platform]
-) -> None:
-    """Finish optional voice setup before recording it for unload."""
-    previous = set(entity_platform.async_get_platforms(hass, DOMAIN))
-    try:
-        await hass.config_entries.async_forward_entry_setups(
-            entry, [Platform.ASSIST_SATELLITE]
-        )
-    except Exception:
-        _LOGGER.exception("Unable to load the panel's voice platform")
-    # Forwarding does not return the platform's setup result. Core records it
-    # only after setup and all entity-add tasks finish, including disabled
-    # entities that never enter our satellite registry.
-    loaded = [
-        platform
-        for platform in entity_platform.async_get_platforms(hass, DOMAIN)
-        if platform not in previous
-        and platform.domain == Platform.ASSIST_SATELLITE
-        and platform.config_entry is entry
-    ]
-    if loaded and all(platform._setup_complete for platform in loaded):
-        platforms.append(Platform.ASSIST_SATELLITE)
-    elif loaded:
-        # Core keeps the entity platform even when its setup fails. Remove
-        # this attempt so a later hello can retry without half-registration.
-        await hass.config_entries.async_forward_entry_unload(
-            entry, Platform.ASSIST_SATELLITE
-        )
-
-
-@callback
-def async_follow_voice(
-    hass: HomeAssistant, entry: ConfigEntry, platforms: list[Platform]
-) -> Callable[[], Awaitable[None]]:
-    """Load voice when offered, and let unload await its pending setup."""
-    task: asyncio.Task[None] | None = None
-
-    @callback
-    def _changed() -> None:
-        nonlocal task
-        if (
-            entry.state is not ConfigEntryState.LOADED
-            or Platform.ASSIST_SATELLITE in platforms
-            or (task is not None and not task.done())
-        ):
-            return
-        session = async_get_sessions(hass).get(entry.entry_id)
-        if session is None or CAPABILITY_VOICE not in session.capabilities:
-            return
-        task = entry.async_create_task(
-            hass,
-            async_load_voice(hass, entry, platforms),
-            f"{DOMAIN}_voice_platform",
-            eager_start=False,
-        )
-
-    entry.async_on_unload(
-        async_dispatcher_connect(hass, signal_session_changed(entry.entry_id), _changed)
-    )
-    _follow_voice_switch(hass, entry)
-
-    async def _wait() -> None:
-        if task is not None:
-            await task
-
-    return _wait
-
-
-@callback
-def _follow_voice_switch(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Keep the satellite entity enabled exactly while the panel's voice is on.
-
-    The panel's ``voice_enabled`` setting is the one switch. While it is off,
-    the entity is disabled by the integration rather than left unavailable;
-    when it comes on, an entity the integration disabled is enabled again. An
-    entity disabled by anyone else is never touched. Enabling the entity in
-    Home Assistant turns voice on at the panel (maintainer, 2026-10-15).
-    """
-    registry = er.async_get(hass)
-    unique_id = satellite_unique_id(entry.entry_id)
-
-    def _voice() -> VoiceConfiguration | None:
-        session = async_get_sessions(hass).get(entry.entry_id)
-        if session is None or CAPABILITY_VOICE not in session.capabilities:
-            return None
-        voice: VoiceConfiguration | None = session.voice
-        return voice
-
-    def _entity() -> er.RegistryEntry | None:
-        entity_id = registry.async_get_entity_id(
-            Platform.ASSIST_SATELLITE, DOMAIN, unique_id
-        )
-        return None if entity_id is None else registry.async_get(entity_id)
-
-    @callback
-    def _sync() -> None:
-        voice = _voice()
-        entity = _entity()
-        if voice is None or entity is None:
-            return
-        if not voice.enabled and entity.disabled_by is None:
-            registry.async_update_entity(
-                entity.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
-            )
-        elif (
-            voice.enabled and entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        ):
-            # Core reloads the entry 30 s after an entity is enabled, ending the
-            # panel's session; it skips the reload for an entity enabled from
-            # CONFIG_ENTRY. Pass through it and add the satellite here instead.
-            registry.async_update_entity(
-                entity.entity_id, disabled_by=er.RegistryEntryDisabler.CONFIG_ENTRY
-            )
-            registry.async_update_entity(entity.entity_id, disabled_by=None)
-            entry.async_create_task(hass, _add_satellite(), f"{DOMAIN}_voice_satellite")
-
-    async def _add_satellite() -> None:
-        from .assist_satellite import PanelAssistSatellite
-
-        # A satellite still registered was disabled moments ago and is leaving.
-        if (leaving := satellites(hass).get(entry.entry_id)) is not None:
-            await leaving.async_remove()
-        if entry.state is not ConfigEntryState.LOADED:
-            return  # Unloading meanwhile; setup adds the satellite again.
-        for platform in entity_platform.async_get_platforms(hass, DOMAIN):
-            if (
-                platform.domain == Platform.ASSIST_SATELLITE
-                and platform.config_entry is entry
-                and entry.entry_id not in satellites(hass)
-            ):
-                await platform.async_add_entities(
-                    [PanelAssistSatellite(entry.entry_id)]
-                )
-
-    async def _turn_voice_on() -> None:
-        session = async_get_sessions(hass).get(entry.entry_id)
-        try:
-            if session is None:
-                raise HomeAssistantError("the panel is not connected")
-            await async_manage(
-                hass, session, MANAGE_SETTINGS, settings={"voice_enabled": "true"}
-            )
-        except HomeAssistantError as err:
-            # An older panel refuses the setting; its satellite is disabled again.
-            # On success the panel's next voice configuration settles it.
-            _LOGGER.warning(
-                "%s: the Assist entity was enabled, but the panel did not turn "
-                "voice on: %s",
-                entry.title,
-                err,
-            )
-            _sync()
-
-    @callback
-    def _session_changed() -> None:
-        # After the dispatch, so a satellite removed by being disabled is not
-        # handed the same session change on its way out.
-        hass.loop.call_soon(_sync)
-
-    @callback
-    def _registry_updated(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
-        data = event.data
-        entity = _entity()
-        if entity is None or data["entity_id"] != entity.entity_id:
-            return
-        if data["action"] == "create":
-            # A new satellite starts enabled; disable it at once if voice is off.
-            _sync()
-            return
-        if (
-            data["action"] != "update"
-            or data["changes"].get("disabled_by")
-            is not er.RegistryEntryDisabler.INTEGRATION
-            or entity.disabled_by is not None
-        ):
-            return
-        voice = _voice()
-        if voice is None:
-            _LOGGER.warning(
-                "%s: the Assist entity was enabled while the panel is not "
-                "connected; turn voice on at the panel",
-                entry.title,
-            )
-        elif not voice.enabled:
-            entry.async_create_task(hass, _turn_voice_on(), f"{DOMAIN}_voice_on")
-
-    entry.async_on_unload(
-        async_dispatcher_connect(
-            hass, signal_session_changed(entry.entry_id), _session_changed
-        )
-    )
-    entry.async_on_unload(
-        hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _registry_updated)
-    )

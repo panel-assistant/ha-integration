@@ -38,12 +38,10 @@ class _Documents:
                 "identity": IDENTITY,
                 "effective": list(effective),
                 "exclusions": list(exclusions),
-                # Held ids come from static or pins here, never another seed.
-                "observed": {},
             }
         }
         self.invalid: set[str] = set()
-        self._retired_contexts: set[str] = set()
+        self.retirement = SimpleNamespace(_retired_contexts=set())
         self.confirm_result = confirm
         self.confirmed: list[tuple[str, ...]] = []
         self.rechecks = []
@@ -84,22 +82,14 @@ def test_additions_are_exactly_the_known_readable_unheld_misses(
 ):
     """Added ids are the sorted unique known, readable, not-held, not-excluded misses.
 
-    An effective id with no observed row (held by static analysis alone) is marked
-    as reported beside them but not counted as added.
-
     Promised by the module docstring and ``async_add_reported_misses``.
     """
     docs = _Documents(known, effective, exclusions)
     result = _run(misses.async_add_reported_misses, docs, _user(readable), ids=missing)
     wanted = {m for m in missing if m in known and m in readable} - set(exclusions)
     expected = sorted(wanted - set(effective))
-    marked = sorted(wanted & set(effective))
-    if expected or marked:
-        assert docs.confirmed == [tuple(expected) + tuple(marked)]
-        assert result == len(expected)
-    else:
-        assert docs.confirmed == []
-        assert result == 0
+    assert docs.confirmed == ([tuple(expected)] if expected else [])
+    assert result == len(expected)
 
 
 @given(st.integers(0, 3))

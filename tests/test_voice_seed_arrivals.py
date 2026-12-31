@@ -25,11 +25,13 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.shared_settings import (
+from custom_components.panel_assistant.runtime import (
     DATA_SHARED_SETTINGS,
+    async_get_shared_settings,
+)
+from custom_components.panel_assistant.shared_settings import (
     VOICE_SEED_DELAY,
     SharedSettings,
-    async_get_shared_settings,
 )
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
@@ -472,3 +474,51 @@ async def test_a_panel_with_voice_off_is_sent_nothing_until_it_has_added_its_own
     assert data["contributed"] == [entry.entry_id]
     alpha.panel.stop()
     beta.panel.stop()
+
+
+@pytest.mark.parametrize(
+    ("active", "stop_word"),
+    [
+        pytest.param(["hey_jarvis"], False, id="same words as the household"),
+        # The app's own defaults: what a new panel reports when nobody has
+        # chosen a wake word or a stop word on it.
+        pytest.param(["okay_nabu"], True, id="app defaults"),
+    ],
+)
+async def test_a_panel_added_after_the_seed_gives_the_others_no_wake_word(
+    active: list[str],
+    stop_word: bool,
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    identities: None,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    """A new panel takes the household's wake words and changes no other panel."""
+    token = hass_read_only_access_token
+    household = {"wake_words": ["hey_jarvis"], "pipelines": {}, "stop_word": False}
+    _name_panels(hass)
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=VOICE_SEED_DELAY + 1)
+    )
+    alpha = App("alpha", DID, ["hey_jarvis"], {}, False)
+    await alpha.up(hass, hass_ws_client, token)
+    await alpha.report(hass)
+    assert alpha.held == household
+
+    # Later the owner adds another panel, and it connects.
+    await _second_entry(hass, hass_read_only_user.id, name="beta")
+    _name_panels(hass)
+    beta = App("beta", OTHER_DID, active, {}, stop_word)
+    await beta.up(hass, hass_ws_client, token)
+    await alpha.report(hass)
+    await beta.report(hass)
+
+    card = (await _card(hass, hass_ws_client))["result"]
+    alpha_held, beta_held = alpha.held, beta.held
+    alpha.panel.stop()
+    beta.panel.stop()
+    assert alpha_held == household
+    assert beta_held == household
+    assert {key: card[key] for key in household} == household

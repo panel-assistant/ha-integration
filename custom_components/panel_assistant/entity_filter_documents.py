@@ -8,19 +8,14 @@ from __future__ import annotations
 
 import asyncio
 import copy
-import hashlib
-import json
 import logging
-import re
 import uuid
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import urlsplit
 
-from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -28,10 +23,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
-from homeassistant.util.file import WriteError
 
 from . import entity_filter_evidence as evidence
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .const import DOMAIN
 from .device_areas import entity_area_id
 from .entity_filter_analyzer import (
     MAX_ENTITY_IDS,
@@ -39,19 +33,20 @@ from .entity_filter_analyzer import (
     async_analyze_dashboard,
     finding_id,
     is_entity_id,
-    uses_state_selectors,
 )
 from .entity_filter_document_schema import (
     _LEGACY_SOURCE_HASH_VERSION,
     _MAX_EDIT_REVISION,
     _SOURCE_HASH_VERSION,
+    SCOPE_LIMIT,
     _active_acceptance,
     _conflict_intent,
     _effective,
-    _finding_descriptor,
     _finding_static,
     _manual_intent,
+    _new,
     _seconds,
+    _source,
     _valid,
 )
 from .entity_filter_document_schema import (
@@ -60,19 +55,26 @@ from .entity_filter_document_schema import (
 from .entity_filter_document_schema import (
     MAX_MANUAL_CONFLICT_BYTES as MAX_MANUAL_CONFLICT_BYTES,
 )
-from .entity_filter_evidence import _valid_date
-from .entity_filter_finding_sets import review_groups, target_groups, valid_target
+from .entity_filter_manual import (
+    EntityFilterManual,
+    _manual_basis,
+)
+from .entity_filter_observations import EntityFilterObservations
+from .entity_filter_pins import (
+    _finalize_renamed_pin_ownership,
+    _has_manual_intent,
+    _legacy_pin_claims_consistent,
+    _move_manual,
+)
+from .entity_filter_retirement import (
+    EntityFilterRetirement,
+    _valid_retired_removal,
+)
 from .entity_filter_seed_schema import (
     _PIN_OWNERSHIP_VERSION,
-    LegacyPinOwnershipError,
-    ManualEditError,
-    SeedInventory,
-    SeedPanelSnapshot,
     _dashboard_key,
-    _finding_group,
-    _seed_id,
     _selected_seed_baselines,
-    _validate_seed_inventory,
+    _valid_date,
 )
 from .entity_filter_seed_schema import (
     SeedFindingGroup as SeedFindingGroup,
@@ -80,21 +82,28 @@ from .entity_filter_seed_schema import (
 from .entity_filter_seed_schema import (
     SeedManualIntent as SeedManualIntent,
 )
-from .entity_filter_streamline import uses_streamline
+from .entity_filter_seeds import EntityFilterSeeds
+from .entity_filter_store import (
+    _DATA_UNCONFIRMED_WRITE,
+    DATA_DOCUMENTS,
+    PublishedDocumentFence,
+    PublishedReadFence,
+    _ManualStore,
+    _missing_document,
+    _UnconfirmedWrite,
+    storage_key,
+)
 from .lovelace_adapter import (
     AnalysisUnavailable,
     LoadedDashboard,
     async_load_dashboard,
     dashboard_registry,
 )
+from .transport_sessions import async_get_sessions
 
-DATA_DOCUMENTS = "entity_filter_documents"
 _DATA_DOCUMENT_LOCK = "entity_filter_document_lock"
-_DATA_UNCONFIRMED_WRITE = "entity_filter_unconfirmed_write"
-_DATA_SEED_HANDLES = "entity_filter_seed_handles"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
-SCOPE_LIMIT = 16
 # An observed entity leaves after this many report-days without a read
 # (control-plane design, sections 1 and 7; carried over from the panel's rule).
 RETENTION_REPORT_DAYS = 30
@@ -115,495 +124,39 @@ _MANUAL_REFRESH_REASONS = {
 
 
 @dataclass(frozen=True)
-class PublishedDocumentFence:
-    """One confirmed analysis and the document revisions selected by a reader."""
-
-    dashboard: str
-    context: tuple[Any, ...]
-    identity: str
-    revision: int
-    edit_revision: int
-    source_revision: int
-    source_version: str
-    source_hash: str
-    static: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class PublishedReadFence:
-    """An owner-local read fence, never permission or authority to serve."""
-
-    documents: tuple[PublishedDocumentFence, ...]
-
-
-def _retired_digest(domain: bytes, value: Any) -> str:
-    try:
-        raw = json.dumps(
-            value,
-            sort_keys=True,
-            ensure_ascii=False,
-            allow_nan=False,
-            separators=(",", ":"),
-        ).encode()
-    except (TypeError, ValueError) as err:
-        raise ManualEditError("invalid_document") from err
-    return hashlib.sha256(domain + raw).hexdigest()
-
-
-def retired_snapshot(document: dict[str, Any]) -> str:
-    """Fence the whole validated archive, independently of a projected page."""
-    return _retired_digest(b"pa-entity-filter-retired-archive-v1\0", document)
-
-
-def retired_catalogue_snapshot(rows: list[dict[str, Any]]) -> str:
-    """Fence a safe complete catalogue, without exposing its storage locators."""
-    return _retired_digest(b"pa-entity-filter-retired-catalogue-v1\0", rows)
-
-
-def inactive_exclusion_snapshot(document: dict[str, Any], entity_id: str) -> str:
-    """Fence one complete dormant intent, without exposing its origin identifier."""
-    return _retired_digest(
-        b"pa-entity-filter-inactive-exclusion-v1\0",
-        [
-            document["dashboard"],
-            document["incarnation"],
-            entity_id,
-            document["inactive_exclusions"][entity_id],
-        ],
-    )
-
-
-def _valid_retired_removal(value: Any) -> bool:
-    return (
-        isinstance(value, dict)
-        and set(value) == {"snapshot", "actor", "at"}
-        and isinstance(value["snapshot"], str)
-        and re.fullmatch(r"[a-f0-9]{64}", value["snapshot"]) is not None
-        and isinstance(value["actor"], str)
-        and 1 <= len(value["actor"]) <= 128
-        and _valid_date(value["at"])
-    )
-
-
-@dataclass(frozen=True)
-class _UnconfirmedWrite:
-    key: str
-    version: int
-    minor_version: int
-    snapshot: dict[str, Any]
-    owner: EntityFilterDocuments | None
-    rollback_required: bool = False
-
-
-def _missing_document(path: Path) -> bool:
-    return not any(
-        item == path or item.name.startswith(f"{path.name}.corrupt.")
-        for item in path.parent.iterdir()
-    )
-
-
-class _ManualStore(Store[dict[str, Any]]):
-    """Confirm readable saved data, retaining custody through cancellation."""
-
-    confirmed: dict[str, Any] | None = None
-
-    async def _save_immediate(
-        self, data: dict[str, Any], snapshot: dict[str, Any], *, restoring: bool
-    ) -> None:
-        stopping = self.hass.state is CoreState.stopping
-        if not restoring and (stopping or self.hass.state is CoreState.final_write):
-            raise OSError("Filter document storage is stopping")
-        try:
-            await super().async_save(snapshot)
-            if stopping:
-                # Store defers writes during STOPPING. Flush the exact allowed
-                # restoration now and clear its queued final-write callback.
-                await super()._async_handle_write_data()  # type: ignore[no-untyped-call]
-        except WriteError:
-            # Core 2027.1 (#195133) raises a failed write where earlier Cores
-            # logged it; it may follow the rename, so the readback decides.
-            pass
-        for attempt in range(2):
-            try:
-                # A fresh reader cannot return this writer's pending data.
-                saved = await Store[dict[str, Any]](
-                    self.hass,
-                    self.version,
-                    self.key,
-                    minor_version=self.minor_version,
-                    read_only=True,
-                ).async_load()
-                break
-            except HomeAssistantError as err:
-                if attempt == 0:
-                    continue
-                state = self.hass.data.setdefault(DOMAIN, {})
-                owner = state.get(DATA_DOCUMENTS)
-                state.setdefault(
-                    _DATA_UNCONFIRMED_WRITE,
-                    _UnconfirmedWrite(
-                        self.key, self.version, self.minor_version, snapshot, owner
-                    ),
-                )
-                if owner is not None:
-                    owner.unavailable["index"] = "storage_error"
-                raise OSError("Filter document write outcome is unknown") from err
-        if saved != snapshot:
-            raise OSError("Filter document storage did not retain the saved data")
-        self.confirmed = data
-
-    async def async_save(
-        self, data: dict[str, Any], *, rollback: _UnconfirmedWrite | None = None
-    ) -> None:
-        snapshot = copy.deepcopy(data)
-        self.confirmed = None
-        pending = self.hass.data.get(DOMAIN, {}).get(_DATA_UNCONFIRMED_WRITE)
-        if pending is not rollback or (
-            rollback is not None
-            and (
-                not rollback.rollback_required
-                or self.key != rollback.key
-                or data is not rollback.snapshot
-            )
-        ):
-            raise OSError("Filter document storage requires a validated reload")
-        task = self.hass.async_create_task(
-            self._save_immediate(data, snapshot, restoring=rollback is not None),
-            f"{DOMAIN} filter document write",
-            eager_start=False,
-        )
-        cancellation = None
-        while not task.done():
-            try:
-                # Cancellation of this wait never cancels the owned transaction.
-                await asyncio.wait((task,))
-            except asyncio.CancelledError as err:
-                cancellation = err
-        task.result()
-        if cancellation is not None:
-            raise cancellation
-
-
-@dataclass(frozen=True)
 class _Rename:
     old: str
     new: str
     intent: tuple[dict[str, Any] | None, bool, bool, dict[str, Any] | None]
 
 
-def _has_manual_intent(doc: dict[str, Any]) -> bool:
-    return bool(
-        doc["pins"]
-        or doc["exclusions"]
-        or doc.get("manual_entries")
-        or doc.get("manual_conflict")
-        or doc.get("inactive_exclusions")
-        or doc.get("edit_revision", 0)
-    )
+def _keep_dropped(doc: dict[str, Any], referenced_before: set[str]) -> None:
+    """Keep references the dashboard dropped as learned rows, which Clear empties.
 
-
-def _legacy_pin_claims_consistent(
-    row: dict[str, Any],
-    aliases: dict[str, str],
-    *,
-    live_aliases: set[str] | None = None,
-) -> bool:
-    """Require recorded ownership or a live alias for every legacy raw pin."""
-    if "pin_ownership_version" in row or row.get("pin_ownership_unresolved") is True:
-        return False
-    raw_pins = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
-    owned = {aliases.get(i, i) for i in row["imported_pins"]}
-    claim_aliases = aliases.keys() if live_aliases is None else live_aliases
-    return owned <= {aliases.get(i, i) for i in raw_pins} and all(
-        aliases.get(i, i) in owned or i in claim_aliases for i in raw_pins
-    )
-
-
-def _retained_seed_pins(
-    row: Any, panel: SeedPanelSnapshot, aliases: dict[str, str]
-) -> set[str] | None:
-    """Resolve pin edits without treating receipt freshness as entity identity."""
-    if not isinstance(row, dict):
-        return None
-    previous = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
-    incoming = {intent.entity_id for intent in panel.manual if intent.pinned}
-    owned = {aliases.get(i, i) for i in row["imported_pins"]}
-    added = {aliases.get(i, i) for i in incoming - previous}
-    if panel.stream == "filtered":
-        return owned | added
-    if row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION:
-        return None
-    if not incoming or not previous:
-        return added
-    if previous <= incoming:
-        return owned | added
-    surviving = previous & incoming
-    if not surviving or not owned:
-        return added
-    # Aggregate ownership cannot pair a partial removal with surviving raw
-    # spellings; a current alias may belong to a reused entity incarnation.
-    raise LegacyPinOwnershipError((panel.entry_id,))
-
-
-def _current_seed_pins(row: dict[str, Any], aliases: dict[str, str]) -> set[str]:
-    """Separate current recorded ownership from a retained serving baseline."""
-    if not any(intent["pinned"] for intent in row["manual"]) or (
-        row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
-        and not _legacy_pin_claims_consistent(row, aliases)
-    ):
-        return set()
-    return {aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]}
-
-
-def _finalize_renamed_pin_ownership(
-    doc: dict[str, Any], aliases: dict[str, str], legacy_rows: dict[str, bool]
-) -> None:
-    """Settle legacy attribution before known entity aliases can be released."""
-    known_pins = {
-        aliases.get(entity_id, entity_id)
-        for row in doc["seeded"]
-        if isinstance(row, dict)
-        for entity_id in row["imported_pins"]
-    }
-    for row in doc["seeded"]:
-        if not isinstance(row, dict) or row["entry_id"] not in legacy_rows:
-            continue
-        owned = {
-            aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]
+    A document with no room for them all follows the dashboard instead, since one
+    over the limit could not be saved at all.
+    """
+    dropped = referenced_before - set(doc["static"])
+    listed = dropped.union(doc["static"], doc["observed"], doc["pins"])
+    if len(listed) > MAX_ENTITY_IDS:
+        return
+    for entity_id in dropped:
+        doc["observed"][entity_id] = {
+            "last_day": doc["report_day"],
+            **doc["observed"].get(entity_id, {}),
+            "kept": True,
         }
-        if legacy_rows[row["entry_id"]]:
-            owned.update(
-                aliases.get(intent["entity_id"], intent["entity_id"])
-                for intent in row["manual"]
-                if intent["pinned"]
-                and aliases.get(intent["entity_id"], intent["entity_id"]) in known_pins
-            )
-            row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
-            row.pop("pin_ownership_unresolved", None)
-        else:
-            row.pop("pin_ownership_version", None)
-            row["pin_ownership_unresolved"] = True
-        row["imported_pins"] = sorted(owned)
-
-
-def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
-    entries = doc.get("manual_entries", {})
-    inactive = doc.get("inactive_exclusions", {})
-    if old != new and (
-        (old in inactive and new in inactive and inactive[old] != inactive[new])
-        or (old in inactive and new in doc["exclusions"])
-        or (old in doc["exclusions"] and new in inactive)
-    ):
-        return False
-    if (
-        old != new
-        and old in entries
-        and new in entries
-        and entries[old] != entries[new]
-    ):
-        return False
-    imported_pins = {
-        i
-        for row in doc.get("seeded", [])
-        if isinstance(row, dict)
-        for i in row["imported_pins"]
-    }
-    aliases = doc.get("renames", {})
-    known_pins = {aliases.get(i, i) for i in imported_pins}
-    old_alias = aliases.get(old, old)
-    central_pin = (
-        any(
-            entity_id in doc["pins"]
-            and (entity_id not in imported_pins or entity_id in entries)
-            for entity_id in (old, new)
-        )
-        or new in entries
-    )
-    imported_exclusions = {
-        i
-        for row in doc.get("seeded", [])
-        if isinstance(row, dict)
-        for i in row["imported_exclusions"]
-    }
-    central_exclusion = (
-        any(
-            entity_id in doc["exclusions"]
-            and (entity_id not in imported_exclusions or entity_id in entries)
-            for entity_id in (old, new)
-        )
-        or new in entries
-    )
-    for row in doc.get("seeded", []):
-        if isinstance(row, dict):
-            for name in ("imported_pins", "imported_exclusions"):
-                moved = {new if i == old else i for i in row[name]}
-                if name == "imported_pins":
-                    # Preserve old-format shared ownership while this actual
-                    # rename still proves which entity each raw claim names.
-                    if _legacy_pin_claims_consistent(row, aliases):
-                        moved.update(
-                            new if claimed == old_alias else claimed
-                            for i in row["manual"]
-                            if i["pinned"]
-                            and (claimed := aliases.get(i["entity_id"], i["entity_id"]))
-                            in known_pins
-                        )
-                    if central_pin:
-                        moved = {
-                            i
-                            for i in moved
-                            if aliases.get(i, i) != aliases.get(new, new)
-                        }
-                if name == "imported_exclusions" and central_exclusion:
-                    moved.discard(new)
-                row[name] = sorted(moved)
-    for field in ("pins", "exclusions"):
-        doc[field] = sorted({new if item == old else item for item in doc[field]})
-    if old in entries:
-        entries.setdefault(new, entries.pop(old))
-    if old in inactive:
-        inactive.setdefault(new, inactive.pop(old))
-    return not (set(doc["pins"]) & set(doc["exclusions"]))
-
-
-def _manual_basis(doc: dict[str, Any], fence: tuple[str, int, int]) -> bytes:
-    return hashlib.sha256(
-        b"pa-entity-filter-exclusion-review-v1\0"
-        + json.dumps(
-            [
-                fence,
-                doc["incarnation"],
-                doc["source_hash"],
-                doc["source_revision"],
-                doc["static"],
-            ],
-            separators=(",", ":"),
-        ).encode()
-    ).digest()
-
-
-def storage_key(dashboard: str) -> str:
-    """Return the Store key for one registered dashboard."""
-    return f"{DOMAIN}.entity_filter.{dashboard}"
-
-
-def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "dashboard": key,
-        **metadata,
-        "incarnation": uuid.uuid4().hex,
-        "revision": 0,
-        "edit_revision": 0,
-        "manual_entries": {},
-        "finding_acknowledgements": {},
-        "finding_acceptances": {},
-        "static_base": [],
-        "source_revision": 0,
-        "source_hash": None,
-        "source_hash_version": _LEGACY_SOURCE_HASH_VERSION,
-        "analyzer_version": 1,
-        "audit_generation": 0,
-        "report_day": 0,
-        "static": [],
-        "candidates": [],
-        "findings": [],
-        "observed": {},
-        "pins": [],
-        "exclusions": [],
-        "audits": {},
-        "seeded": [],
-        "analysis_available": False,
-        "analyzed_at": None,
-        "last_change": None,
-        "structural": False,
-        "state_selectors": False,
-    }
-
-
-def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str], bool]:
-    # Analysis identity includes captured external inputs; the protocol identity
-    # remains the raw Core configuration stored separately in source_binding.
-    config = loaded.config
-    inputs = loaded.streamline
-    if inputs is None and config is not None and uses_streamline(config):
-        raise AnalysisUnavailable("External Streamline input custody is unavailable")
-    if inputs is not None and inputs.status == "unavailable":
-        raise AnalysisUnavailable("External Streamline inputs are unavailable")
-    basis: Any = config
-    if inputs is not None:
-        basis = [
-            _SOURCE_HASH_VERSION,
-            config,
-            {"streamline": inputs.identity},
-        ]
-    raw = json.dumps(
-        basis,
-        sort_keys=True,
-        ensure_ascii=True,
-        allow_nan=False,
-        separators=(",", ":"),
-    )
-    paths: set[str] = set()
-    structural = False
-
-    def walk(value: Any) -> None:
-        nonlocal structural
-        if isinstance(value, dict):
-            structural |= bool(
-                set(value)
-                & {
-                    "area",
-                    "area_id",
-                    "device_id",
-                    "label",
-                    "label_id",
-                    "floor",
-                    "floor_id",
-                    "filter",
-                    "strategy",
-                    "target",
-                }
-            )
-            path = value.get("navigation_path")
-            if (
-                isinstance(path, str)
-                and path.startswith("/")
-                and not path.startswith("//")
-            ):
-                parts = urlsplit(path)
-                if not parts.netloc and not parts.scheme:
-                    key = parts.path.strip("/").split("/")[0]
-                    if key:
-                        paths.add(key)
-            for child in value.values():
-                walk(child)
-        elif isinstance(value, list):
-            for child in value:
-                walk(child)
-
-    walk(config)
-    if inputs is not None:
-        walk(inputs.templates)
-    return (
-        hashlib.sha256(raw.encode()).hexdigest(),
-        structural,
-        paths,
-        uses_state_selectors(config, inputs),
-    )
 
 
 class EntityFilterDocuments:
     """Own persistent documents; event callbacks only queue bounded background work."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        from .entity_filter_observations import EntityFilterObservations
-
         self.hass = hass
         self.documents: dict[str, dict[str, Any]] = {}
         self.scopes: dict[str, list[str]] = {}
         self.panels: dict[str, dict[str, Any]] = {}
         self.browsers: dict[str, str] = {}
-        self.retired: list[dict[str, Any]] = []
         self.unavailable: dict[str, str] = {}
         self.invalid: set[str] = set()
         self._awaiting_reanalysis: set[str] = set()
@@ -632,16 +185,19 @@ class EntityFilterDocuments:
         self._running_ticks: dict[str, tuple[str, float]] = {}
         self._context_epoch = uuid.uuid4().hex
         self._context_fences: dict[str, int] = {}
-        self._retired_contexts: set[str] = set()
+        self.areas_dashboards: set[str] = set()
         self._published_analyses: dict[str, tuple[Any, ...]] = {}
         self._pending_analyses: set[str] = set()
         self._raw_dirty: set[str] = set()
+        # The evidence times last queued for saving, by dashboard and entity id.
+        self.activity_saved: dict[str, dict[str, str]] = {}
         self._consumption_write_done: asyncio.Event | None = None
         self._raw_expiry_at: Any = None
         self.observation_drops = {"capacity": 0, "invalid_stored": 0}
+        self.manual = EntityFilterManual(self)
+        self.retirement = EntityFilterRetirement(self)
+        self.seeds = EntityFilterSeeds(self)
         self.observations = EntityFilterObservations(self)
-        self._manual_mutation_epochs: dict[str, int] = {}
-        self._manual_static_fences: dict[str, dict[str, Any]] = {}
         self._document_listeners: dict[
             object, tuple[Callable[[], None], Callable[[], None]]
         ] = {}
@@ -796,7 +352,7 @@ class EntityFilterDocuments:
             self.unavailable["index"] = "invalid_document"
             return False
         self.index.confirmed = copy.deepcopy(data)
-        self.panels, self.browsers, self.retired = panels, browsers, retired
+        self.panels, self.browsers, self.retirement.retired = panels, browsers, retired
         self._indexed = set(data["dashboards"])
         for key in data["dashboards"]:
             if not isinstance(key, str):
@@ -887,14 +443,13 @@ class EntityFilterDocuments:
                 or key not in self._indexed
                 or key in self.invalid
                 or key in self.unavailable
-                or key in self._retired_contexts
+                or key in self.retirement._retired_contexts
                 or document.get("analysis_available") is not True
-                or "source_binding" not in document
                 or self._published_analyses.get(key)
                 != self._published_basis(document, self.context_fence(key))
             ):
                 return None
-            binding = document["source_binding"]
+            binding = document.get("source_binding", {})
             rows.append(
                 PublishedDocumentFence(
                     key,
@@ -903,8 +458,8 @@ class EntityFilterDocuments:
                     document["revision"],
                     document.get("edit_revision", 0),
                     document["source_revision"],
-                    binding["version"],
-                    binding["hash"],
+                    binding.get("version"),
+                    binding.get("hash"),
                     tuple(document["static"]),
                 )
             )
@@ -961,7 +516,8 @@ class EntityFilterDocuments:
         reads) advances the dashboard's report-day; every id it names refreshes
         its observed row; a row unused for more than RETENTION_REPORT_DAYS
         report-days leaves.
-        Static entities and pins are separate lists and never age.
+        Static entities and pins are separate lists and never age, and nothing
+        ages while the dashboard is add-only.
         """
         current = self.documents[dashboard]
         candidate = copy.deepcopy(current)
@@ -979,6 +535,7 @@ class EntityFilterDocuments:
             entity_id
             for entity_id, row in observed.items()
             if day - row["last_day"] > RETENTION_REPORT_DAYS
+            and "add_only" not in candidate
         ]:
             del observed[entity_id]
         return await self._async_commit_observed(
@@ -1083,52 +640,6 @@ class EntityFilterDocuments:
         for key in keys:
             self._context_fences[key] = self._context_fences.get(key, 0) + 1
 
-    async def _retire_document(self, key: str, doc: dict[str, Any], now: Any) -> None:
-        if any(
-            row["dashboard"] == key
-            and row["incarnation"] == doc["incarnation"]
-            and "removal" in row
-            for row in self._retired_locators()
-        ):
-            raise OSError("Retired filter document removal is pending")
-        archive = (
-            key not in self.browsers
-            or any(key in scope for scope in self.scopes.values())
-            or _has_manual_intent(doc)
-        )
-        if archive:
-            retired_key = f"{storage_key(key)}.retired.{doc['incarnation']}"
-            archived = {
-                field: value
-                for field, value in doc.items()
-                if field != "raw_observations"
-            }
-            await _ManualStore(
-                self.hass, 1, retired_key, atomic_writes=True
-            ).async_save(copy.deepcopy(archived) | {"retired_at": now.isoformat()})
-            if not any(
-                isinstance(row, dict) and row.get("storage_key") == retired_key
-                for row in self.retired
-            ):
-                retirement = {
-                    "dashboard": key,
-                    "identity": doc["identity"],
-                    "incarnation": doc["incarnation"],
-                    "storage_key": retired_key,
-                    "retired_at": now.isoformat(),
-                }
-                self.retired.append(retirement)
-                try:
-                    # Publish the archive locator before removing its active copy.
-                    await self._save_index()
-                except BaseException:
-                    self.retired.remove(retirement)
-                    raise
-        await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_remove()
-        self.documents.pop(key, None)
-        self._indexed.discard(key)
-        self._retired_contexts.discard(key)
-
     async def _checkpoint_running(self, _now: Any) -> None:
         async with self.lock:
             if not self._stopped and self.panels:
@@ -1148,7 +659,9 @@ class EntityFilterDocuments:
             "dashboards": sorted(self.documents.keys() | self.invalid),
             "panels": copy.deepcopy(self.panels),
             "browsers": copy.deepcopy(self.browsers),
-            "retired": copy.deepcopy(self.retired if retired is None else retired),
+            "retired": copy.deepcopy(
+                self.retirement.retired if retired is None else retired
+            ),
         }
 
         def contents(index: dict[str, Any]) -> dict[str, Any]:
@@ -1174,7 +687,7 @@ class EntityFilterDocuments:
             if self.index.confirmed is data:
                 self._indexed = set(data["dashboards"])
                 if retired is not None:
-                    self.retired = retired
+                    self.retirement.retired = retired
                     self._notify_documents()
 
     async def async_get_document(self, dashboard: str) -> dict[str, Any] | None:
@@ -1182,1980 +695,12 @@ class EntityFilterDocuments:
         doc = self.documents.get(dashboard)
         return copy.deepcopy(doc) if doc is not None else None
 
-    def _retired_locators(self) -> list[dict[str, Any]]:
-        """Validate indexed custody before following any archive locator."""
-        if (
-            self._stopped
-            or "index" in self.unavailable
-            or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
-        ):
-            raise ManualEditError("storage_error")
-        rows = []
-        seen: set[tuple[str, str]] = set()
-        for row in self.retired:
-            if not isinstance(row, dict):
-                raise ManualEditError("invalid_document")
-            dashboard, incarnation = row.get("dashboard"), row.get("incarnation")
-            if (
-                not isinstance(dashboard, str)
-                or not _dashboard_key(dashboard)
-                or not isinstance(incarnation, str)
-                or re.fullmatch(r"[a-f0-9]{32}", incarnation) is None
-                or not isinstance(row.get("identity"), str)
-                or not row["identity"]
-                or not _valid_date(row.get("retired_at"))
-                or row.get("storage_key")
-                != f"{storage_key(dashboard)}.retired.{incarnation}"
-                or (dashboard, incarnation) in seen
-                or ("removal" in row and not _valid_retired_removal(row["removal"]))
-            ):
-                raise ManualEditError("invalid_document")
-            seen.add((dashboard, incarnation))
-            rows.append(row)
-        return rows
-
-    async def async_list_retired(self) -> list[dict[str, Any]]:
-        """Copy safe catalogue metadata; the caller holds the owner lock."""
-        return [
-            {
-                key: copy.deepcopy(row[key])
-                for key in (
-                    "dashboard",
-                    "identity",
-                    "incarnation",
-                    "retired_at",
-                    "removal",
-                )
-                if key in row
-            }
-            for row in sorted(
-                self._retired_locators(),
-                key=lambda row: (row["dashboard"], row["incarnation"]),
-            )
-        ]
-
-    def _retired_locator(
-        self, dashboard: str, retired_incarnation: str
-    ) -> dict[str, Any]:
-        if (
-            not _dashboard_key(dashboard)
-            or not isinstance(retired_incarnation, str)
-            or re.fullmatch(r"[a-f0-9]{32}", retired_incarnation) is None
-        ):
-            raise ManualEditError("invalid_edit")
-        locator = next(
-            (
-                row
-                for row in self._retired_locators()
-                if row["dashboard"] == dashboard
-                and row["incarnation"] == retired_incarnation
-            ),
-            None,
-        )
-        if locator is None:
-            raise ManualEditError("retired_not_found")
-        return locator
-
-    async def _async_read_retired(
-        self, locator: dict[str, Any]
-    ) -> dict[str, Any] | None:
-        try:
-            archive = await Store[dict[str, Any]](
-                self.hass, 1, locator["storage_key"], read_only=True
-            ).async_load()
-        except (HomeAssistantError, OSError) as err:
-            raise ManualEditError("storage_error") from err
-        if archive is not None and (
-            not _valid(archive, locator["dashboard"])
-            or archive["incarnation"] != locator["incarnation"]
-            or archive["identity"] != locator["identity"]
-            or not _valid_date(archive.get("retired_at"))
-        ):
-            raise ManualEditError("invalid_document")
-        return copy.deepcopy(archive)
-
-    async def async_get_retired(
-        self, dashboard: str, retired_incarnation: str
-    ) -> dict[str, Any]:
-        """Read one validated full archive; the caller holds the owner lock."""
-        locator = self._retired_locator(dashboard, retired_incarnation)
-        if "removal" in locator:
-            raise ManualEditError("removal_pending")
-        archive = await self._async_read_retired(locator)
-        if archive is None:
-            raise ManualEditError("retired_not_found")
-        return archive
-
-    async def async_remove_retired(
-        self,
-        dashboard: str,
-        retired_incarnation: str,
-        *,
-        retired_snapshot: str,
-        actor_id: str,
-        authorize: Callable[[], Awaitable[bool]],
-    ) -> dict[str, Any]:
-        """Keep custody of every deletion phase despite caller cancellation."""
-        if (
-            not isinstance(retired_snapshot, str)
-            or re.fullmatch(r"[a-f0-9]{64}", retired_snapshot) is None
-            or not isinstance(actor_id, str)
-            or not 1 <= len(actor_id) <= 128
-        ):
-            raise ManualEditError("invalid_edit")
-        task = self.hass.async_create_task(
-            self._async_remove_retired(
-                dashboard, retired_incarnation, retired_snapshot, actor_id, authorize
-            ),
-            f"{DOMAIN} retired filter document removal",
-            eager_start=False,
-        )
-        cancellation = None
-        while not task.done():
-            try:
-                await asyncio.wait((task,))
-            except asyncio.CancelledError as err:
-                cancellation = err
-        result = task.result()
-        if cancellation is not None:
-            raise cancellation
-        return result
-
-    async def _async_remove_retired(
-        self,
-        dashboard: str,
-        retired_incarnation: str,
-        snapshot: str,
-        actor_id: str,
-        authorize: Callable[[], Awaitable[bool]],
-    ) -> dict[str, Any]:
-        async with self.lock:
-            locator = self._retired_locator(dashboard, retired_incarnation)
-            removal = locator.get("removal")
-            if removal is not None and removal["snapshot"] != snapshot:
-                raise ManualEditError("snapshot_changed")
-            archive = await self._async_read_retired(locator)
-            if archive is None:
-                if removal is None:
-                    raise ManualEditError("retired_not_found")
-            elif (
-                await self.hass.async_add_executor_job(retired_snapshot, archive)
-                != snapshot
-            ):
-                raise ManualEditError("snapshot_changed")
-            if await authorize() is not True:
-                raise ManualEditError("unauthorized")
-            # Authorization may have stopped/replaced the service. A current
-            # replacement route is unrelated; only this old active copy blocks.
-            self._retired_locators()
-            current = self.documents.get(dashboard)
-            if current is not None and current["incarnation"] == retired_incarnation:
-                raise ManualEditError("retirement_pending")
-            try:
-                if removal is None:
-                    marked = copy.deepcopy(self.retired)
-                    target = marked[self.retired.index(locator)]
-                    target["removal"] = {
-                        "snapshot": snapshot,
-                        "actor": actor_id,
-                        "at": dt_util.utcnow().isoformat(),
-                    }
-                    await self._save_index(retired=marked)
-                    if self.retired is not marked:
-                        raise OSError("Retired removal intent was not confirmed")
-                # The durable marker owns an absent archive even if this call
-                # loses its result or final index confirmation fails.
-                key = locator["storage_key"]
-                await Store[dict[str, Any]](self.hass, 1, key).async_remove()
-                if (
-                    await Store[dict[str, Any]](
-                        self.hass, 1, key, read_only=True
-                    ).async_load()
-                    is not None
-                ):
-                    raise OSError("Retired archive removal was not confirmed")
-                remaining = [
-                    row
-                    for row in self.retired
-                    if (row["dashboard"], row["incarnation"])
-                    != (dashboard, retired_incarnation)
-                ]
-                await self._save_index(retired=remaining)
-                if self.retired is not remaining:
-                    raise OSError("Retired removal index was not confirmed")
-            except (HomeAssistantError, OSError) as err:
-                raise ManualEditError("storage_error") from err
-            return {
-                "dashboard": dashboard,
-                "retired_incarnation": retired_incarnation,
-                "removed": True,
-            }
-
-    async def async_adopt_retired_pins(
-        self,
-        dashboard: str,
-        retired_incarnation: str,
-        *,
-        retired_snapshot: str,
-        incarnation: str,
-        edit_revision: int,
-        actor_id: str,
-        authorize: Callable[[], Awaitable[bool]],
-    ) -> dict[str, Any]:
-        """Import only historical pins through the existing manual transaction."""
-        if (
-            not _dashboard_key(dashboard)
-            or not isinstance(retired_snapshot, str)
-            or re.fullmatch(r"[a-f0-9]{64}", retired_snapshot) is None
-            or type(edit_revision) is not int
-            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
-            or not isinstance(actor_id, str)
-            or not 1 <= len(actor_id) <= 128
-        ):
-            raise ManualEditError("invalid_edit")
-        async with self.lock:
-            if (
-                self._stopped
-                or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
-                or "index" in self.unavailable
-            ):
-                raise ManualEditError("storage_error")
-            archive = await self.async_get_retired(dashboard, retired_incarnation)
-            if (
-                await self.hass.async_add_executor_job(
-                    _retired_digest, b"pa-entity-filter-retired-archive-v1\0", archive
-                )
-                != retired_snapshot
-            ):
-                raise ManualEditError("snapshot_changed")
-            current = self.documents.get(dashboard)
-            if current is not None and current["incarnation"] == retired_incarnation:
-                raise ManualEditError("retirement_pending")
-            try:
-                registry = dashboard_registry(self.hass)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            if current is None or dashboard not in registry:
-                raise ManualEditError("not_found")
-            if (
-                current["incarnation"] != incarnation
-                or current["identity"] != registry[dashboard]["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if not _valid(current, dashboard):
-                raise ManualEditError("invalid_edit")
-            if current.get("edit_revision", 0) != edit_revision:
-                raise ManualEditError("conflict")
-            old_pins, exclusions = set(current["pins"]), set(current["exclusions"])
-            source_pins = set(archive["pins"])
-            added = source_pins - old_pins - exclusions
-            candidate = copy.deepcopy(current)
-            changed = bool(added)
-            if changed:
-                now = dt_util.utcnow().isoformat()
-                candidate["pins"] = sorted(old_pins | added)
-                for entity_id in sorted(added):
-                    candidate.setdefault("manual_entries", {})[entity_id] = {
-                        "mode": "pinned",
-                        "actor": actor_id,
-                        "at": now,
-                    }
-                candidate["edit_revision"] = edit_revision + 1
-                before, after = _effective(current), _effective(candidate)
-                candidate["effective"] = after
-                if before != after:
-                    candidate["revision"] += 1
-                    candidate["last_change"] = {
-                        "reasons": ["retired_pins_adopted"],
-                        "added": sorted(set(after) - set(before)),
-                        "removed": sorted(set(before) - set(after)),
-                        "at": now,
-                    }
-                if not _valid(candidate, dashboard):
-                    raise ManualEditError("result_limit")
-            if dashboard not in self._indexed:
-                try:
-                    await self._save_index()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-                if dashboard not in self._indexed:
-                    raise ManualEditError("storage_error")
-            if await authorize() is not True:
-                raise ManualEditError("unauthorized")
-            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
-                DOMAIN, {}
-            ):
-                raise ManualEditError("storage_error")
-            try:
-                latest = dashboard_registry(self.hass).get(dashboard)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            if (
-                latest is None
-                or latest["identity"] != current["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if changed:
-                store = _ManualStore(
-                    self.hass, 1, storage_key(dashboard), atomic_writes=True
-                )
-                try:
-                    try:
-                        await store.async_save(candidate)
-                    finally:
-                        if store.confirmed is candidate:
-                            self.documents[dashboard] = candidate
-                            self._notify_documents()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-            return {
-                "dashboard": dashboard,
-                "incarnation": incarnation,
-                "edit_revision": candidate.get("edit_revision", 0),
-                "revision": candidate["revision"],
-                "retired_incarnation": retired_incarnation,
-                "changed": changed,
-                "added": len(added),
-                "already_pinned": len(source_pins & old_pins),
-                "skipped_excluded": len(source_pins & exclusions),
-            }
-
-    async def _seed_admission(
-        self, dashboard: str, inventory: SeedInventory, *, settle_only: bool = False
-    ) -> tuple[Any, ...]:
-        """Authenticate supplied peers and independently determine peer coverage."""
-        from .transport_sessions import DATA_TRANSPORT, async_get_sessions
-
-        state = self.hass.data.get(DOMAIN, {})
-        if state.get(DATA_TRANSPORT) is None:
-            raise ManualEditError("inventory_changed")
-        sessions = async_get_sessions(self.hass)
-        homes: dict[str, tuple[Any, ...]] = {}
-        panel_rows = {
-            key: (value["home"], value.get("user_id"))
-            for key, value in self.panels.items()
-        }
-        scope_rows = tuple(
-            sorted((key, tuple(sorted(value))) for key, value in self.scopes.items())
-        )
-        scoped = dict(scope_rows)
-        from homeassistant.components.frontend import storage
-
-        for panel_id, (registered_home, registered_user) in panel_rows.items():
-            home = registered_home.strip("/")
-            user_store = system_store = None
-            user_default = system_default = None
-            if not home:
-                try:
-                    await self._subscribe_user(registered_user)
-                    user_store = self._users.get(registered_user or "")
-                    if user_store is not None:
-                        user_default = (
-                            cast(Any, user_store).data.get("core") or {}
-                        ).get("default_panel")
-                    home = user_default or ""
-                    if not home:
-                        system_store = await storage.async_system_store(self.hass)
-                        system_default = (system_store.data.get("core") or {}).get(
-                            "default_panel"
-                        )
-                        home = system_default or "lovelace"
-                except OSError, HomeAssistantError:
-                    # An unreadable home may belong to this dashboard. It can
-                    # never complete coverage or authenticate a supplied peer.
-                    homes[panel_id] = (
-                        None,
-                        user_store,
-                        user_default,
-                        system_store,
-                        system_default,
-                    )
-                    continue
-            homes[panel_id] = (
-                str(home).strip("/").split("/")[0],
-                user_store,
-                user_default,
-                system_store,
-                system_default,
-            )
-        relevant = {
-            panel_id
-            for panel_id in panel_rows.keys() | scoped.keys()
-            if dashboard in scoped.get(panel_id, ())
-            or homes.get(panel_id, (None,))[0] == dashboard
-            or (panel_id in homes and homes[panel_id][0] is None)
-        }
-        supplied = {p.entry_id for p in inventory.panels}
-        if not supplied <= relevant:
-            raise ManualEditError("inventory_changed")
-        complete = relevant == supplied and all(
-            row[0] is not None for row in homes.values()
-        )
-        admissions: list[tuple[Any, ...]] = []
-        for panel in inventory.panels:
-            entry = self.hass.config_entries.async_get_entry(panel.entry_id)
-            session = sessions.get(panel.entry_id)
-            if (
-                entry is None
-                or session is not panel.session
-                or sessions.for_request(panel.token, panel.connection) is not session
-                or session is None
-                or session.closed_at is not None
-                or session.token != panel.token
-                or session.connection is not panel.connection
-                or session.entry_id != panel.entry_id
-                or session.user_id != panel.user_id
-                or entry.data.get(CONF_TRANSPORT_USER_ID) != panel.user_id
-                or homes.get(panel.entry_id, (None,))[0] != panel.home_dashboard
-                or self.panels.get(panel.entry_id, {}).get("user_id") != panel.user_id
-            ):
-                raise ManualEditError("inventory_changed")
-            entry_data = dict(entry.data)
-            user = await self.hass.auth.async_get_user(panel.user_id)
-            ids = set(panel.subscribed) | {i.entity_id for i in panel.manual}
-            aliases = self.documents.get(dashboard, {}).get("renames", {})
-            # Raw custody stays intact, but a retained registry rename also
-            # requires permission for the current pin destination.
-            if not settle_only:
-                ids.update(
-                    aliases.get(i.entity_id, i.entity_id)
-                    for i in panel.manual
-                    if i.pinned
-                )
-            previous = next(
-                (
-                    row
-                    for row in self.documents.get(dashboard, {}).get("seeded", [])
-                    if isinstance(row, dict) and row["entry_id"] == panel.entry_id
-                ),
-                None,
-            )
-            if (
-                not settle_only
-                and (retained := _retained_seed_pins(previous, panel, aliases))
-                is not None
-            ):
-                ids.update(retained)
-            if (
-                user is None
-                or user.id != panel.user_id
-                or not user.is_active
-                or user.system_generated
-                or evidence.dashboard_metadata(self, user, dashboard) is None
-                or evidence.dashboard_metadata(self, user, panel.home_dashboard) is None
-                or any(not user.permissions.check_entity(i, POLICY_READ) for i in ids)
-            ):
-                raise ManualEditError("unauthorized")
-            admissions.append((panel, entry, entry_data, user, user.permissions, ids))
-        captured = (
-            sessions,
-            panel_rows,
-            homes,
-            scope_rows,
-            tuple(admissions),
-            complete,
-            tuple(sorted(relevant)),
-        )
-        if not self._seed_admission_current(dashboard, captured):
-            raise ManualEditError("inventory_changed")
-        return captured
-
-    def _seed_admission_current(
-        self, dashboard: str, captured: tuple[Any, ...]
-    ) -> bool:
-        from .transport_sessions import DATA_TRANSPORT
-
-        sessions, panels, homes, scopes, admissions, _complete, _relevant = captured
-        if (
-            self.hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is not sessions
-            or panels
-            != {
-                key: (value.get("home"), value.get("user_id"))
-                for key, value in self.panels.items()
-            }
-            or scopes
-            != tuple(
-                sorted(
-                    (key, tuple(sorted(value))) for key, value in self.scopes.items()
-                )
-            )
-        ):
-            return False
-        for panel_id, (
-            _,
-            user_store,
-            user_default,
-            system_store,
-            system_default,
-        ) in homes.items():
-            if (
-                user_store is not None
-                and (
-                    self._users.get(self.panels[panel_id].get("user_id") or "")
-                    is not user_store
-                    or (cast(Any, user_store).data.get("core") or {}).get(
-                        "default_panel"
-                    )
-                    != user_default
-                )
-            ) or (
-                system_store is not None
-                and (
-                    (system_store.data.get("core") or {}).get("default_panel")
-                    != system_default
-                )
-            ):
-                return False
-        for panel, entry, entry_data, user, permissions, ids in admissions:
-            session = panel.session
-            if (
-                entry is None
-                or sessions.get(panel.entry_id) is not session
-                or sessions.for_request(panel.token, panel.connection) is not session
-                or session.closed_at is not None
-                or session.token != panel.token
-                or session.connection is not panel.connection
-                or session.entry_id != panel.entry_id
-                or session.user_id != panel.user_id
-                or self.hass.config_entries.async_get_entry(panel.entry_id) is not entry
-                or dict(cast(Any, entry).data) != entry_data
-                or user.id != panel.user_id
-                or not user.is_active
-                or user.system_generated
-                or user.permissions != permissions
-                or evidence.dashboard_metadata(self, user, dashboard) is None
-                or evidence.dashboard_metadata(self, user, panel.home_dashboard) is None
-                or any(not user.permissions.check_entity(i, POLICY_READ) for i in ids)
-            ):
-                return False
-        return True
-
-    def seed_pin_owners_needing_custody(
-        self, dashboard: str, entry_id: str | None
-    ) -> tuple[str, ...]:
-        """Return unresolved peers from the caller-held owner snapshot."""
-        document = self.documents[dashboard]
-        aliases = document.get("renames", {})
-        return tuple(
-            sorted(
-                row["entry_id"]
-                for row in document["seeded"]
-                if isinstance(row, dict)
-                and row["entry_id"] != entry_id
-                and "pin_ownership_version" not in row
-                and any(intent["pinned"] for intent in row["manual"])
-                and not _legacy_pin_claims_consistent(row, aliases)
-            )
-        )
-
-    async def async_seed_panel(
-        self,
-        dashboard: str,
-        entry_id: str,
-        inventory: SeedInventory,
-        *,
-        incarnation: str,
-        edit_revision: int,
-        published_fence: PublishedReadFence,
-        authorize: Callable[[], Awaitable[bool]],
-        settle_only: bool = False,
-    ) -> dict[str, Any]:
-        """Confirm native manual intent and an optional filtered baseline."""
-        _validate_seed_inventory(inventory)
-        if (
-            not _dashboard_key(dashboard)
-            or not _seed_id(entry_id)
-            or not isinstance(incarnation, str)
-            or not incarnation
-            or type(edit_revision) is not int
-            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
-            or not isinstance(published_fence, PublishedReadFence)
-            or dashboard not in {row.dashboard for row in published_fence.documents}
-            or not callable(authorize)
-            or type(settle_only) is not bool
-        ):
-            raise ManualEditError("invalid_seed")
-        target = next((p for p in inventory.panels if p.entry_id == entry_id), None)
-        if target is None or (target.home_dashboard != dashboard) != settle_only:
-            raise ManualEditError("invalid_seed")
-        # A first unfiltered target may preserve manual intent, never observations.
-        if (
-            target.authority not in ("panel", "server")
-            or (settle_only and target.stream == "filtered")
-            or (
-                target.stream != "filtered"
-                and (target.authority != "panel" or target.subscribed)
-            )
-            or not target.filtering_enabled
-            or not target.automatic
-        ):
-            raise ManualEditError("not_commandable")
-        async with self.lock:
-            if settle_only and dashboard not in self.scopes.get(entry_id, ()):
-                raise ManualEditError("inventory_changed")
-            if (
-                self._stopped
-                or self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is not self
-                or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
-                or "index" in self.unavailable
-                or self.hass.state in {CoreState.stopping, CoreState.final_write}
-            ):
-                raise ManualEditError("storage_error")
-            current = self.documents.get(dashboard)
-            try:
-                metadata = dashboard_registry(self.hass).get(dashboard)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            if current is None or metadata is None:
-                raise ManualEditError("not_found")
-            if (
-                current["incarnation"] != incarnation
-                or metadata["identity"] != current["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if not _valid(current, dashboard):
-                raise ManualEditError("invalid_seed")
-            if current.get("edit_revision", 0) != edit_revision:
-                raise ManualEditError("conflict")
-            if any(
-                type(current.get(name)) is not int
-                or not 0 <= current[name] <= _MAX_EDIT_REVISION
-                for name in (
-                    "revision",
-                    "source_revision",
-                    "audit_generation",
-                    "report_day",
-                )
-            ):
-                raise ManualEditError("result_limit")
-            if not self.published_read_fence_current(published_fence):
-                raise ManualEditError("analysis_unavailable")
-            admission = await self._seed_admission(
-                dashboard, inventory, settle_only=settle_only
-            )
-            # A token can be reused by a replacement accepted session. Retain one
-            # owner-local nonce for each actual handle across service replacement.
-            handles = self.hass.data[DOMAIN].setdefault(_DATA_SEED_HANDLES, {})
-            sessions = admission[0]
-            for key in list(handles):
-                if sessions.get(key) is not handles[key][0]:
-                    handles.pop(key)
-            if entry_id not in handles:
-                if len(handles) >= 128:
-                    raise ManualEditError("result_limit")
-                handles[entry_id] = (
-                    target.session,
-                    target.connection,
-                    uuid.uuid4().hex,
-                )
-            elif handles[entry_id][1] is not target.connection:
-                raise ManualEditError("inventory_changed")
-            unsupported_build = (
-                target.session.app_version_code
-                if target.add_policy_unavailable
-                else None
-            )
-            policy_facts = sorted(
-                (panel.entry_id, panel.auto_static, panel.auto_runtime)
-                for panel in inventory.panels
-                if panel.auto_static is not None
-            )
-            handover = _retired_digest(
-                b"pa-entity-filter-seed-handover-v1\0",
-                [
-                    handles[entry_id][2],
-                    target.token,
-                    target.custody_hash,
-                    target.authority,
-                    target.stream,
-                    target.filtering_enabled,
-                    target.automatic,
-                    target.history,
-                    sorted(target.subscribed),
-                    sorted((i.entity_id, i.pinned, i.excluded) for i in target.manual),
-                    sorted((g.type, g.view) for g in target.acknowledgements),
-                    admission[5:],
-                    *([policy_facts] if policy_facts else []),
-                    *(
-                        [{"add_policy_unavailable_build": unsupported_build}]
-                        if unsupported_build is not None
-                        else []
-                    ),
-                    sorted(
-                        (
-                            panel.entry_id,
-                            panel.home_dashboard,
-                            panel.custody_hash,
-                            panel.authority,
-                            panel.stream,
-                            panel.filtering_enabled,
-                            panel.automatic,
-                            panel.history,
-                            sorted(panel.subscribed),
-                            sorted(
-                                (intent.entity_id, intent.pinned, intent.excluded)
-                                for intent in panel.manual
-                            ),
-                            sorted(
-                                (group.type, group.view)
-                                for group in panel.acknowledgements
-                            ),
-                        )
-                        for panel in inventory.panels
-                    ),
-                ],
-            )
-            previous = next(
-                (
-                    row
-                    for row in current["seeded"]
-                    if (row if isinstance(row, str) else row["entry_id"]) == entry_id
-                ),
-                None,
-            )
-            if settle_only:
-                previous = None
-            previous_policy = (
-                previous.get("add_policy") if isinstance(previous, dict) else None
-            )
-            if (
-                previous_policy is not None
-                and target.authority == "panel"
-                and target.auto_static is None
-            ):
-                raise ManualEditError("invalid_seed")
-            seed_manual = () if settle_only else target.manual
-            aliases = current.get("renames", {})
-            ownership_state: dict[str, Any] = {
-                "pin_ownership_version": _PIN_OWNERSHIP_VERSION
-            }
-            surviving_legacy_pins = (
-                {
-                    intent["entity_id"]
-                    for intent in previous["manual"]
-                    if intent["pinned"]
-                }
-                & {intent.entity_id for intent in seed_manual if intent.pinned}
-                if isinstance(previous, dict)
-                and "pin_ownership_version" not in previous
-                else set()
-            )
-            if isinstance(previous, dict) and surviving_legacy_pins:
-                if not _legacy_pin_claims_consistent(previous, aliases):
-                    if target.stream != "filtered":
-                        # A scan cannot identify an unchanged historical pin.
-                        raise LegacyPinOwnershipError((entry_id,))
-                    ownership_state = {"pin_ownership_unresolved": True}
-                elif target.stream == "filtered" and not {
-                    aliases.get(i, i) for i in surviving_legacy_pins
-                } <= {aliases.get(i, i) for i in previous["imported_pins"]}:
-                    # The filtered baseline does not import surviving raw pins
-                    # or certify an unrecorded claim as authoritative empty.
-                    ownership_state = {}
-            if (
-                target.stream == "filtered"
-                and isinstance(previous, dict)
-                and previous["imported_pins"]
-                and (
-                    previous.get("pin_ownership_unresolved") is True
-                    or not any(intent["pinned"] for intent in previous["manual"])
-                    or {
-                        intent["entity_id"]
-                        for intent in previous["manual"]
-                        if intent["pinned"]
-                    }
-                    - {intent.entity_id for intent in seed_manual if intent.pinned}
-                )
-            ):
-                # Filtered continuity retains the serving baseline, but a native
-                # withdrawal no longer proves that aggregate is current intent.
-                ownership_state = {"pin_ownership_unresolved": True}
-            entries = current.get("manual_entries", {})
-            retained_pins = (
-                set() if settle_only else _retained_seed_pins(previous, target, aliases)
-            )
-            incoming_pins = (
-                retained_pins
-                if retained_pins is not None
-                else {
-                    aliases.get(intent.entity_id, intent.entity_id)
-                    for intent in seed_manual
-                    if intent.pinned and intent.entity_id not in entries
-                }
-            ) - set(entries)
-            retired_peer_pins = {
-                aliases.get(entity_id, entity_id)
-                for row in current["seeded"]
-                if isinstance(row, dict)
-                and (settle_only or row["entry_id"] != entry_id)
-                and not any(intent["pinned"] for intent in row["manual"])
-                for entity_id in row["imported_pins"]
-            }
-            changed = (
-                bool(retired_peer_pins)
-                if settle_only
-                else (
-                    not isinstance(previous, dict)
-                    or previous["handover"] != handover
-                    or {
-                        key: previous[key]
-                        for key in ("pin_ownership_version", "pin_ownership_unresolved")
-                        if key in previous
-                    }
-                    != ownership_state
-                    or (target.stream != "filtered" and bool(retired_peer_pins))
-                )
-            )
-            if target.stream != "filtered":
-                other_pins = {
-                    entity_id
-                    for row in current["seeded"]
-                    if isinstance(row, dict)
-                    and (settle_only or row["entry_id"] != entry_id)
-                    for entity_id in _current_seed_pins(row, aliases)
-                }
-                owners = self.seed_pin_owners_needing_custody(
-                    dashboard, None if settle_only else entry_id
-                )
-                unresolved_peer_pins = {
-                    aliases.get(entity_id, entity_id)
-                    for row in current["seeded"]
-                    if isinstance(row, dict)
-                    and row["entry_id"] in owners
-                    and row.get("pin_ownership_unresolved") is True
-                    for entity_id in row["imported_pins"]
-                }
-                ownership_dependencies = (
-                    (
-                        (
-                            {
-                                aliases.get(entity_id, entity_id)
-                                for entity_id in previous["imported_pins"]
-                            }
-                            if isinstance(previous, dict)
-                            else set()
-                        )
-                        | retired_peer_pins
-                        | unresolved_peer_pins
-                    )
-                    - incoming_pins
-                    - set(entries)
-                    - other_pins
-                )
-                ownership_dependencies &= set(current["pins"])
-                if ownership_dependencies and owners:
-                    # A first offer cannot rely on an unresolved peer baseline
-                    # or withdraw a possibly shared pin. Refresh its owner first.
-                    raise LegacyPinOwnershipError(owners)
-            candidate = copy.deepcopy(current)
-            now = dt_util.utcnow().isoformat()
-            added_observed: set[str] = set()
-            added_pins: set[str] = set()
-            if changed:
-                # Seed membership is a distinct migration, not raw-evidence promotion.
-                added_observed = (
-                    set() if settle_only else set(target.subscribed)
-                ) - set(current["observed"])
-                for entity_id in sorted(added_observed):
-                    candidate["observed"][entity_id] = {
-                        "last_day": current["report_day"]
-                    }
-                pins, exclusions = set(candidate["pins"]), set(candidate["exclusions"])
-                entries = candidate.get("manual_entries", {})
-                inactive = (
-                    candidate.get("inactive_exclusions", {})
-                    if settle_only
-                    else candidate.setdefault("inactive_exclusions", {})
-                )
-                aliases = current.get("renames", {})
-                imported_pins = {
-                    aliases.get(i, i)
-                    for row in current["seeded"]
-                    if isinstance(row, dict)
-                    for i in row["imported_pins"]
-                }
-                # Older seeds recorded only the first peer to add a pin. Retain
-                # their compatibility recovery, without treating complete raw
-                # snapshots as new claims on a later reused entity spelling.
-                for row in candidate["seeded"]:
-                    if (
-                        not settle_only
-                        and isinstance(row, dict)
-                        and row["entry_id"] != entry_id
-                    ):
-                        owned_pins = {aliases.get(i, i) for i in row["imported_pins"]}
-                        if _legacy_pin_claims_consistent(row, aliases):
-                            owned_pins.update(
-                                aliases.get(intent["entity_id"], intent["entity_id"])
-                                for intent in row["manual"]
-                                if intent["pinned"]
-                                and aliases.get(
-                                    intent["entity_id"], intent["entity_id"]
-                                )
-                                in imported_pins
-                            )
-                        row["imported_pins"] = sorted(owned_pins)
-                imported_exclusions = {
-                    i
-                    for row in current["seeded"]
-                    if isinstance(row, dict)
-                    for i in row["imported_exclusions"]
-                }
-                conflict_all = not admission[5] or any(
-                    p.entry_id != entry_id and p.stream != "filtered"
-                    for p in inventory.panels
-                )
-                conflicting = {
-                    i
-                    for p in inventory.panels
-                    if p.entry_id != entry_id
-                    for i in (
-                        *p.subscribed,
-                        *(
-                            aliases.get(m.entity_id, m.entity_id)
-                            for m in p.manual
-                            if m.pinned
-                        ),
-                    )
-                }
-                # Later peers may contradict earlier imported exclusions.
-                for entity_id in (
-                    set()
-                    if settle_only
-                    else exclusions & imported_exclusions - set(entries)
-                ):
-                    if (
-                        conflict_all
-                        or entity_id in conflicting
-                        or entity_id in target.subscribed
-                        or entity_id in incoming_pins
-                    ):
-                        exclusions.remove(entity_id)
-                        inactive[entity_id] = {
-                            "reason": "panel_conflict",
-                            "source": entry_id,
-                            "at": now,
-                        }
-                prior_pins = (
-                    {aliases.get(i, i) for i in previous["imported_pins"]}
-                    if isinstance(previous, dict)
-                    else set()
-                )
-                prior_exclusions = (
-                    set(previous["imported_exclusions"])
-                    if isinstance(previous, dict)
-                    else set()
-                )
-                if target.stream != "filtered":
-                    # Replace this target's contribution from fresh custody and
-                    # retire peers' confirmed withdrawals from the old baseline.
-                    for row in candidate["seeded"]:
-                        if (
-                            isinstance(row, dict)
-                            and (settle_only or row["entry_id"] != entry_id)
-                            and not any(intent["pinned"] for intent in row["manual"])
-                        ):
-                            # Empty current custody withdraws this peer's old
-                            # baseline; keep its raw receipt and attribution.
-                            row["imported_pins"] = []
-                    fresh_pins = incoming_pins - exclusions
-                    other_pins = {
-                        entity_id
-                        for row in candidate["seeded"]
-                        if isinstance(row, dict)
-                        and (settle_only or row["entry_id"] != entry_id)
-                        for entity_id in _current_seed_pins(row, aliases)
-                    }
-                    pins.difference_update(
-                        (prior_pins | retired_peer_pins)
-                        - fresh_pins
-                        - set(entries)
-                        - other_pins
-                    )
-                    prior_pins.intersection_update(fresh_pins)
-                if retained_pins is not None:
-                    prior_pins.difference_update(set(entries) | exclusions)
-                for pin_id in sorted(incoming_pins - exclusions):
-                    if pin_id not in pins:
-                        added_pins.add(pin_id)
-                    # Record shared imported ownership, preserving unattributed
-                    # central membership as an independent contribution.
-                    if pin_id not in pins or pin_id in imported_pins:
-                        prior_pins.add(pin_id)
-                    pins.add(pin_id)
-                for intent in seed_manual:
-                    entity_id = intent.entity_id
-                    # Even explicit Automatic is retained as a central decision.
-                    if entity_id in entries:
-                        continue
-                    if intent.excluded:
-                        central_excluded = (
-                            entity_id in exclusions
-                            and entity_id not in imported_exclusions
-                        )
-                        if central_excluded:
-                            continue
-                        active = (
-                            target.history == "never_served"
-                            and previous is None
-                            and target.authority == "panel"
-                            and not conflict_all
-                            and entity_id not in conflicting
-                            and entity_id not in pins
-                            and entity_id not in incoming_pins
-                        )
-                        if active:
-                            exclusions.add(entity_id)
-                            inactive.pop(entity_id, None)
-                            prior_exclusions.add(entity_id)
-                        else:
-                            if entity_id in imported_exclusions:
-                                exclusions.discard(entity_id)
-                            if entity_id not in exclusions:
-                                inactive.setdefault(
-                                    entity_id,
-                                    {
-                                        "reason": "panel_conflict"
-                                        if (
-                                            conflict_all
-                                            or entity_id in conflicting
-                                            or entity_id in pins
-                                            or entity_id in incoming_pins
-                                        )
-                                        else (
-                                            "previously_served"
-                                            if target.history == "previously_served"
-                                            else "unverified_import"
-                                        ),
-                                        "source": entry_id,
-                                        "at": now,
-                                    },
-                                )
-                candidate["pins"], candidate["exclusions"] = (
-                    sorted(pins),
-                    sorted(exclusions),
-                )
-                if not settle_only:
-                    groups = candidate.setdefault(
-                        "imported_finding_acknowledgements", {}
-                    )
-                    restores = set(candidate.get("imported_finding_restores", []))
-                    accepted_groups = {
-                        _finding_group(acceptance["finding"])
-                        for acceptance in candidate.get(
-                            "finding_acceptances", {}
-                        ).values()
-                    }
-                    for group in target.acknowledgements:
-                        row = {"type": group.type, "view": group.view}
-                        key = _finding_group(row)
-                        if (
-                            key not in restores | accepted_groups
-                            and key not in candidate.get("finding_acknowledgements", {})
-                        ):
-                            groups.setdefault(
-                                key, {**row, "entry_id": entry_id, "at": now}
-                            )
-                    record = {
-                        "entry_id": entry_id,
-                        "custody_hash": target.custody_hash,
-                        "handover": handover,
-                        "at": now,
-                        "history": target.history,
-                        "manual": [asdict(i) for i in target.manual],
-                        "acknowledgements": [
-                            asdict(g) for g in target.acknowledgements
-                        ],
-                        "imported_pins": sorted(prior_pins),
-                        "imported_exclusions": sorted(prior_exclusions),
-                        **ownership_state,
-                    }
-                    if target.auto_static is not None:
-                        # After a server restore, its first filtered receipt proves
-                        # current membership only. Once a baseline exists, only a
-                        # new locally filtered handover may replace it.
-                        baseline = sorted(target.subscribed)
-                        if previous_policy is not None and (
-                            target.stream != "filtered" or target.authority == "server"
-                        ):
-                            baseline = previous_policy["baseline"]
-                        record["add_policy"] = {
-                            "auto_static": target.auto_static,
-                            "auto_runtime": target.auto_runtime,
-                            "baseline": baseline,
-                        }
-                    elif previous_policy is not None:
-                        record["add_policy"] = previous_policy
-                    elif unsupported_build is not None:
-                        record["add_policy_unavailable_build"] = unsupported_build
-                    candidate["seeded"] = [
-                        row
-                        for row in candidate["seeded"]
-                        if (row if isinstance(row, str) else row["entry_id"])
-                        != entry_id
-                    ] + [record]
-                candidate["edit_revision"] = edit_revision + 1
-                before, after = _effective(current), _effective(candidate)
-                candidate["effective"] = after
-                if before != after:
-                    candidate["revision"] += 1
-                    candidate["last_change"] = {
-                        "reasons": ["panel_seed"],
-                        "added": sorted(set(after) - set(before)),
-                        "removed": sorted(set(before) - set(after)),
-                        "at": now,
-                    }
-                if (
-                    any(
-                        type(candidate.get(k)) is not int
-                        or not 0 <= candidate[k] <= _MAX_EDIT_REVISION
-                        for k in (
-                            "revision",
-                            "edit_revision",
-                            "source_revision",
-                            "audit_generation",
-                            "report_day",
-                        )
-                    )
-                    or len(candidate["observed"]) > MAX_ENTITY_IDS
-                    or not _valid(candidate, dashboard)
-                ):
-                    raise ManualEditError("result_limit")
-            if dashboard not in self._indexed:
-                try:
-                    await self._save_index()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-                if dashboard not in self._indexed:
-                    raise ManualEditError("storage_error")
-            final_admission = await self._seed_admission(
-                dashboard, inventory, settle_only=settle_only
-            )
-            if (
-                admission[:4] != final_admission[:4]
-                or admission[5] != final_admission[5]
-                or any(
-                    old[1:3] != new[1:3] or old[4] != new[4]
-                    for old, new in zip(admission[4], final_admission[4], strict=True)
-                )
-            ):
-                raise ManualEditError("inventory_changed")
-            if await authorize() is not True:
-                raise ManualEditError("unauthorized")
-            if (
-                self._stopped
-                or self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is not self
-                or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
-                or self.hass.state in {CoreState.stopping, CoreState.final_write}
-            ):
-                raise ManualEditError("storage_error")
-            try:
-                latest = dashboard_registry(self.hass).get(dashboard)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            if (
-                latest is None
-                or latest["identity"] != current["identity"]
-                or dashboard in self._retired_contexts
-                or self.documents.get(dashboard) is not current
-            ):
-                raise ManualEditError("stale_incarnation")
-            if not self._seed_admission_current(dashboard, final_admission):
-                raise ManualEditError("inventory_changed")
-            if not self.published_read_fence_current(published_fence):
-                raise ManualEditError("analysis_unavailable")
-            if changed:
-                store = _ManualStore(
-                    self.hass, 1, storage_key(dashboard), atomic_writes=True
-                )
-                try:
-                    try:
-                        await store.async_save(candidate)
-                    finally:
-                        if store.confirmed is candidate:
-                            self.documents[dashboard] = candidate
-                            self._notify_documents()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-            return {
-                "dashboard": dashboard,
-                "entry_id": entry_id,
-                "incarnation": incarnation,
-                "edit_revision": candidate.get("edit_revision", 0),
-                "revision": candidate["revision"],
-                "changed": changed,
-                "seeded": not settle_only,
-                "added_observed": len(added_observed),
-                "added_pins": len(added_pins),
-                "inactive_exclusions": len(candidate.get("inactive_exclusions", {})),
-            }
-
-    def _manual_fence(self, dashboard: str) -> tuple[str, int, int]:
-        return (
-            self._context_epoch,
-            self._context_fences.get(dashboard, 0),
-            self._manual_mutation_epochs.get(dashboard, 0),
-        )
-
-    def manual_exclusion_confirmation(
-        self, document: dict[str, Any], entity_id: str
-    ) -> str | None:
-        """Review token for one current static ID; callers hold the owner lock."""
-        return self.manual_exclusion_confirmations(document, [entity_id]).get(entity_id)
-
-    def manual_exclusion_confirmations(
-        self, document: dict[str, Any], entity_ids: list[str]
-    ) -> dict[str, str]:
-        """Validate one copied snapshot once, then hash only the requested IDs."""
-        key = document["dashboard"]
-        record = self._manual_static_fences.get(key)
-        if (
-            record is None
-            or record["fence"] != self._manual_fence(key)
-            or not document["analysis_available"]
-            or any(k in self.unavailable for k in (key, "adapter", "index"))
-            or record["incarnation"] != document["incarnation"]
-            or record["source_hash"] != document["source_hash"]
-            or record["static"] != document["static"]
-        ):
-            return {}
-        return {
-            entity_id: hashlib.sha256(
-                record["basis"] + b"\0" + entity_id.encode()
-            ).hexdigest()
-            for entity_id in entity_ids
-            if entity_id in record["ids"]
-        }
-
-    def _finding_confirmation(self, document: dict[str, Any], key: str) -> str | None:
-        record = self._manual_static_fences.get(document["dashboard"])
-        if (
-            record is None
-            or record["fence"] != self._manual_fence(document["dashboard"])
-            or not document["analysis_available"]
-            or any(
-                k in self.unavailable
-                for k in (document["dashboard"], "adapter", "index")
-            )
-            or record["incarnation"] != document["incarnation"]
-            or record["source_hash"] != document["source_hash"]
-            or record["static"] != document["static"]
-            or key not in record.get("broad_expansions", {})
-        ):
-            return None
-        return hashlib.sha256(
-            b"pa-entity-filter-finding-accept-v1\0"
-            + record["basis"]
-            + key.encode()
-            + json.dumps(
-                record["broad_expansions"][key], separators=(",", ":")
-            ).encode()
-        ).hexdigest()
-
-    def finding_rows(self, document: dict[str, Any]) -> list[dict[str, Any]]:
-        """Project current findings and safe attributed decisions under owner lock."""
-        result = []
-        acknowledgements = document.get("finding_acknowledgements", {})
-        acceptances = document.get("finding_acceptances", {})
-        current = {
-            finding_id(f): f
-            for f in document["findings"]
-            if isinstance(f, dict)
-            and all(
-                isinstance(f.get(k), str) for k in ("type", "view", "source", "reason")
-            )
-        }
-        retained = {
-            finding_id(row["finding"]): row["finding"]
-            for row in (*acknowledgements.values(), *acceptances.values())
-        }
-        for key, finding in (retained | current).items():
-            if not isinstance(finding, dict) or any(
-                not isinstance(finding.get(k), str)
-                for k in ("type", "view", "source", "reason")
-            ):
-                continue
-            key = finding_id(finding)
-            acknowledgement = acknowledgements.get(_finding_group(finding))
-            imported_acknowledgement = document.get(
-                "imported_finding_acknowledgements", {}
-            ).get(_finding_group(finding))
-            acceptance = acceptances.get(key)
-            row = {
-                k: finding.get(k)
-                for k in ("type", "view", "source", "reason", "size", "limit")
-            }
-            row.update(
-                id=key,
-                present=key in current,
-                acknowledged=acknowledgement is not None
-                or imported_acknowledgement is not None,
-                accepted=acceptance is not None
-                and _active_acceptance(document, acceptance),
-                acceptance_stale=acceptance is not None
-                and not _active_acceptance(document, acceptance),
-            )
-            for name, decision in (
-                ("acknowledgement", acknowledgement),
-                ("acceptance", acceptance),
-            ):
-                if decision is not None:
-                    row[name] = {k: decision[k] for k in ("actor", "at")}
-            if acknowledgement is None and imported_acknowledgement is not None:
-                row["acknowledgement"] = {"actor": None, "at": None}
-            token = self._finding_confirmation(document, key)
-            if token is not None:
-                row["acceptance_confirmation"] = token
-            result.append(row)
-        return result
-
-    def clear_observed_confirmation(self, document: dict[str, Any]) -> dict[str, Any]:
-        """Select promoted evidence and current owner fences, never raw activity."""
-        key = document["dashboard"]
-        selected = {
-            name: document.get(name)
-            for name in (
-                "dashboard",
-                "incarnation",
-                "edit_revision",
-                "observed",
-                "report_day",
-                "audit_generation",
-                "audits",
-                "source_revision",
-                "source_binding",
-                "static",
-                "pins",
-                "exclusions",
-            )
-        }
-        selected["context_fence"] = self.context_fence(key)
-        selected["manual_fence"] = self._manual_fence(key)
-        return {
-            "snapshot": _retired_digest(
-                b"pa-entity-filter-clear-observed-v1\0", selected
-            ),
-            "count": len(document["observed"]),
-        }
-
-    async def async_clear_observed(
-        self,
-        dashboard: str,
-        *,
-        incarnation: str,
-        edit_revision: int,
-        observed_snapshot: str,
-        authorize: Callable[[], Awaitable[bool]],
-    ) -> dict[str, Any]:
-        """Clear selected promoted evidence; raw diagnostics never become learned."""
-        if (
-            not _dashboard_key(dashboard)
-            or not isinstance(incarnation, str)
-            or not 1 <= len(incarnation) <= 128
-            or type(edit_revision) is not int
-            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
-            or not isinstance(observed_snapshot, str)
-            or re.fullmatch(r"[a-f0-9]{64}", observed_snapshot) is None
-        ):
-            raise ManualEditError("invalid_edit")
-        async with self.lock:
-            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
-                DOMAIN, {}
-            ):
-                raise ManualEditError("storage_error")
-            try:
-                metadata = dashboard_registry(self.hass).get(dashboard)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            current = self.documents.get(dashboard)
-            if current is None or metadata is None:
-                raise ManualEditError("not_found")
-            if (
-                incarnation != current["incarnation"]
-                or current["identity"] != metadata["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if not _valid(current, dashboard):
-                raise ManualEditError("invalid_edit")
-            if edit_revision != current.get("edit_revision", 0):
-                raise ManualEditError("conflict")
-            if (
-                observed_snapshot
-                != self.clear_observed_confirmation(current)["snapshot"]
-            ):
-                raise ManualEditError("snapshot_changed")
-            count = len(current["observed"])
-            candidate = copy.deepcopy(current)
-            if count:
-                candidate["observed"] = {}
-                candidate["audits"] = {}
-                candidate["edit_revision"] = edit_revision + 1
-                candidate["audit_generation"] += 1
-                before, after = _effective(current), _effective(candidate)
-                candidate["effective"] = after
-                if before != after:
-                    candidate["revision"] += 1
-                    candidate["last_change"] = {
-                        "reasons": ["clear_observed"],
-                        "added": sorted(set(after) - set(before)),
-                        "removed": sorted(set(before) - set(after)),
-                        "at": dt_util.utcnow().isoformat(),
-                    }
-            # Preflight response and increments before even index assurance.
-            if any(
-                type(candidate.get(name, 0)) is not int
-                or not 0 <= candidate.get(name, 0) <= _MAX_EDIT_REVISION
-                for name in ("edit_revision", "revision", "audit_generation")
-            ) or not _valid(candidate, dashboard):
-                raise ManualEditError("result_limit")
-            if count and dashboard not in self._indexed:
-                try:
-                    await self._save_index()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-                if dashboard not in self._indexed:
-                    raise ManualEditError("storage_error")
-            if await authorize() is not True:
-                raise ManualEditError("unauthorized")
-            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
-                DOMAIN, {}
-            ):
-                raise ManualEditError("storage_error")
-            try:
-                latest = dashboard_registry(self.hass).get(dashboard)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            if (
-                latest is None
-                or latest["identity"] != current["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if (
-                self.documents.get(dashboard) is not current
-                or observed_snapshot
-                != self.clear_observed_confirmation(current)["snapshot"]
-            ):
-                raise ManualEditError("snapshot_changed")
-            if count:
-                store = _ManualStore(
-                    self.hass, 1, storage_key(dashboard), atomic_writes=True
-                )
-                try:
-                    try:
-                        await store.async_save(candidate)
-                    finally:
-                        if store.confirmed is candidate:
-                            self.documents[dashboard] = candidate
-                            self._notify_documents()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-            return {
-                "dashboard": dashboard,
-                "incarnation": incarnation,
-                "edit_revision": candidate.get("edit_revision", 0),
-                "revision": candidate["revision"],
-                "audit_generation": candidate["audit_generation"],
-                "changed": bool(count),
-                "cleared_observed": count,
-            }
-
-    async def async_set_finding_action(
-        self,
-        dashboard: str,
-        finding_id: str | None,
-        action: str,
-        *,
-        incarnation: str,
-        edit_revision: int,
-        actor_id: str,
-        acceptance_confirmation: str | None = None,
-        finding_set_key: str | None = None,
-        authorize: Callable[[], Awaitable[bool]],
-    ) -> dict[str, Any]:
-        """Persist one finding or set decision; accepting never serves a panel."""
-        if (
-            not _dashboard_key(dashboard)
-            or not valid_target(action, finding_id, finding_set_key)
-            or type(edit_revision) is not int
-            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
-            or not isinstance(actor_id, str)
-            or not 1 <= len(actor_id) <= 128
-        ):
-            raise ManualEditError("invalid_edit")
-        async with self.lock:
-            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
-                DOMAIN, {}
-            ):
-                raise ManualEditError("storage_error")
-            try:
-                registry = dashboard_registry(self.hass)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            current = self.documents.get(dashboard)
-            if current is None or dashboard not in registry:
-                raise ManualEditError("not_found")
-            if (
-                incarnation != current["incarnation"]
-                or current["identity"] != registry[dashboard]["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if not _valid(current, dashboard):
-                raise ManualEditError("invalid_edit")
-            if edit_revision != current.get("edit_revision", 0):
-                raise ManualEditError("conflict")
-            finding, groups = target_groups(
-                self.finding_rows(current), action, finding_id, finding_set_key
-            )
-            fence = self._manual_fence(dashboard)
-            if action == "accept":
-                if finding["type"] != "broad_selector" or not finding["present"]:
-                    raise ManualEditError("finding_not_acceptable")
-                token = self._finding_confirmation(current, cast(str, finding_id))
-                if token is None:
-                    raise ManualEditError("analysis_unavailable")
-                if acceptance_confirmation != token:
-                    raise ManualEditError("acceptance_confirmation_required")
-                try:
-                    loaded = (
-                        LoadedDashboard(dashboard, None)
-                        if registry[dashboard]["mode"] == "builtin"
-                        else await async_load_dashboard(
-                            self.hass,
-                            dashboard,
-                            force=registry[dashboard]["mode"] == "yaml",
-                        )
-                    )
-                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
-                        _source, loaded
-                    )
-                except Exception as err:
-                    raise ManualEditError("analysis_unavailable") from err
-                if source_hash != current["source_hash"]:
-                    raise ManualEditError("analysis_unavailable")
-            candidate = copy.deepcopy(current)
-            candidate.setdefault("static_base", list(current["static"]))
-            acceptances = candidate.setdefault("finding_acceptances", {})
-            now = dt_util.utcnow().isoformat()
-            changed = review_groups(
-                candidate, groups, action, finding_id, actor_id, now
-            )
-            if action == "accept":
-                previous = acceptances.get(finding_id)
-                if previous is None or not _active_acceptance(current, previous):
-                    acceptances[finding_id] = {
-                        "source_hash": current["source_hash"],
-                        "source_revision": current["source_revision"],
-                        "finding": _finding_descriptor(finding),
-                        "entities": list(
-                            self._manual_static_fences[dashboard]["broad_expansions"][
-                                finding_id
-                            ]
-                        ),
-                        "actor": actor_id,
-                        "at": now,
-                    }
-                    changed = True
-            if changed:
-                candidate["static"] = _finding_static(candidate)
-                candidate["edit_revision"] = edit_revision + 1
-                before, after = _effective(current), _effective(candidate)
-                candidate["effective"] = after
-                if before != after:
-                    candidate["revision"] += 1
-                    candidate["last_change"] = {
-                        "reasons": ["finding_edit"],
-                        "added": sorted(set(after) - set(before)),
-                        "removed": sorted(set(before) - set(after)),
-                        "at": now,
-                    }
-                if not _valid(candidate, dashboard):
-                    raise ManualEditError("result_limit")
-            if dashboard not in self._indexed:
-                try:
-                    await self._save_index()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-                if dashboard not in self._indexed:
-                    raise ManualEditError("storage_error")
-            if await authorize() is not True:
-                raise ManualEditError("unauthorized")
-            if self._stopped:
-                raise ManualEditError("storage_error")
-            try:
-                latest = dashboard_registry(self.hass).get(dashboard)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            if (
-                latest is None
-                or latest["identity"] != current["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if action == "accept" and fence != self._manual_fence(dashboard):
-                raise ManualEditError("analysis_unavailable")
-            if changed:
-                store = _ManualStore(
-                    self.hass, 1, storage_key(dashboard), atomic_writes=True
-                )
-                try:
-                    try:
-                        await store.async_save(candidate)
-                    finally:
-                        if store.confirmed is candidate:
-                            self.documents[dashboard] = candidate
-                            record = self._manual_static_fences.get(dashboard)
-                            if record is not None and record[
-                                "fence"
-                            ] == self._manual_fence(dashboard):
-                                record["static"] = list(candidate["static"])
-                                record["ids"] = frozenset(candidate["static"])
-                                record["basis"] = _manual_basis(
-                                    candidate, record["fence"]
-                                )
-                            self._notify_documents()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-            return {
-                "dashboard": dashboard,
-                "incarnation": incarnation,
-                "edit_revision": candidate.get("edit_revision", 0),
-                "revision": candidate["revision"],
-                **({"finding_set": finding_set_key} if finding_set_key else {}),
-                **({"finding_id": finding_id} if finding_id else {}),
-                "action": action,
-                "changed": changed,
-            }
-
-    async def async_set_manual_mode(
-        self,
-        dashboard: str,
-        entity_id: str,
-        mode: str,
-        *,
-        incarnation: str,
-        edit_revision: int,
-        actor_id: str,
-        exclusion_confirmation: str | None = None,
-        inactive_snapshot: str | None = None,
-        authorize: Callable[[], Awaitable[bool]],
-    ) -> dict[str, Any]:
-        """Persist one manual intent; acceptance never applies anything to a panel."""
-        if (
-            not isinstance(entity_id, str)
-            or not is_entity_id(entity_id)
-            or (
-                inactive_snapshot is not None
-                and (
-                    mode != "excluded"
-                    or not isinstance(inactive_snapshot, str)
-                    or re.fullmatch(r"[a-f0-9]{64}", inactive_snapshot) is None
-                )
-            )
-        ):
-            raise ManualEditError("invalid_edit")
-        result = await self._async_set_manual_modes(
-            dashboard,
-            [entity_id],
-            mode,
-            incarnation=incarnation,
-            edit_revision=edit_revision,
-            actor_id=actor_id,
-            exclusion_confirmations=(
-                {}
-                if exclusion_confirmation is None
-                else {entity_id: exclusion_confirmation}
-            ),
-            inactive_snapshots=(
-                {} if inactive_snapshot is None else {entity_id: inactive_snapshot}
-            ),
-            authorize=authorize,
-        )
-        return {
-            "dashboard": result["dashboard"],
-            "incarnation": result["incarnation"],
-            "edit_revision": result["edit_revision"],
-            "revision": result["revision"],
-            "entity_id": entity_id,
-            "mode": mode,
-            "changed": result["changed"] == 1,
-        }
-
-    async def async_set_manual_modes(
-        self,
-        dashboard: str,
-        entity_ids: list[str],
-        mode: str,
-        *,
-        incarnation: str,
-        edit_revision: int,
-        actor_id: str,
-        exclusion_confirmations: dict[str, str] | None = None,
-        authorize: Callable[[], Awaitable[bool]],
-    ) -> dict[str, Any]:
-        """Persist many manual intents as one edit; never activates dormant intent."""
-        confirmations = (
-            {} if exclusion_confirmations is None else exclusion_confirmations
-        )
-        if (
-            not isinstance(entity_ids, list)
-            or not 1 <= len(entity_ids) <= MAX_ENTITY_IDS
-            or any(not isinstance(i, str) or not is_entity_id(i) for i in entity_ids)
-            or len(set(entity_ids)) != len(entity_ids)
-            or not isinstance(confirmations, dict)
-            or len(confirmations) > MAX_ENTITY_IDS
-            or any(
-                not isinstance(i, str)
-                or not is_entity_id(i)
-                or not isinstance(token, str)
-                or re.fullmatch(r"[a-f0-9]{64}", token) is None
-                for i, token in confirmations.items()
-            )
-        ):
-            raise ManualEditError("invalid_edit")
-        return await self._async_set_manual_modes(
-            dashboard,
-            list(entity_ids),
-            mode,
-            incarnation=incarnation,
-            edit_revision=edit_revision,
-            actor_id=actor_id,
-            exclusion_confirmations=dict(confirmations),
-            inactive_snapshots={},
-            authorize=authorize,
-            skip_unknown=True,
-        )
-
-    async def _async_set_manual_modes(
-        self,
-        dashboard: str,
-        ids: list[str],
-        mode: str,
-        *,
-        incarnation: str,
-        edit_revision: int,
-        actor_id: str,
-        exclusion_confirmations: dict[str, str],
-        inactive_snapshots: dict[str, str],
-        authorize: Callable[[], Awaitable[bool]],
-        skip_unknown: bool = False,
-    ) -> dict[str, Any]:
-        """Apply every manual-mode rule to every requested ID in one stored edit.
-
-        A one-ID edit refuses an ID that is not an entity; a selection leaves
-        such IDs as they are and counts them.
-
-        Each check runs over all IDs before the next one, so a one-ID edit keeps
-        the single writer's order.
-        """
-        if (
-            not _dashboard_key(dashboard)
-            or not isinstance(mode, str)
-            or mode not in {"automatic", "pinned", "excluded"}
-            or type(edit_revision) is not int
-            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
-            or not isinstance(actor_id, str)
-            or not 1 <= len(actor_id) <= 128
-            or not set(inactive_snapshots) <= set(ids)
-        ):
-            raise ManualEditError("invalid_edit")
-
-        def unknown(entity_id: str) -> bool:
-            return (
-                self.hass.states.get(entity_id) is None
-                and entity_id not in er.async_get(self.hass).entities
-            )
-
-        async with self.lock:
-            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
-                DOMAIN, {}
-            ):
-                raise ManualEditError("storage_error")
-            try:
-                registry = dashboard_registry(self.hass)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            current = self.documents.get(dashboard)
-            if current is None or dashboard not in registry:
-                raise ManualEditError("not_found")
-            if (
-                incarnation != current["incarnation"]
-                or current["identity"] != registry[dashboard]["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if not _valid(current, dashboard):
-                raise ManualEditError("invalid_edit")
-            if edit_revision != current.get("edit_revision", 0):
-                raise ManualEditError("conflict")
-            inactive = current.get("inactive_exclusions", {})
-            if any(i not in inactive for i in inactive_snapshots):
-                raise ManualEditError("inactive_exclusion_not_found")
-            if mode == "excluded" and any(
-                i in inactive
-                and inactive_snapshots.get(i) != inactive_exclusion_snapshot(current, i)
-                for i in ids
-            ):
-                raise ManualEditError("inactive_confirmation_required")
-            pins, exclusions = set(current["pins"]), set(current["exclusions"])
-            changed_ids = [
-                i
-                for i in ids
-                if mode
-                != (
-                    "excluded"
-                    if i in exclusions
-                    else "pinned"
-                    if i in pins
-                    else "automatic"
-                )
-            ]
-            # A dashboard can list a name that is not an entity; only an entity
-            # can be pinned or excluded.
-            not_entities = (
-                []
-                if mode == "automatic"
-                else [
-                    i for i in changed_ids if i not in inactive_snapshots and unknown(i)
-                ]
-            )
-            if not_entities and not skip_unknown:
-                raise ManualEditError("unknown_entity")
-            left_out = set(not_entities)
-            changed_ids = [i for i in changed_ids if i not in left_out]
-            fence = self._manual_fence(dashboard)
-            if mode == "excluded":
-                record = self._manual_static_fences.get(dashboard)
-                if (
-                    record is None
-                    or record["fence"] != fence
-                    or not current["analysis_available"]
-                    or any(
-                        k in self.unavailable for k in (dashboard, "adapter", "index")
-                    )
-                    or record["source_hash"] != current["source_hash"]
-                    or record["incarnation"] != current["incarnation"]
-                    or record["static"] != current["static"]
-                ):
-                    raise ManualEditError("analysis_unavailable")
-                try:
-                    loaded = (
-                        LoadedDashboard(dashboard, None)
-                        if registry[dashboard]["mode"] == "builtin"
-                        else await async_load_dashboard(
-                            self.hass,
-                            dashboard,
-                            force=registry[dashboard]["mode"] == "yaml",
-                        )
-                    )
-                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
-                        _source, loaded
-                    )
-                except Exception as err:
-                    raise ManualEditError("analysis_unavailable") from err
-                if source_hash != current["source_hash"]:
-                    raise ManualEditError("analysis_unavailable")
-                static = set(current["static"])
-                needed = [i for i in ids if i in static]
-                tokens = self.manual_exclusion_confirmations(current, needed)
-                if any(exclusion_confirmations.get(i) != tokens.get(i) for i in needed):
-                    raise ManualEditError("exclusion_confirmation_required")
-            candidate = copy.deepcopy(current)
-            if changed_ids:
-                now = dt_util.utcnow().isoformat()
-                moved = set(changed_ids)
-                candidate.setdefault("manual_entries", {})
-                for entity_id in inactive_snapshots:
-                    candidate["inactive_exclusions"].pop(entity_id)
-                for field in ("pins", "exclusions"):
-                    candidate[field] = [i for i in candidate[field] if i not in moved]
-                if mode != "automatic":
-                    candidate["pins" if mode == "pinned" else "exclusions"].extend(
-                        changed_ids
-                    )
-                    candidate["pins"] = sorted(candidate["pins"])
-                    candidate["exclusions"] = sorted(candidate["exclusions"])
-                for entity_id in changed_ids:
-                    candidate["manual_entries"][entity_id] = {
-                        "mode": mode,
-                        "actor": actor_id,
-                        "at": now,
-                    }
-                candidate["edit_revision"] = edit_revision + 1
-                before, after = _effective(current), _effective(candidate)
-                candidate["effective"] = after
-                if before != after:
-                    candidate["revision"] += 1
-                    candidate["last_change"] = {
-                        "reasons": ["manual_edit"],
-                        "added": sorted(set(after) - set(before)),
-                        "removed": sorted(set(before) - set(after)),
-                        "at": now,
-                    }
-                if not _valid(candidate, dashboard):
-                    raise ManualEditError("result_limit")
-            if dashboard not in self._indexed:
-                try:
-                    await self._save_index()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-                if dashboard not in self._indexed:
-                    raise ManualEditError("storage_error")
-            if await authorize() is not True:
-                raise ManualEditError("unauthorized")
-            if self._stopped:
-                raise ManualEditError("storage_error")
-            try:
-                latest = dashboard_registry(self.hass).get(dashboard)
-            except AnalysisUnavailable as err:
-                raise ManualEditError("analysis_unavailable") from err
-            if (
-                latest is None
-                or latest["identity"] != current["identity"]
-                or dashboard in self._retired_contexts
-            ):
-                raise ManualEditError("stale_incarnation")
-            if mode != "automatic" and any(
-                i not in inactive_snapshots and unknown(i) for i in changed_ids
-            ):
-                raise ManualEditError("unknown_entity")
-            if mode == "excluded" and fence != self._manual_fence(dashboard):
-                raise ManualEditError("analysis_unavailable")
-            if changed_ids:
-                store = _ManualStore(
-                    self.hass, 1, storage_key(dashboard), atomic_writes=True
-                )
-                try:
-                    try:
-                        await store.async_save(candidate)
-                    finally:
-                        if store.confirmed is candidate:
-                            self.documents[dashboard] = candidate
-                            self._notify_documents()
-                except OSError as err:
-                    raise ManualEditError("storage_error") from err
-            return {
-                "dashboard": dashboard,
-                "incarnation": incarnation,
-                "edit_revision": candidate.get("edit_revision", 0),
-                "revision": candidate["revision"],
-                "mode": mode,
-                "requested": len(ids),
-                "changed": len(changed_ids),
-                "skipped": len(not_entities),
-            }
-
     def diagnostics(self) -> dict[str, Any]:
         """Expose scope, unavailable documents and retained retired incarnations."""
         return copy.deepcopy(
             {
                 "scopes": self.scopes,
-                "retired": self.retired,
+                "retired": self.retirement.retired,
                 "unavailable": self.unavailable,
                 "documents": {
                     key: {
@@ -3218,8 +763,8 @@ class EntityFilterDocuments:
                         "state_selector",
                     }:
                         self._fence_context(key)
-                    self._manual_mutation_epochs[key] = (
-                        self._manual_mutation_epochs.get(key, 0) + 1
+                    self.manual._manual_mutation_epochs[key] = (
+                        self.manual._manual_mutation_epochs.get(key, 0) + 1
                     )
         if reason == "resources":
             self._fence_context()
@@ -3265,8 +810,6 @@ class EntityFilterDocuments:
     def _update_running(self) -> None:
         # Age navigated scope only while an authenticated panel session is
         # connected. Offline gaps and integration restarts never age it.
-        from .transport_sessions import async_get_sessions
-
         sessions = async_get_sessions(self.hass)
         now = self.hass.loop.time()
         for panel_id, panel in self.panels.items():
@@ -3451,9 +994,9 @@ class EntityFilterDocuments:
                 if (
                     metadata is None
                     or metadata["identity"] != doc["identity"]
-                    or key in self._retired_contexts
+                    or key in self.retirement._retired_contexts
                 ):
-                    await self._retire_document(key, doc, now)
+                    await self.retirement._retire_document(key, doc, now)
             for scope in tuple(self._renames):
                 if self.documents.get(scope[0], {}).get("incarnation") != scope[1]:
                     self._renames.pop(scope)
@@ -3484,7 +1027,7 @@ class EntityFilterDocuments:
                 # Register first-publication and newly discovered navigation
                 # keys before any source/registry-dependent await.
                 self._pending_analyses.add(key)
-                manual_captures[key] = self._manual_fence(key)
+                manual_captures[key] = self.manual._manual_fence(key)
                 source_fences[key] = self.context_fence(key)
                 current = self.documents.get(key, {})
                 edit_captures[key] = (
@@ -3494,9 +1037,9 @@ class EntityFilterDocuments:
                 analysis_documents[key] = copy.deepcopy(
                     {k: v for k, v in current.items() if k != "raw_observations"}
                 )
-                manual_static_fences[key] = self._manual_static_fences.get(key, {}).get(
-                    "fence"
-                )
+                manual_static_fences[key] = self.manual._manual_static_fences.get(
+                    key, {}
+                ).get("fence")
             try:
                 source = (
                     LoadedDashboard(key, None)
@@ -3598,7 +1141,7 @@ class EntityFilterDocuments:
                 or "index" in self.unavailable
                 or any(
                     self.context_fence(key) != captured
-                    or self._manual_fence(key) != manual_captures[key]
+                    or self.manual._manual_fence(key) != manual_captures[key]
                     or (
                         self.documents.get(key, {}).get("incarnation"),
                         self.documents.get(key, {}).get("edit_revision", 0),
@@ -3624,7 +1167,7 @@ class EntityFilterDocuments:
                     == registry[key]["identity"]
                     and current_registry.get(key, {}).get("mode")
                     == registry[key]["mode"]
-                    and self._manual_mutation_epochs.get(key, 0)
+                    and self.manual._manual_mutation_epochs.get(key, 0)
                     == manual_captures[key][2]
                     and self.context_fence(key)[2:] == source_fences[key][2:]
                     and (
@@ -3938,8 +1481,8 @@ class EntityFilterDocuments:
                         )
                     )
                     or "refresh" in reasons
-                    or self._manual_static_fences.get(key, {}).get("fence")
-                    != self._manual_fence(key)
+                    or self.manual._manual_static_fences.get(key, {}).get("fence")
+                    != self.manual._manual_fence(key)
                 )
                 if key in wanted and key in loaded:
                     self.config_reads[key] = {
@@ -4030,7 +1573,10 @@ class EntityFilterDocuments:
                         for fid, approval in doc["finding_acceptances"].items():
                             if _active_acceptance(doc, approval):
                                 approval["entities"] = broad_expansions.get(fid, [])
+                        referenced_before = set(doc["static"]) - aliases.keys()
                         doc["static"] = _finding_static(doc)
+                        if "add_only" in doc:
+                            _keep_dropped(doc, referenced_before)
                         doc.update(
                             static=doc["static"],
                             candidates=sorted(candidates),
@@ -4079,7 +1625,11 @@ class EntityFilterDocuments:
                     and captured == self.context_fence(key)
                     and doc["analysis_available"]
                     and key not in self.unavailable
-                    and "source_binding" in doc
+                    and (
+                        "source_binding" in doc
+                        # A page with no saved configuration has nothing to identify.
+                        or (key in loaded and loaded[key].config is None)
+                    )
                     and (
                         analyzed_manual is not None
                         or previous_analyses.get(key)
@@ -4092,13 +1642,21 @@ class EntityFilterDocuments:
                         *captured[:2],
                         doc["incarnation"],
                         doc["audit_generation"],
-                        doc["source_binding"]["revision"],
+                        doc.get("source_binding", {}).get("revision", 0),
                     )
                     publications[key] = self._published_basis(doc, published_context)
                 previous = self.documents.get(key)
                 if previous and key in self._awaiting_reanalysis:
                     previous = previous | {"analysis_available": True}
-                if doc != previous or key in self._raw_dirty:
+                # A renewed audit of an unchanged analysis only voids reads made in
+                # this run. A restart voids those anyway (new context epoch), so
+                # its count is kept live and saved with the next real change.
+                if (
+                    previous is None
+                    or doc | {"audit_generation": previous["audit_generation"]}
+                    != previous
+                    or key in self._raw_dirty
+                ):
                     # The live config_reads clock tracks unchanged checks.
                     if analyzed_manual is not None:
                         doc["analyzed_at"] = now.isoformat()
@@ -4108,7 +1666,7 @@ class EntityFilterDocuments:
                 self._awaiting_reanalysis.discard(key)
                 self.documents[key] = doc
                 if analyzed_manual is not None:
-                    self._manual_static_fences[key] = analyzed_manual
+                    self.manual._manual_static_fences[key] = analyzed_manual
                 self._raw_dirty.discard(key)
                 self._consume_renames(rename_scope, captured_renames)
             for key in tuple(self._raw_dirty):
@@ -4131,7 +1689,7 @@ class EntityFilterDocuments:
                     and published_registry.get(key, {}).get("identity")
                     == document["identity"]
                     and key in self._indexed
-                    and key not in self._retired_contexts
+                    and key not in self.retirement._retired_contexts
                     and not self._stopped
                     and not any(
                         k in self.unavailable for k in (key, "adapter", "index")
@@ -4143,7 +1701,13 @@ class EntityFilterDocuments:
                     self._published_analyses[key] = basis
                     self._pending_analyses.discard(key)
                 else:
+                    # Something changed while this was saved, and may have
+                    # asked for nothing itself. The repeat has less to save.
                     self._fence_context(key)
+                    self.schedule("refresh")
+            self.areas_dashboards = {
+                key for key, source in loaded.items() if source.uses_areas_strategy
+            }
             self._notify_documents()
 
     async def async_start(self) -> None:
@@ -4164,6 +1728,7 @@ class EntityFilterDocuments:
                 self._fence_context(updated)
             elif event.event_type == EVENT_PANELS_UPDATED:
                 self._fence_context()
+            invalidates = False
             if event.event_type.endswith("registry_updated"):
                 # The captured new source may use selectors absent from the old
                 # publication, including before a dashboard's first publication.
@@ -4212,7 +1777,7 @@ class EntityFilterDocuments:
             if event.event_type in (EVENT_PANELS_UPDATED, "lovelace_updated"):
                 try:
                     registered = dashboard_registry(self.hass)
-                    self._retired_contexts.update(
+                    self.retirement._retired_contexts.update(
                         key
                         for key, doc in self.documents.items()
                         if key not in registered
@@ -4272,7 +1837,7 @@ class EntityFilterDocuments:
                             self._renames.setdefault(scope, []).append(
                                 _Rename(old, new, _manual_intent(projection, old))
                             )
-                elif not any(
+                elif not invalidates and not any(
                     doc["structural"]
                     or new in doc["candidates"]
                     or new in doc["static"]
@@ -4337,8 +1902,11 @@ class EntityFilterDocuments:
                 )
                 if not state_structure and not state_selector and not tracked:
                     return
-            elif event.event_type.endswith("registry_updated") and not any(
-                doc["structural"] for doc in self.documents.values()
+            elif (
+                event.event_type.endswith("registry_updated")
+                # A raised fence withholds every dashboard until a refresh.
+                and not invalidates
+                and not any(doc["structural"] for doc in self.documents.values())
             ):
                 return
             if (

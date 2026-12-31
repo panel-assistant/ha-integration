@@ -5,20 +5,31 @@
   "type": "module",
   "scripts": {
     "test": "npm run lint && node --test tests/*.test.mjs",
-    "build": "vite build && vite build --config vite.panel.config.mjs",
+    "build": "node build-profile-editor.mjs && vite build && vite build --config vite.panel.config.mjs && vite build --config vite.broadcast.config.mjs",
     "dev": "vite --host 127.0.0.1",
     "prebuild": "node ../../../tools/brand/sync.mjs check --offline",
     "lint": "eslint src tests"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-yaml": "6.1.4",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@lezer/highlight": "1.2.5",
     "@yume-chan/adb": "2.6.4",
     "@yume-chan/adb-credential-web": "2.1.0",
     "@yume-chan/adb-daemon-webusb": "2.3.2"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "globals": "17.15.0",
+    "playwright-core": "1.66.0",
     "vite": "8.4.4"
   }
 }

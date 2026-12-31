@@ -10,7 +10,7 @@ from __future__ import annotations
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.foreign_ha import foreign_ha_issue_id
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
 from custom_components.panel_assistant.repairs_not_signed_in import (
     ISSUE_CANNOT_REACH_HOME_ASSISTANT,
     ISSUE_CERTIFICATE_UNTRUSTED,

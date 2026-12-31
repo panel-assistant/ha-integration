@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
 from .test_availability import (

@@ -16,15 +16,8 @@ from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .client import (
-    CannotConnectError,
-    HaPaneldClient,
-    InvalidAddressError,
-    InvalidResponseError,
-    PanelAddress,
-    PanelHealth,
-    normalize_address,
-)
+from .client import HaPaneldClient, PanelAddress, PanelHealth, normalize_address
+from .client_errors import CannotConnectError, InvalidAddressError, InvalidResponseError
 from .const import DOMAIN
 
 if TYPE_CHECKING:

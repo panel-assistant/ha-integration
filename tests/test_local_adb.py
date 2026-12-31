@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.panel_assistant.adb_protocol import InstallAdbError
 
+from .patch_bindings import set_everywhere
 from .test_native import _setup
 from .test_transport import WsClientFactory, _receive
 from .test_transport_commands import _connect
@@ -155,15 +156,20 @@ async def test_local_target_proves_readiness_and_physical_identity_on_the_sessio
 
         address = normalize_address("192.168.1.23")
         pinned = PinnedPanelTarget(address, address)
-        monkeypatch.setattr(
-            install_network, "async_pin_entry_target", AsyncMock(return_value=pinned)
+        set_everywhere(
+            monkeypatch,
+            install_network,
+            "async_pin_entry_target",
+            AsyncMock(return_value=pinned),
         )
-        monkeypatch.setattr(
+        set_everywhere(
+            monkeypatch,
             install_network,
             "async_revalidate_install_target",
             AsyncMock(return_value=pinned),
         )
-        monkeypatch.setattr(
+        set_everywhere(
+            monkeypatch,
             provisioning,
             "async_probe_install_target",
             AsyncMock(
@@ -176,7 +182,8 @@ async def test_local_target_proves_readiness_and_physical_identity_on_the_sessio
                 )
             ),
         )
-        monkeypatch.setattr(
+        set_everywhere(
+            monkeypatch,
             adb_credentials,
             "async_get_durable_adb_credential",
             AsyncMock(
@@ -370,7 +377,8 @@ async def test_disconnected_pending_hello_does_not_open_phantom_session(
         await release.wait()
         return []
 
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(return_value=SimpleNamespace(async_list=listing)),

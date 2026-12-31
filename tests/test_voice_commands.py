@@ -562,6 +562,58 @@ async def test_a_page_is_found_on_the_account_default_dashboard(
     await said
 
 
+@pytest.mark.parametrize("home_assistant", ["not_restarted", "restarted"])
+async def test_a_page_is_found_on_the_edited_default_dashboard(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_storage: dict[str, Any],
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    home_assistant: str,
+) -> None:
+    """The owner's edited default dashboard keeps its pages after a restart.
+
+    At its next start, Home Assistant itself moves an edited default dashboard to
+    an entry of its own, still shown at /lovelace.
+    """
+    hass.config.language = "en"
+    config = {"views": [{"title": "Cameras", "path": "cams"}]}
+    if home_assistant == "restarted":
+        # What the edit left on disk, read by the real start of Core's dashboards.
+        hass_storage["lovelace"] = {
+            "version": 1,
+            "minor_version": 1,
+            "key": "lovelace",
+            "data": {"config": config},
+        }
+    for component in ("homeassistant", "conversation", "lovelace"):
+        assert await async_setup_component(hass, component, {})
+    if home_assistant == "not_restarted":
+        await hass.data[LOVELACE_DATA].dashboards[None].async_save(config)
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    assert device is not None
+
+    # Home Assistant serves the page to the panel's account either way.
+    browser = await hass_ws_client(hass, hass_read_only_access_token)
+    await browser.send_json_auto_id({"type": "lovelace/config", "url_path": None})
+    assert (await browser.receive_json())["result"] == config
+
+    said = _say(hass, "show the cameras page", "en", device.id)
+    sent = asyncio.ensure_future(panel.command())
+    await asyncio.wait({said, sent}, return_when=asyncio.FIRST_COMPLETED)
+    if said.done():  # answered without asking the panel for anything
+        sent.cancel()
+        assert _speech(await said) == "Showing cameras"
+    command = await sent
+    assert (command["channel"], command["value"]) == ("navigate", "/lovelace/cams")
+    await panel.answer(command["command_id"], "applied")
+    assert _speech(await said) == "Showing cameras"
+
+
 async def _report_state(panel: Panel, hass: HomeAssistant, **values: Any) -> None:
     """The panel reports these channel values, as it does when they change."""
     from .test_native import _report

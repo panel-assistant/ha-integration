@@ -65,6 +65,19 @@ test('new traffic figures are written into the kept row, and an unchanged refres
   assert.equal(text(cell), '4 / 41');
 });
 
+test('a renamed entity and a changed language redraw the row, and a low-traffic entity is coloured low', async () => {
+  const { hass } = server({ volume: { ...VOLUME, 'light.kitchen': figures(3, 40, 512, 20480, 0.3) } });
+  hass.states = { 'light.kitchen': { attributes: { friendly_name: 'Kitchen' } } };
+  const { panel, $ } = await mount(hass);
+  const label = () => tickBox($, 'light.kitchen').getAttribute('aria-label');
+  assert.equal(cells($, 'light.kitchen')['col-access'].children[0].getAttribute('class'), 'metric-rank rank-low');
+  hass.states = { 'light.kitchen': { attributes: { friendly_name: 'Worktop' } } };
+  hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' }); await settle();
+  assert.match(text(cells($, 'light.kitchen')['col-entity']), /Worktop/);
+  panel.hass = { ...hass, language: 'de' }; await settle();
+  assert.equal(label(), formatFrontendMessage(frontendMessages('entityFilter', 'de').selectEntity, { entity: 'light.kitchen' }));
+});
+
 test('a heading sorts the whole document on the server: traffic heaviest first, a second press reversed', async () => {
   const { hass } = server({ volume: VOLUME });
   const { $ } = await mount(hass);
@@ -143,6 +156,23 @@ test('the heading tick then Pin pins every entity on the page and leaves out a r
   assert.equal(sent(hass, 'set_modes').length, 1);
 });
 
+test('the count of rows left out stays on screen after the refresh the stored edit itself causes', async () => {
+  const { hass } = server({ present: ['light.kitchen', 'sensor.indoor'] });
+  const { $ } = await mount(hass);
+  const stored = hass.handlers[DOCUMENT + 'set_modes'];
+  // Home Assistant tells every open page about a stored edit, the page that made it included.
+  hass.handlers[DOCUMENT + 'set_modes'] = message => {
+    const reply = stored(message);
+    hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' });
+    return reply;
+  };
+  const before = sent(hass, 'get').length;
+  const all = $('#ef-select-page'); all.checked = true; all.fire('change', { target: all });
+  click($('#ef-bulk-pinned')); await settle(); await settle();
+  assert.equal(sent(hass, 'get').length - before, 2, 'the readback, then the refresh');
+  assert.equal($('#ef-status').textContent, formatFrontendMessage(M.bulkSavedSkippedOne, { changed: 2, requested: 3, skipped: 1 }));
+});
+
 test('a reply without a left-out count, from a server not yet restarted, is still a stored edit', async () => {
   const { hass } = server();
   const stored = hass.handlers[DOCUMENT + 'set_modes'];
@@ -192,6 +222,42 @@ test('ticks are kept from page to page, and the heading tick takes every entity 
   assert.equal(ids.length, 11);
   assert.ok(ids.includes('sensor.item_004') && ids.includes('sensor.item_129') && !ids.includes('sensor.item_119'));
   assert.equal($('#ef-page').textContent, '101–130 of 130', 'the page shown is kept');
+});
+
+const paged = async () => {
+  const entities = Array.from({ length: 130 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { candidate: true }));
+  const { hass, get } = server({ documents: [document({ entities, findings: [] })], present: entities.map(item => item.entity_id) });
+  const { $ } = await mount(hass);
+  const menu = id => row($, id) && descendants(row($, id)).find(element => element.getAttribute('data-entity') === id);
+  const seen = id => ({ page: $('#ef-page').textContent, mode: menu(id)?.value ?? 'row not shown', status: $('#ef-status').textContent });
+  const refresh = async () => { hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' }); await settle(); };
+  return { $, hass, get, menu, seen, refresh };
+};
+
+test('control: the second page stays on screen through a live refresh and a bulk edit of one of its entities', async () => {
+  const { $, seen, refresh } = await paged();
+  click($('#ef-next')); await settle();
+  await refresh();
+  assert.equal(seen('sensor.item_120').page, '101–130 of 130');
+  pick($, 'sensor.item_120');
+  click($('#ef-bulk-pinned')); await settle();
+  assert.deepEqual(seen('sensor.item_120'),
+    { page: '101–130 of 130', mode: 'pinned', status: formatFrontendMessage(M.bulkSaved, { changed: 1, requested: 1 }) });
+});
+
+test('changing one entity\'s mode on the second page keeps that page and the changed row on screen', async () => {
+  const { $, hass, get, menu, seen, refresh } = await paged();
+  click($('#ef-next')); await settle();
+  assert.equal(seen('sensor.item_120').page, '101–130 of 130');
+  const select = menu('sensor.item_120');
+  select.value = 'pinned'; select.fire('change', { target: select }); await settle();
+  assert.equal(sent(hass, 'set_mode').length, 1);
+  assert.equal(get('lovelace').entities.find(item => item.entity_id === 'sensor.item_120').pinned, true, 'the edit is stored');
+  const after = seen('sensor.item_120');
+  await refresh();
+  const { page, mode } = seen('sensor.item_120');
+  assert.deepEqual({ after, afterRefresh: { page, mode } },
+    { after: { page: '101–130 of 130', mode: 'pinned', status: M.saved }, afterRefresh: { page: '101–130 of 130', mode: 'pinned' } });
 });
 
 test('a pushed panel list or another tab\'s notice reads nothing on this tab: figures move on Reload or a stored change', async () => {

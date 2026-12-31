@@ -25,8 +25,10 @@ from typing import Any
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .client import InvalidAddressError, normalize_address
+from .client import normalize_address
+from .client_errors import InvalidAddressError
 from .const import DOMAIN
+from .failure_issues import clear_install_failure, record_install_failure
 from .install_network import (
     InstallNetworkError,
     _resolver_hostname,
@@ -72,11 +74,11 @@ from .install_receipt import (
     install_plan_sha256,
 )
 from .release import (
-    _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES,
     _SHA256_PATTERN,
     unique_json_object,
 )
-from .repairs_failure import clear_install_failure, record_install_failure
+from .wire_values import is_package_name
 
 _LOGGER = logging.getLogger(__name__)
 _STORE_VERSION = 1
@@ -88,6 +90,7 @@ _FORMAT = "ha-paneld-install-jobs-v1"
 _DETAIL_FORMAT = "ha-paneld-install-job-details-v1"
 _MAX_STORE_BYTES = 128 * 1024
 _MAX_ACTIVE_JOBS = 4
+_MAX_UNFINISHED_JOBS = 16
 _MAX_TERMINAL_JOBS = 32
 _MAX_DETAIL_JOBS = 2 * _MAX_TERMINAL_JOBS
 _TERMINAL_RETENTION = timedelta(days=7)
@@ -102,17 +105,30 @@ _QUIET_END_SUBCODES = frozenset(
 _DetailKey = tuple[str, int, str]
 
 
+def _over_capacity(jobs: Mapping[str, InstallJobReceipt]) -> bool:
+    """Reserve room for each active install to finish and wait for setup."""
+    active = terminal = 0
+    for job in jobs.values():
+        if job.is_terminal:
+            terminal += 1
+        elif job.phase is not InstallPhase.HEALTHY_UNCLAIMED:
+            active += 1
+    return (
+        active > _MAX_ACTIVE_JOBS
+        or len(jobs) - terminal > _MAX_UNFINISHED_JOBS
+        or terminal > _MAX_TERMINAL_JOBS
+    )
+
+
 def _parse_document(value: object) -> dict[str, InstallJobReceipt]:
     if not isinstance(value, dict) or value.keys() != {"format", "jobs"}:
         raise InstallJobStoreError
     jobs = value["jobs"]
     if value["format"] != _FORMAT or not isinstance(jobs, list):
         raise InstallJobStoreError
-    if len(jobs) > _MAX_ACTIVE_JOBS + _MAX_TERMINAL_JOBS:
+    if len(jobs) > _MAX_UNFINISHED_JOBS + _MAX_TERMINAL_JOBS:
         raise InstallJobStoreError
     parsed: dict[str, InstallJobReceipt] = {}
-    active_count = 0
-    terminal_count = 0
     active_addresses: set[str] = set()
     active_pins: set[str] = set()
     active_serials: set[str] = set()
@@ -121,10 +137,7 @@ def _parse_document(value: object) -> dict[str, InstallJobReceipt]:
         if receipt.job_id in parsed:
             raise InstallJobStoreError
         parsed[receipt.job_id] = receipt
-        if receipt.is_terminal:
-            terminal_count += 1
-        else:
-            active_count += 1
+        if not receipt.is_terminal:
             if (
                 receipt.target.address in active_addresses
                 or receipt.target.pinned_address in active_pins
@@ -134,7 +147,7 @@ def _parse_document(value: object) -> dict[str, InstallJobReceipt]:
             active_addresses.add(receipt.target.address)
             active_pins.add(receipt.target.pinned_address)
             active_serials.add(receipt.target.adb_serial)
-    if active_count > _MAX_ACTIVE_JOBS or terminal_count > _MAX_TERMINAL_JOBS:
+    if _over_capacity(parsed):
         raise InstallJobStoreError
     return parsed
 
@@ -521,19 +534,33 @@ class InstallJobManager:
         self._lock = lock
         self._jobs: dict[str, InstallJobReceipt] | None = None
         self._claimed_jobs: dict[str, int] = {}
+        # Claimed jobs as last verified, while the store has to be read again.
+        self._waiting_claims: dict[str, InstallJobReceipt] = {}
 
-    def _invalidate_cache(self) -> None:
+    def _invalidate_cache(self, *named: str) -> None:
+        """Forget the receipts, and the claims of the jobs a change named.
+
+        Any other claim waits: the next verified read gives it back only if it
+        shows that job's receipt unchanged.
+        """
+        jobs = self._jobs or {}
+        self._waiting_claims |= {job_id: jobs[job_id] for job_id in self._claimed_jobs}
+        for job_id in named:
+            self._waiting_claims.pop(job_id, None)
         self._jobs = None
-        self._claimed_jobs.clear()
+        self._claimed_jobs = {}
 
-    def _reconcile_claims(self) -> None:
-        if self._jobs is None:
-            self._claimed_jobs.clear()
-            return
+    def _reconcile_claims(self, jobs: dict[str, InstallJobReceipt]) -> None:
+        claims = self._claimed_jobs | {
+            job_id: receipt.executor_generation
+            for job_id, receipt in self._waiting_claims.items()
+            if jobs.get(job_id) == receipt
+        }
+        self._waiting_claims = {}
         self._claimed_jobs = {
             job_id: generation
-            for job_id, generation in self._claimed_jobs.items()
-            if (receipt := self._jobs.get(job_id)) is not None
+            for job_id, generation in claims.items()
+            if (receipt := jobs.get(job_id)) is not None
             and not receipt.is_terminal
             and receipt.phase != InstallPhase.HEALTHY_UNCLAIMED
             and receipt.executor_generation == generation
@@ -594,15 +621,22 @@ class InstallJobManager:
                 raise InstallJobStoreError
             self._jobs = loaded
         except asyncio.CancelledError:
-            self._invalidate_cache()
+            # Nothing was read, so nothing changed: a dialog that closes while it
+            # reads the progress must not take the running worker's claim.
             raise
         except Exception as err:
             self._invalidate_cache()
             raise InstallJobStoreError from err
-        self._reconcile_claims()
-        return self._jobs
+        self._reconcile_claims(loaded)
+        return loaded
 
     async def _async_save_locked(self, jobs: dict[str, InstallJobReceipt]) -> None:
+        previous_jobs = self._jobs or {}
+        named = [
+            job_id
+            for job_id, receipt in jobs.items()
+            if receipt != previous_jobs.get(job_id)
+        ]
         try:
             document = _validated_document_for_save(jobs)
             if self._jobs is None or any(
@@ -712,6 +746,10 @@ class InstallJobManager:
                         ) and failure is None:
                             failure = InstallJobStoreError()
 
+            if failure is not None and verified == jobs:
+                # The disk holds these endings although the save reported an
+                # error. No later read tells of them: they have already ended.
+                self._announce_endings(jobs)
             if cancellation is not None and (failure is not None or verified is None):
                 raise cancellation from failure
             if failure is not None:
@@ -721,12 +759,43 @@ class InstallJobManager:
             if verified is None:
                 raise InstallJobStoreError
         except asyncio.CancelledError:
-            self._invalidate_cache()
+            self._invalidate_cache(*named)
             raise
         except Exception as err:
-            self._invalidate_cache()
+            self._invalidate_cache(*named)
             raise InstallJobStoreError from err
-        for job_id, receipt in verified.items():
+        self._announce_endings(verified)
+        self._jobs = verified
+        self._reconcile_claims(verified)
+        # A cancelled caller may still have committed a verified terminal
+        # receipt. Emit its warning, then revoke cached/claimed authority.
+        if cancellation is not None:
+            self._invalidate_cache(*named)
+            raise cancellation
+        if compact_document is not None:
+            # Primary authority has committed. Cleanup is best-effort: an
+            # interrupted cleanup leaves at most 64 digest-bound stale entries
+            # (and at most 128 KiB), never a detail on the wrong receipt.
+            _compacted, cleanup_error, cancellation = await self._async_drain_operation(
+                lambda: self._async_detail_store_save(compact_document),
+                name=f"{DOMAIN}-install-job-detail-compact",
+                cancellation=None,
+            )
+            readback, read_error, cancellation = await self._async_drain_operation(
+                self._async_read_details,
+                name=f"{DOMAIN}-install-job-detail-compact-readback",
+                cancellation=cancellation,
+            )
+            cleanup_error = cleanup_error or read_error
+            if cleanup_error is not None or readback != retained_details:
+                _LOGGER.debug("Panel Assistant install detail cleanup deferred")
+            if cancellation is not None:
+                self._invalidate_cache(*named)
+                raise cancellation from cleanup_error
+
+    def _announce_endings(self, saved: dict[str, InstallJobReceipt]) -> None:
+        """Raise or clear the Repair of each install these saved receipts end."""
+        for job_id, receipt in saved.items():
             previous = self._jobs.get(job_id) if self._jobs is not None else None
             if (
                 receipt.phase in {InstallPhase.FAILED, InstallPhase.RECOVERY_REQUIRED}
@@ -750,33 +819,6 @@ class InstallJobManager:
                 previous is None or previous.phase is not InstallPhase.CONSUMED
             ):
                 clear_install_failure(self._hass, receipt)
-        self._jobs = verified
-        self._reconcile_claims()
-        # A cancelled caller may still have committed a verified terminal
-        # receipt. Emit its warning, then revoke cached/claimed authority.
-        if cancellation is not None:
-            self._invalidate_cache()
-            raise cancellation
-        if compact_document is not None:
-            # Primary authority has committed. Cleanup is best-effort: an
-            # interrupted cleanup leaves at most 64 digest-bound stale entries
-            # (and at most 128 KiB), never a detail on the wrong receipt.
-            _compacted, cleanup_error, cancellation = await self._async_drain_operation(
-                lambda: self._async_detail_store_save(compact_document),
-                name=f"{DOMAIN}-install-job-detail-compact",
-                cancellation=None,
-            )
-            readback, read_error, cancellation = await self._async_drain_operation(
-                self._async_read_details,
-                name=f"{DOMAIN}-install-job-detail-compact-readback",
-                cancellation=cancellation,
-            )
-            cleanup_error = cleanup_error or read_error
-            if cleanup_error is not None or readback != retained_details:
-                _LOGGER.debug("Panel Assistant install detail cleanup deferred")
-            if cancellation is not None:
-                self._invalidate_cache()
-                raise cancellation from cleanup_error
 
     async def _async_store_save(self, document: dict[str, Any]) -> None:
         """Enter Store's immediate-write path without an intervening yield."""
@@ -823,8 +865,10 @@ class InstallJobManager:
         except Exception as err:
             return None, err
 
-    async def _async_load_durable_locked(self) -> dict[str, InstallJobReceipt]:
-        """Load two equal, independently verified mutation-authority snapshots."""
+    async def _async_load_durable_locked(
+        self, job_id: str
+    ) -> dict[str, InstallJobReceipt]:
+        """Load two equal, independently verified snapshots to authorize one job."""
         snapshots: list[dict[str, InstallJobReceipt]] = []
         try:
             for _ in range(2):
@@ -844,13 +888,13 @@ class InstallJobManager:
             if snapshots[0] != snapshots[1]:
                 raise InstallJobStoreError
         except asyncio.CancelledError:
-            self._invalidate_cache()
+            self._invalidate_cache(job_id)
             raise
         except Exception as err:
-            self._invalidate_cache()
+            self._invalidate_cache(job_id)
             raise InstallJobStoreError from err
         self._jobs = snapshots[1]
-        self._reconcile_claims()
+        self._reconcile_claims(self._jobs)
         return self._jobs
 
     def _prune(self, jobs: dict[str, InstallJobReceipt], now: str) -> None:
@@ -911,10 +955,6 @@ class InstallJobManager:
                     ):
                         return receipt, False
                     raise InstallJobConflictError(receipt)
-            if sum(not receipt.is_terminal for receipt in jobs.values()) >= (
-                _MAX_ACTIVE_JOBS
-            ):
-                raise InstallJobCapacityError
             job_id = token_hex(16)
             while job_id in jobs:
                 job_id = token_hex(16)
@@ -933,6 +973,8 @@ class InstallJobManager:
                 adb_credential_id=adb_credential_id,
             )
             jobs[job_id] = receipt
+            if _over_capacity(jobs):
+                raise InstallJobCapacityError
             await self._async_save_locked(jobs)
             return self._jobs[job_id], True  # type: ignore[index]
 
@@ -947,9 +989,21 @@ class InstallJobManager:
             return receipt
 
     async def async_list(self) -> tuple[InstallJobReceipt, ...]:
-        """Return bounded receipt snapshots in deterministic order."""
+        """Return bounded receipt snapshots in deterministic order.
+
+        One failed read is read again, afresh: only a start resumes installs,
+        and every later look ends them.
+        """
         async with self._lock:
-            jobs = await self._async_load_locked(refresh=True)
+            try:
+                jobs = await self._async_load_locked(refresh=True)
+            except InstallJobStoreError as err:
+                jobs = await self._async_load_locked(refresh=True)
+                _LOGGER.warning(
+                    "Panel Assistant read its saved installs at the second try: "
+                    "cause=%s",
+                    type(err.__cause__ or err).__name__,
+                )
             return tuple(
                 sorted(jobs.values(), key=lambda item: (item.created_at, item.job_id))
             )
@@ -1056,9 +1110,8 @@ class InstallJobManager:
             )
             subcode = f"job:{reason}"
             if (
-                reason is InstallEndReason.OWNER_CANCELLED
-                and current.phase in _PANEL_UNTOUCHED_PHASES
-            ):
+                reason is InstallEndReason.OWNER_CANCELLED or current.cancel_requested
+            ) and current.phase in _PANEL_UNTOUCHED_PHASES:
                 ended = replace(
                     ended,
                     phase=InstallPhase.CANCELLED,
@@ -1191,6 +1244,8 @@ class InstallJobManager:
         result_subcode: str | None = None,
         consumed_entry_id: str | None = None,
         home_claim_deferred: bool | None = None,
+        home_launcher: str | None = None,
+        display_settled: bool = False,
         installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         """Advance one receipt with an explicit revision compare-and-swap."""
@@ -1220,7 +1275,7 @@ class InstallJobManager:
             parsed_actual = (
                 None
                 if actual_apk_bytes is None
-                else _integer(actual_apk_bytes, 1, _MAX_APK_BYTES)
+                else _integer(actual_apk_bytes, 1, _MAX_RENDERER_APK_BYTES)
             )
             parsed_health = (
                 None if health_checked_at is None else _timestamp(health_checked_at)
@@ -1297,6 +1352,8 @@ class InstallJobManager:
                 InstallPhase.HEALTHY_UNCLAIMED,
             }:
                 raise InstallJobTransitionError
+            if home_launcher is not None and not is_package_name(home_launcher):
+                raise InstallJobTransitionError
 
             if phase == InstallPhase.CANCELLED:
                 expected_cancel_result = (
@@ -1366,6 +1423,8 @@ class InstallJobManager:
                     if home_claim_deferred is None
                     else home_claim_deferred
                 ),
+                home_launcher=home_launcher or current.home_launcher,
+                display_settled=display_settled,
                 installed_by_job=current.installed_by_job or installed_by_job,
             )
             try:
@@ -1391,7 +1450,7 @@ class InstallJobManager:
                 await self._async_load_locked(), job_id, expected_revision
             )
             receipt = self._checked_current(
-                await self._async_load_durable_locked(), job_id, expected_revision
+                await self._async_load_durable_locked(job_id), job_id, expected_revision
             )
             if (
                 receipt != in_memory
@@ -1399,7 +1458,7 @@ class InstallJobManager:
                 or receipt.cancel_requested
                 or self._claimed_jobs.get(job_id) != receipt.executor_generation
             ):
-                self._invalidate_cache()
+                self._invalidate_cache(job_id)
                 raise InstallJobTransitionError
             return receipt
 
@@ -1418,7 +1477,7 @@ class InstallJobManager:
                 await self._async_load_locked(), job_id, expected_revision
             )
             receipt = self._checked_current(
-                await self._async_load_durable_locked(), job_id, expected_revision
+                await self._async_load_durable_locked(job_id), job_id, expected_revision
             )
             if (
                 receipt != in_memory
@@ -1426,7 +1485,7 @@ class InstallJobManager:
                 or receipt.cancel_requested is not expected_cancel_requested
                 or self._claimed_jobs.get(job_id) != receipt.executor_generation
             ):
-                self._invalidate_cache()
+                self._invalidate_cache(job_id)
                 raise InstallJobTransitionError
             return receipt
 

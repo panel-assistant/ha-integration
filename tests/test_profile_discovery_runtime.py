@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterator
 from ipaddress import ip_address
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import yaml
@@ -21,7 +20,7 @@ from zeroconf.asyncio import AsyncServiceInfo
 
 from custom_components.panel_assistant import discovery
 from custom_components.panel_assistant import profile_discovery_runtime as runtime
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
 from .test_migration_targets import (
@@ -129,19 +128,19 @@ class Network:
 
 
 @pytest.fixture
-def network(hass: HomeAssistant) -> Iterator[Network]:
+def network(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Network:
     """HA discovers through the production config flow, with no panel app answering."""
     hass.set_state(CoreState.running)
     lan = Network(hass)
-    with (
-        patch.object(
-            runtime, "async_get_async_instance", AsyncMock(return_value=lan.shared)
-        ),
-        patch.object(runtime, "AsyncServiceBrowser", side_effect=lan.browser),
-        patch.object(runtime, "AsyncServiceInfo", side_effect=lan.info),
-        patch(HEALTH_CHECK, lan.health),
-    ):
-        yield lan
+    monkeypatch.setattr(
+        runtime, "async_get_async_instance", AsyncMock(return_value=lan.shared)
+    )
+    monkeypatch.setattr(
+        runtime, "AsyncServiceBrowser", MagicMock(side_effect=lan.browser)
+    )
+    monkeypatch.setattr(runtime, "AsyncServiceInfo", MagicMock(side_effect=lan.info))
+    monkeypatch.setattr(HEALTH_CHECK, lan.health)
+    return lan
 
 
 async def drain(hass: HomeAssistant) -> None:
@@ -482,6 +481,7 @@ async def test_subscription_failure_visible_and_retried_without_library_edit(
     network: Network,
     monkeypatch: pytest.MonkeyPatch,
     adb_open: Any,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
 
     network.fail_registration = True
@@ -490,7 +490,10 @@ async def test_subscription_failure_visible_and_retried_without_library_edit(
     await manager.async_start([document("Vendor-*._custom._tcp")])
     try:
         assert manager.view()["state"] == "failed"
-        assert "network unavailable" in manager.view()["errors"][0]
+        [error] = manager.view()["errors"]
+        assert "tries again" in error
+        assert "network unavailable" not in error
+        assert "network unavailable" in caplog.text
         network.fail_registration = False
         network.announce("Vendor-123")
         # This timer is our only retry boundary, not a maintained HA interval.

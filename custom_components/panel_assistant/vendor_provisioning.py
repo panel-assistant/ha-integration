@@ -11,8 +11,8 @@ panels whose installed build predates any such profile field.
 
 Panels that use it, and why:
 
-- Meta Portal (codenames ``omni`` and ``aloha``): Meta's dream, swipe-up bar
-  and package verifier, below.
+- Meta Portal (every codename in ``META_PORTAL_DEVICES``): Meta's dream,
+  swipe-up bar and package verifier, below.
 - Shelly Wall Display (any with Shelly's ``cloud.shelly.stargate`` launcher):
   the launcher's corner overlay, below.
 
@@ -53,12 +53,13 @@ import re
 from dataclasses import dataclass
 from typing import ClassVar, Final
 
-from .app_identity import PACKAGE_ID
+from .app_identity import is_launch_component
 
 #: Meta's device codenames for the Portals with a screen: ``omni`` is the
-#: Android 10 (2nd gen) image, ``aloha`` the Android 9 (1st gen) one. The app's
-#: ``meta-portal`` device profile matches the same two.
-META_PORTAL_DEVICES: Final = ("omni", "aloha")
+#: Android 10 image of the 10" (2nd gen), ``aloha`` the Android 9 (1st gen) one,
+#: ``cipher`` the Portal+ (2nd gen) and ``terry`` the Portal Go. The app's
+#: ``MetaPortalSupport.PORTAL_FAMILY_DEVICES`` names the same four.
+META_PORTAL_DEVICES: Final = ("omni", "aloha", "cipher", "terry")
 #: Meta's own values, recorded in place of a value someone already blanked.
 META_SCREENSAVER_COMPONENTS: Final = (
     "com.facebook.alohaapps.launcher/"
@@ -73,6 +74,19 @@ META_CONTROL_CENTER: Final = "com.facebook.alohaapps.controlcenter"
 META_RESTORE_RECORD: Final = "/data/local/tmp/panel-assistant-meta-portal-restore"
 #: Shelly's launcher, which draws the corner overlay on every Wall Display.
 SHELLY_LAUNCHER: Final = "cloud.shelly.stargate"
+#: Shelly Wall Display codenames whose 2.8.6+ firmware keeps Stargate as HOME.
+SHELLY_HOME_LOCKDOWN_DEVICES: Final = ("jenna", "blake", "cally", "maverick", "dayna")
+#: Hardware model prefixes for the same V2 Wall Display family.
+_SHELLY_V2_MODEL_PREFIXES: Final = ("sawd-3", "sawd-4", "sawd-5", "sawd-6")
+_SHELLY_HOME_LOCKDOWN_MIN_VERSION: Final = (2, 8, 6)
+_SHELLY_VERSION = re.compile(
+    r"^(?:[^/\s]+/)?([0-9]+)\.([0-9]+)\.([0-9]+)(?:[-+.][^\s]*)?$", flags=re.ASCII
+)
+#: Shell read of Shelly's installed launcher versionName.
+SHELLY_VERSION_QUERY: Final = (
+    f"dumpsys package {SHELLY_LAUNCHER} 2>/dev/null "
+    "| sed -n 's/^ *versionName=//p' | head -n 1"
+)
 #: Removal hands HOME to the vendor's launcher over ADB when the app could not
 #: hand it back. Shelly's Wall Displays only: Stargate is a protected
 #: device-owner package, so an ordinary app cannot make it HOME, but the
@@ -122,6 +136,61 @@ VENDOR_PROBE: Final = (
     f'if [ -n "$(pm path {SHELLY_LAUNCHER} 2>/dev/null)" ]; '
     "then echo vendor:shelly; else echo vendor:none; fi",
 )
+
+
+def is_shelly_home_lockdown_device(device: str | None) -> bool:
+    """Whether ``device`` names a Shelly V2 Wall Display whose 2.8.6+ keeps HOME."""
+    if not device:
+        return False
+    normalized = device.strip().casefold()
+    return normalized in SHELLY_HOME_LOCKDOWN_DEVICES or normalized.startswith(
+        _SHELLY_V2_MODEL_PREFIXES
+    )
+
+
+def shelly_keeps_home_screen(device: str | None, stargate_version: str | None) -> bool:
+    """Whether a Shelly panel's firmware keeps Stargate as Android's home screen."""
+    if not is_shelly_home_lockdown_device(device) or not stargate_version:
+        return False
+    match = _SHELLY_VERSION.fullmatch(stargate_version.strip())
+    if match is None:
+        return False
+    parsed = (int(match[1]), int(match[2]), int(match[3]))
+    return parsed >= _SHELLY_HOME_LOCKDOWN_MIN_VERSION
+
+
+#: Shell lines reading the device codename and Shelly's installed versionName.
+SHELLY_HOME_LOCKDOWN_PROBE: Final = (
+    'echo "device:$(getprop ro.product.device 2>/dev/null)"',
+    f'echo "stargate_version:$({SHELLY_VERSION_QUERY})"',
+)
+
+
+def shelly_home_lockdown_command(nonce: str) -> str:
+    """Read the device codename and Shelly's installed version in one shell."""
+    if not re.fullmatch(r"[a-f0-9]{32}", nonce):
+        raise VendorResponseError
+    return "; ".join(
+        (
+            f"echo HAPANELD_SHELLY_LOCKDOWN_BEGIN:{nonce}",
+            *SHELLY_HOME_LOCKDOWN_PROBE,
+            f"echo HAPANELD_SHELLY_LOCKDOWN_END:{nonce}:0",
+        )
+    )
+
+
+def parse_shelly_home_lockdown(lines: list[str]) -> bool:
+    """Whether the framed probe proves Shelly keeps the home screen."""
+    if (
+        len(lines) != 2
+        or not lines[0].startswith("device:")
+        or not lines[1].startswith("stargate_version:")
+    ):
+        raise VendorResponseError
+    return shelly_keeps_home_screen(
+        lines[0].removeprefix("device:"),
+        lines[1].removeprefix("stargate_version:"),
+    )
 
 
 def needs_vendor_setup(device: str, vendor: str) -> bool | None:
@@ -204,6 +273,56 @@ def _shelly_setup() -> str:
             f"*) appops set {SHELLY_LAUNCHER} SYSTEM_ALERT_WINDOW deny {_QUIET} ;; "
             "esac; fi",
             'echo "stargate_overlay=$(hp_shelly_overlay)"',
+        )
+    )
+
+
+def shelly_overlay_read_command(nonce: str) -> str:
+    """Read Shelly's launcher overlay mode and any restore record without writing."""
+    path = SHELLY_RESTORE_RECORD
+    return "; ".join(
+        (
+            f"echo HAPANELD_SHELLY_OVERLAY_BEGIN:{nonce}",
+            _SHELLY_OVERLAY_FUNCTION,
+            "echo vendor:shelly",
+            f"if [ -f {path} ]; then "
+            'while IFS= read -r hp_line; do echo "record:$hp_line"; done '
+            f"< {path}; fi",
+            'echo "stargate_overlay=$(hp_shelly_overlay)"',
+            f"echo HAPANELD_SHELLY_OVERLAY_END:{nonce}:0",
+        )
+    )
+
+
+def shelly_overlay_set_command(nonce: str, *, show: bool) -> str:
+    """Hide or show Shelly's launcher overlay while preserving the undo record."""
+    if not show:
+        return "; ".join(
+            (
+                f"echo HAPANELD_SHELLY_OVERLAY_BEGIN:{nonce}",
+                _shelly_setup(),
+                f"echo HAPANELD_SHELLY_OVERLAY_END:{nonce}:0",
+            )
+        )
+    path = SHELLY_RESTORE_RECORD
+    return "; ".join(
+        (
+            f"echo HAPANELD_SHELLY_OVERLAY_BEGIN:{nonce}",
+            _SHELLY_OVERLAY_FUNCTION,
+            "echo vendor:shelly",
+            'hp_now=$(hp_shelly_overlay); case "$hp_now" in absent|allow) ;; '
+            "ignore|deny|default|foreground) "
+            f"if [ ! -f {path} ]; then "
+            f"printf 'stargate_overlay=%s\\n' \"$hp_now\" > {path}.part && "
+            f"mv {path}.part {path}; rm -f {path}.part; fi; "
+            f"if [ -f {path} ]; then "
+            f"appops set {SHELLY_LAUNCHER} SYSTEM_ALERT_WINDOW allow {_QUIET}; "
+            "fi ;; esac",
+            f"if [ -f {path} ]; then "
+            'while IFS= read -r hp_line; do echo "record:$hp_line"; done '
+            f"< {path}; fi",
+            'echo "stargate_overlay=$(hp_shelly_overlay)"',
+            f"echo HAPANELD_SHELLY_OVERLAY_END:{nonce}:0",
         )
     )
 
@@ -444,6 +563,13 @@ def _parse_shelly_setup(lines: list[str]) -> ShellySetup:
     return ShellySetup(record, overlay)
 
 
+def parse_shelly_overlay(lines: list[str]) -> ShellySetup:
+    """Parse ``shelly_overlay_read_command`` or ``shelly_overlay_set_command``."""
+    if lines[:1] != ["vendor:shelly"]:
+        raise VendorResponseError
+    return _parse_shelly_setup(lines[1:])
+
+
 def parse_vendor_setup(lines: list[str]) -> VendorSetup | ShellySetup | None:
     """Return the vendor's state, or None for a panel with no vendor setup."""
     if lines == ["device:other"]:
@@ -558,16 +684,6 @@ hp_settle_vendor_display() {
   hp_package=$(printf '%s\n' "$hp_packages" |
     grep -Fx 'package:cloud.shelly.stargate')
   if [ -z "$hp_package" ]; then echo skipped; return; fi
-  hp_home=$(cmd package resolve-activity --brief \
-    -a android.intent.action.MAIN -c android.intent.category.HOME) || {
-    hp_why=home_unread; return 1; }
-  hp_home=$(printf '%s\n' "$hp_home" | tail -n 1)
-  # A first setup that deferred its HOME claim leaves Android's chooser;
-  # pressing HOME then still pauses the vendor, and the launch that follows
-  # brings the app back, so only another launcher refuses.
-  case "$hp_home" in __HOME_PACKAGE__/*) ;;
-    android/com.android.internal.app.ResolverActivity) ;;
-    *) hp_why=home_other; return 1 ;; esac
   hp_deadline=$(( $(date +%s) + 20 ))
   hp_matched=
   hp_why=vendor_not_resumed
@@ -588,8 +704,10 @@ hp_settle_vendor_display() {
     [ -z "$hp_matched" ] || break
   done
   [ -n "$hp_matched" ] || return 1
-  hp_why=home_key
-  input keyevent 3 || return 1
+  # Starting the app pauses the vendor whatever the home screen is. Pressing
+  # HOME would not where the vendor itself is the home screen.
+  hp_why=app_start
+  am start -n __LAUNCH_COMPONENT__ >/dev/null || return 1
   hp_why=vendor_not_paused
   hp_paused=0
   while [ "$(date +%s)" -lt "$hp_deadline" ]; do
@@ -618,14 +736,20 @@ hp_settle_vendor_display() {
 """.strip()
 
 
-def vendor_display_settlement_command(nonce: str, package_id: str) -> str:
+def vendor_display_settlement_command(
+    nonce: str, package_id: str, launch_component: str
+) -> str:
     """Finish Shelly's pending display restart while setup still owns ADB."""
-    if not re.fullmatch(r"[a-f0-9]{32}", nonce) or package_id != PACKAGE_ID:
+    if not re.fullmatch(r"[a-f0-9]{32}", nonce) or not is_launch_component(
+        package_id, launch_component
+    ):
         raise VendorResponseError
     return "\n".join(
         (
             f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_BEGIN:{nonce}",
-            _DISPLAY_SETTLEMENT_PROGRAM.replace("__HOME_PACKAGE__", package_id),
+            _DISPLAY_SETTLEMENT_PROGRAM.replace(
+                "__LAUNCH_COMPONENT__", launch_component
+            ),
             'hp_settle_vendor_display 2>/dev/null || echo "error:${hp_why:-unknown}"',
             f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_END:{nonce}:0",
         )
@@ -636,13 +760,11 @@ def vendor_display_settlement_command(nonce: str, package_id: str) -> str:
 DISPLAY_SETTLEMENT_STEPS: Final = frozenset(
     {
         "packages_unread",
-        "home_unread",
-        "home_other",
         "vendor_pids",
         "vendor_start",
         "vendor_start_timeout",
         "vendor_not_resumed",
-        "home_key",
+        "app_start",
         "vendor_not_paused",
         "vendor_restart",
         "vendor_restart_timeout",

@@ -28,9 +28,11 @@ from homeassistant.util import dt as dt_util
 
 from .app_identity import PACKAGE_ID
 from .const import DOMAIN
+from .panel_operations import restart_app_blocked
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
     CAPABILITY_MANAGEMENT,
+    CAPABILITY_UI_BUNDLE,
     COMMAND_DEADLINE_MS,
     COMMAND_TIMEOUT,
     ERR_APPROVAL_PENDING,
@@ -44,10 +46,13 @@ from .transport_protocol import (
     OUTCOME_APPLIED,
     OUTCOMES_WITH_CODE,
     REASON_SUPERSEDED,
+    STATE_KNOWN,
 )
 from .voice_stream import async_get_voice_stream
 
 if TYPE_CHECKING:
+    from .bluetooth_proxy import PanelConnections
+    from .broadcast import PanelStart
     from .voice import VoiceConfiguration
 
 # Logged under the transport's own name, which predates this module.
@@ -65,6 +70,10 @@ REASON_CONNECTION_CLOSED: Final = "connection_closed"
 # path works has reconnected. Until then its entities keep showing the last
 # synced session, and only then is the loss logged (session_loss.py).
 SESSION_LOST_GRACE: Final = timedelta(seconds=60)
+
+
+# The commands that take the panel off its dashboard, which kiosk lock refuses.
+LEAVES_DASHBOARD: Final = ("android_settings", "launcher", "recents")
 
 
 def signal_session_changed(entry_id: str) -> str:
@@ -93,6 +102,9 @@ SIDEBAR_TOPICS: Final = frozenset(
         "voice",
         "renderer",
         "system",
+        "bluetooth",
+        "assist",
+        "behaviour",
     }
 )
 
@@ -229,6 +241,8 @@ class PanelSession:
     support_report: bool = False
     # Whether this session may hand wake clips to Panel Assistant (section 29).
     wake_clips: bool = False
+    # How long this panel's own restarts usually take, by reason.
+    restart_times: dict[str, list[int]] = field(default_factory=dict)
     notification_audio: bool = False
     # Whether this session follows the central voice settings (hello field
     # ``voice_central``, only with ``management``).
@@ -239,10 +253,21 @@ class PanelSession:
     # Whether this session follows the central System settings (hello field
     # ``system_central``, only with ``management``).
     system_central: bool = False
+    # Whether this session follows the household Bluetooth proxy switch (hello
+    # field ``bluetooth_central``, only with ``management``).
+    bluetooth_central: bool = False
+    # Whether this session follows the central Assist sounds (hello field
+    # ``assist_central``, only with ``management``).
+    assist_central: bool = False
+    # Whether this session follows the central behaviour settings (hello field
+    # ``behaviour_central``, only with ``management``).
+    behaviour_central: bool = False
     # The hello's screen_access offer ({"view", "control"}); None from an older app.
     screen_access: dict[str, bool] | None = None
     # The Bluetooth source granted in the hello result; None without a grant.
     bluetooth_source: str | None = None
+    # The Bluetooth connections this session carries; None when not granted.
+    bluetooth_connections: PanelConnections | None = field(default=None, repr=False)
     # One bounded native filter status, diagnostic only and live-session scoped.
     filter_status: dict[str, Any] | None = None
     # This session has reported the fingerprint introduced with approval-free backup.
@@ -262,6 +287,8 @@ class PanelSession:
     # A projection of the panel's settings, never a second store: it ends with
     # the session.
     voice: VoiceConfiguration | None = None
+    # The one broadcast that waits for, or has, what a person says at this panel.
+    broadcast_start: PanelStart | None = field(default=None, repr=False)
     # A fresh hello may grant local commands once the install finalizer ends.
     local_adb_deferred: bool = False
     # A nonce-framed local read proved the recovery route and physical identity.
@@ -275,6 +302,7 @@ class PanelSession:
     ha_facts_sent: dict[str, Any] = field(default_factory=dict, repr=False)
     ha_facts_in_flight: set[str] = field(default_factory=set, repr=False)
     ha_facts_update_disabled: bool = False
+    ha_facts_relay_labels_sent: bool = False
     # The panel's Auto sleep inputs (None: it asks for no presence result),
     # the result it is computed under, the digest it was last sent, whether a
     # push is being sent, and whether the app refused ``presence.update``.
@@ -398,6 +426,10 @@ class TransportSessions:
             except Exception:
                 _LOGGER.debug("Could not enqueue Core lifecycle notice", exc_info=True)
 
+    def restart_times(self) -> list[dict[str, list[int]]]:
+        """Return the restart times each connected panel stated."""
+        return [session.restart_times for session in self._by_entry.values()]
+
     def restart_notice(self, entry_id: str) -> RestartNotice | None:
         """Return only an unexpired notice."""
         notice = self._restart.get(entry_id)
@@ -430,12 +462,12 @@ class TransportSessions:
         self._changed(entry_id)
 
     @callback
-    def clear_restart_notice(self, entry_id: str) -> None:
+    def clear_restart_notice(self, entry_id: str, *, announce: bool = True) -> None:
         """Forget a returned or timed-out panel's notice."""
         timer = self._restart_timers.pop(entry_id, None)
         if timer is not None:
             timer()
-        if self._restart.pop(entry_id, None) is not None:
+        if self._restart.pop(entry_id, None) is not None and announce:
             self._changed(entry_id)
 
     def catalog_revision(self, entry_id: str) -> int:
@@ -497,7 +529,7 @@ class TransportSessions:
         """
         if (previous := self._by_entry.get(session.entry_id)) is not None:
             self.close(previous, REASON_SUPERSEDED, announce=False)
-        self.clear_restart_notice(session.entry_id)
+        self.clear_restart_notice(session.entry_id, announce=False)
         # The kept session holds its closed connection; a live one replaces it.
         self._last_by_entry.pop(session.entry_id, None)
         self._by_entry[session.entry_id] = session
@@ -605,6 +637,9 @@ class TransportSessions:
         session.ui_relays.clear()
         for relay in relays:
             relay.session_ended()
+        # So do the Bluetooth connections made through it.
+        if session.bluetooth_connections is not None:
+            session.bluetooth_connections.close()
         # The session carried the panel's Sendspin connection; it ends too.
         if session.voice_stream_client_id is not None and (
             voice_stream := async_get_voice_stream(self._hass)
@@ -723,6 +758,19 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
     }
 
 
+def known_value(session: PanelSession, channel: str) -> Any:
+    """Return the panel's last reported value of a channel, or None."""
+    observation = session.observations.get(channel)
+    if observation is None or observation.state != STATE_KNOWN:
+        return None
+    return observation.value
+
+
+def dashboard_lock_refuses(session: PanelSession, channel: str) -> bool:
+    """Return whether the panel's kiosk lock is on and refuses this command."""
+    return channel in LEAVES_DASHBOARD and known_value(session, "kiosk_lock") is True
+
+
 def _command_error(translation_key: str | None) -> HomeAssistantError:
     return HomeAssistantError(
         translation_domain=DOMAIN, translation_key=translation_key
@@ -781,6 +829,10 @@ async def async_send_command(
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key=ERR_NOT_COMMANDABLE
         )
+    if channel == "restart_app" and restart_app_blocked(hass, session.entry_id):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="update_busy"
+        )
     try:
         result = await async_deliver(
             hass,
@@ -796,6 +848,13 @@ async def async_send_command(
             return
         raise
     if result.outcome in OUTCOMES_WITH_CODE:
+        if channel == "reboot" and result.code == ERR_NOT_COMMANDABLE:
+            # The app refuses a reboot this way only for a screen lock.
+            raise _command_error("reboot_screen_locked")
+        if result.code == "hardware_unavailable" and dashboard_lock_refuses(
+            session, channel
+        ):
+            raise _command_error("dashboard_locked")
         raise _command_error(result.code)
 
 
@@ -970,3 +1029,11 @@ async def async_deliver(
             raise _command_error(ERR_PANEL_UNAVAILABLE)
         raise _no_answer_error()
     return result
+
+
+def live_ui_session(hass: HomeAssistant, entry_id: str) -> PanelSession | None:
+    """Return the entry's live session when it can serve the sidebar."""
+    session = async_get_sessions(hass).get(entry_id)
+    if session is None or CAPABILITY_UI_BUNDLE not in session.capabilities:
+        return None
+    return session

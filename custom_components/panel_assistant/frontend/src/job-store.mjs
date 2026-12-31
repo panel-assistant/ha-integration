@@ -51,14 +51,14 @@ function targetSnapshot(target) {
       !integer(target.usbProductId, 0, 65535) || !printable(target.usbSerial, 0)) fail();
   return Object.freeze(Object.fromEntries(TARGET_FIELDS.map(key => [key, target[key]])));
 }
-function artifactSnapshot(artifact, target) {
+function artifactSnapshot(artifact, target, allowOldApp = false) {
   try {
     // Preserve the parser's closed schema: do not drop unknown descriptor fields.
     keys(artifact, Object.keys(artifact));
     const text = JSON.stringify(Object.fromEntries(Object.keys(artifact).sort()
       .map(key => [key, artifact[key]]))) + '\n';
     const descriptor = parseUnauthenticatedDescriptor(encoder.encode(text), {
-      tag: artifact.releaseTag, apkSha256: artifact.apkSha256,
+      tag: artifact.releaseTag, apkSha256: artifact.apkSha256, allowRenderer: true, allowOldApp,
     });
     if (descriptor.minSdk > target.androidSdk ||
         !descriptor.supportedAbis.includes(target.primaryAbi)) fail();
@@ -72,7 +72,9 @@ function validate(value) {
       !integer(value.revision, 0, Number.MAX_SAFE_INTEGER) ||
       typeof value.phase !== 'string' || !Object.hasOwn(EDGES, value.phase)) fail();
   const target = targetSnapshot(value.target);
-  const artifact = artifactSnapshot(value.artifact, target);
+  // A job saved for the old app still reads, so the controller can set it aside
+  // like any other finished job. `create` refuses to start one.
+  const artifact = artifactSnapshot(value.artifact, target, true);
   const receipt = Object.freeze({ schema: 1, id: value.id, deviceKey: value.deviceKey,
     revision: value.revision, phase: value.phase, target, artifact });
   if (encoder.encode(JSON.stringify(receipt)).length > MAX_BYTES) fail();

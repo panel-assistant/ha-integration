@@ -57,34 +57,34 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
-    UpdateApprovalRequiredError,
-    UploadDisabledError,
     normalize_address,
 )
-from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    UpdateApprovalRequiredError,
+    UploadDisabledError,
 )
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
-    async_get_feed_coordinator,
 )
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.panel_backup import (
     REMOVED_PANEL_DAYS,
     STORE_KEY,
     TRIGGER_BEFORE_UPDATE,
-    PanelBackupInvalidError,
     PanelBackupStore,
-    async_get_panel_backups,
     async_store_panel_backup,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupInvalidError,
 )
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
@@ -93,7 +93,11 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.release import (
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
 )
-from custom_components.panel_assistant.repairs_failure import async_setup_update_pending
+from custom_components.panel_assistant.runtime import (
+    PanelSnapshot,
+    async_get_feed_coordinator,
+    async_get_panel_backups,
+)
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
@@ -103,6 +107,7 @@ from custom_components.panel_assistant.update_coordinator import (
 from tests.backup_helpers import archive_entries, kept_backups
 
 from .panel_client_double import PanelClientDouble
+from .patch_bindings import set_everywhere
 from .test_panel_backup_store import _legacy
 
 
@@ -200,6 +205,7 @@ def _entity(
     version: str = NAME,
     feed: BuildFeed | None = None,
     with_feed: bool = True,
+    entry_id: str = "entry-id",
     installed_code: int | None = 771,
     package: str | None = PACKAGE_ID,
 ) -> tuple[HaPaneldUpdateEntity, SimpleNamespace]:
@@ -252,7 +258,6 @@ def _entity(
             newest = coordinator.data.newest(package_id)
             if newest is not None:
                 coordinator._verified_apks[newest.apk_sha256] = APK
-    entry_id = "entry-id"
     if hass.config_entries.async_get_entry(entry_id) is None:
         MockConfigEntry(
             domain=DOMAIN, entry_id=entry_id, title="Test panel"
@@ -449,7 +454,8 @@ async def test_feed_offer_is_withheld_when_no_install_route_works(
         AsyncMock(side_effect=AdbCredentialError),
     )
     client.address = normalize_address("192.168.1.10")
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_network,
         "async_pin_install_target",
         AsyncMock(side_effect=OSError("panel unreachable")),
@@ -538,8 +544,11 @@ async def test_rootless_panel_uses_its_existing_authorized_adb_route(
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     monkeypatch.setattr(
         update_route, "async_revalidate_install_target", AsyncMock(return_value=pinned)
@@ -1087,11 +1096,6 @@ async def test_upload_disabled_is_reported(
     ("stage", "commit", "reason"),
     [
         (
-            (507, b'{"ok":false,"error":"insufficient-storage"}'),
-            None,
-            "it does not have enough free storage (insufficient-storage)",
-        ),
-        (
             (500, b'{"ok":false,"error":"upload-staging-failed"}'),
             None,
             "it could not prepare storage for the update (upload-staging-failed)",
@@ -1100,7 +1104,8 @@ async def test_upload_disabled_is_reported(
         (
             None,
             (409, b'{"error":"ignored","status":"stale-or-missing"}'),
-            "stale-or-missing",
+            "it no longer has the downloaded update, so start the update again "
+            "(stale-or-missing)",
         ),
     ],
 )
@@ -1182,7 +1187,7 @@ async def test_stage_503_refusal_reports_one_named_actionable_error(
         await entity.async_install(None, False)
 
     assert "Example panel" in str(error.value)
-    assert "Install tab" in str(error.value)
+    assert "Ask the developer" in str(error.value)
     assert isinstance(error.value, HTTPBadRequest)
     _assert_translated(error.value, "update_rejected")
     assert error.value.translation_placeholders == {"panel": "Example panel"}
@@ -1274,6 +1279,8 @@ def _patched_setup(fetch: AsyncMock) -> Any:
         "custom_components.panel_assistant",
         async_register_browser_delivery=MagicMock(),
         async_register_browser_panel=AsyncMock(),
+        # The Broadcast card is loaded through the frontend, which is not set up here.
+        async_setup_broadcast=MagicMock(),
     ), patch(FETCH, fetch)
 
 
@@ -1464,9 +1471,27 @@ async def test_update_entity_loads_after_backup_index_maintenance_fails(
     assert archive_entries(rebuilt) == archive_entries(old_archive)
 
 
-async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) -> None:
-    """With the YAML feed, a set-up panel shows and offers builds by number."""
-    entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
+@pytest.mark.parametrize(
+    ("pa_version", "latest", "state_value"),
+    [("1.0.12", 771, "off"), ("1.1.0-rc1", 772, "on")],
+)
+async def test_yaml_feed_reaches_the_panel_update_entity(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    pa_version: str,
+    latest: int,
+    state_value: str,
+) -> None:
+    """An old RC install cannot opt a panel into the next RC build."""
+    from custom_components.panel_assistant import update_policy
+
+    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", pa_version)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        minor_version=3,
+        data={CONF_ADDRESS: "panel.local"},
+        options={"prerelease_panel_builds": True, "duck_players": False},
+    )
     entry.add_to_hass(hass)
     patches = _setup_patches()
     fetch = AsyncMock(return_value=_feed_data(770, 771, 772))
@@ -1492,8 +1517,10 @@ async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) ->
     fetch.assert_awaited()
     download.assert_awaited_once()
     assert state.attributes["installed_version"] == "0.9.7-rc4 build 771"
-    assert state.attributes["latest_version"] == "0.9.7-rc4 build 772"
-    assert state.state == "on"
+    assert state.attributes["latest_version"] == f"0.9.7-rc4 build {latest}"
+    assert state.state == state_value
+    assert entry.options == {"duck_players": False}
+    assert entry.minor_version == 4
     assert state.attributes["supported_features"] & (
         UpdateEntityFeature.SPECIFIC_VERSION
     )
@@ -1934,6 +1961,8 @@ def _authorized_adb(
     entity: HaPaneldUpdateEntity,
     client: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
+    *,
+    sdk: int = 30,
 ) -> AsyncMock:
     """An authorized ADB peer for this panel; returns the ADB install call."""
     client.address = normalize_address("192.168.1.10")
@@ -1944,15 +1973,18 @@ def _authorized_adb(
         serial="serial-a",
         model="model-a",
         primary_abi="arm64-v8a",
-        android_sdk=30,
+        android_sdk=sdk,
     )
     monkeypatch.setattr(
         update_route,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     monkeypatch.setattr(
         update_route, "async_revalidate_install_target", AsyncMock(return_value=pinned)

@@ -1,3 +1,4 @@
+import { apkLimit } from './release-identity.mjs';
 import { stagingPath, StagingError } from './staging-contract.mjs';
 
 const encoder = new TextEncoder();
@@ -24,7 +25,7 @@ export async function uploadApk(adb, jobId, release, {
     const nativeSize = Object.getOwnPropertyDescriptor(Blob.prototype, 'size').get;
     size = nativeSize.call(release?.apk);
     if (release.kind !== 'authenticated-apk-bytes' || size !== release.descriptor.apkSize ||
-        size < 1 || size > 67108864) fail('invalid_request');
+        size < 1 || size > apkLimit(release.descriptor)) fail('invalid_request');
     blob = Blob.prototype.slice.call(release.apk, 0, size);
   } catch { fail('invalid_request'); }
   let socket, writer, reader, stopped = false, timer;

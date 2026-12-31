@@ -8,7 +8,6 @@ objects for Home Assistant's configuration and network adapters.
 
 from __future__ import annotations
 
-import asyncio
 import ipaddress
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -230,14 +229,10 @@ def _run_alternates(adapter_list, internal_url, port, primary, use_ssl=False):
         )
     )
 
-    async def fake_adapters(_hass):
-        return adapter_list
-
-    async def go():
-        with patch.object(ha_url.network, "async_get_adapters", fake_adapters):
-            return await async_panel_alternate_urls(hass, primary)
-
-    return asyncio.run(go())
+    with patch.object(
+        ha_url.network, "async_get_loaded_adapters", lambda _hass: adapter_list
+    ):
+        return async_panel_alternate_urls(hass, primary)
 
 
 @settings(max_examples=60)

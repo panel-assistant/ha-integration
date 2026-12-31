@@ -1,7 +1,6 @@
 import { verifyReleaseBundle } from './release-verifier.mjs';
 import { hex } from './shared.mjs';
 
-const MAX_APK_SIZE = 64 * 1024 * 1024;
 const blobSize = Object.getOwnPropertyDescriptor(Blob.prototype, 'size').get;
 const blobSlice = Blob.prototype.slice;
 const blobArrayBuffer = Blob.prototype.arrayBuffer;
@@ -34,7 +33,7 @@ export async function verifyApkBundle(bundle, apk, options = {}, verificationKey
     } else {
       throw new ApkVerificationError();
     }
-    if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_APK_SIZE || size !== descriptor.apkSize) {
+    if (!Number.isSafeInteger(size) || size <= 0 || size !== descriptor.apkSize) {
       throw new ApkVerificationError();
     }
     // Blob snapshots typed-array contents synchronously; native Blob slicing

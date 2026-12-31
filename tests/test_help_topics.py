@@ -70,6 +70,8 @@ def test_a_topic_that_cannot_be_verified_is_refused(source: str) -> None:
         "https://panel-assistant.io/go/<topic>",
         "https://panel-assistant.io/go/Panel-Access",
         "https://panel-assistant.io/go/panel${suffix}",
+        r"https://panel-assistant.io/go/panel\u002daccess",
+        r"https://panel-assistant.io/go/panel\\",
     ],
 )
 def test_a_link_whose_topic_is_not_written_out_is_refused(text: str) -> None:
@@ -139,22 +141,19 @@ def test_an_uppercase_host_is_still_checked() -> None:
     assert check_help_topics.topics_in_text(text) == {"panel-access"}
 
 
-def test_an_escaped_quote_ends_a_link_and_other_escapes_do_not() -> None:
-    """The bundler may write a template's markup inside a double-quoted string."""
-    link = r"<a href=\"https://panel-assistant.io/go/discord\">"
-    assert check_help_topics.topics_in_text(link) == {"discord"}
-    with pytest.raises(check_help_topics.TopicError):
-        check_help_topics.topics_in_text(
-            r"https://panel-assistant.io/go/panel\u002daccess"
-        )
-
-
 def test_go_links_in_documents_are_extracted() -> None:
     text = (
         "[a](https://panel-assistant.io/go/discord) and "
         "[b](https://panel-assistant.io/go/panel-access?v=1)"
     )
     assert check_help_topics.topics_in_text(text) == {"discord", "panel-access"}
+
+
+@pytest.mark.parametrize("quote", ['"', "'", "`"])
+def test_an_escaped_quote_ends_a_link(quote: str) -> None:
+    """The build tool writes markup without placeholders as an escaped string."""
+    link = rf"href=\{quote}https://panel-assistant.io/go/panel-access\{quote} id"
+    assert check_help_topics.topics_in_text(link) == {"panel-access"}
 
 
 def test_a_redirect_to_the_topic_is_ok() -> None:

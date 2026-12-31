@@ -16,7 +16,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import InvalidResponseError
+from custom_components.panel_assistant.client_errors import InvalidResponseError
 from custom_components.panel_assistant.const import (
     MAX_STATUS_INTEGER,
     MAX_STATUS_WARNINGS,
@@ -283,7 +283,48 @@ def test_device_setup_complete_needs_both_explicit_booleans(
         device_setup={"admin_active": admin, "vendor_setup_required": vendor}
     )
     assert status.device_setup_complete == (admin is True and vendor is False)
+    assert status.device_admin_active == (admin if isinstance(admin, bool) else None)
+    assert status.device_admin_required is None
     assert _parse().device_setup_complete is False
+
+
+@given(fact=st.sampled_from(["0", "1", "unset", "", "x" * 5000, "a\nb", None, 1, []]))
+def test_setup_facts_reach_diagnostics_and_a_bad_one_never_fails_the_status(
+    fact: object,
+) -> None:
+    status = _parse(device_setup={"device": fact, "package_verifier_enable": fact})
+    expected = fact if fact in ("0", "1", "unset") else None
+    assert status.as_dict()["device_codename"] == expected
+    assert status.as_dict()["package_verifier_enable"] == expected
+
+
+@given(admin=_SETUP_FLAG, required=_SETUP_FLAG, vendor=_SETUP_FLAG)
+def test_device_setup_complete_respects_admin_required(
+    admin: object, required: object, vendor: object
+) -> None:
+    """When admin_required is present, admin_active must equal it as strict booleans."""
+    status = _parse(
+        device_setup={
+            "admin_active": admin,
+            "admin_required": required,
+            "vendor_setup_required": vendor,
+        }
+    )
+    expected = (
+        isinstance(admin, bool)
+        and isinstance(required, bool)
+        and vendor is False
+        and admin is required
+    )
+    assert status.device_setup_complete is expected
+    assert status.device_admin_active == (admin if isinstance(admin, bool) else None)
+    assert status.device_admin_required == (
+        required if isinstance(required, bool) else None
+    )
+    assert status.as_dict()["device_admin"] == {
+        "active": status.device_admin_active,
+        "required": status.device_admin_required,
+    }
 
 
 @given(

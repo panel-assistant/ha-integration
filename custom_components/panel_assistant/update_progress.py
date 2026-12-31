@@ -21,20 +21,24 @@ from homeassistant.helpers.event import async_track_time_interval
 from .app_identity import PACKAGE_ID, reports_package
 from .client import (
     LEGACY_HELPER_FAILURE,
-    CannotConnectError,
-    HaPaneldError,
-    InvalidResponseError,
+    PORTAL_VERIFIER,
+    VERIFIER_REFUSAL,
     PanelHealth,
     PanelInstallStatus,
-    UpdateRejectedError,
     _version_key,
     legacy_staged_install_refusal_label,
 )
+from .client_errors import (
+    CannotConnectError,
+    HaPaneldError,
+    InvalidResponseError,
+    UpdateRejectedError,
+)
 from .coordinator import HaPaneldDataUpdateCoordinator
-from .device import panel_display_name
+from .panel_names import panel_display_name
 from .release import ReleaseArtifact
 from .session_carrier import SessionFirst
-from .status import PanelStatus, home_ui_allows
+from .status import PanelStatus, home_ui_allows, running_renderer
 from .transport_sessions import async_get_sessions
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
@@ -284,9 +288,14 @@ class UpdateProgress:
             "install outcome unknown:"
         ):
             return  # This result can resolve through the build and HOME checks.
-        terminal_refusal = (
-            component == "APK"
-            and legacy_staged_install_refusal_label(operation.message) is not None
+        terminal_refusal = component == "APK" and (
+            legacy_staged_install_refusal_label(operation.message) is not None
+            # The app says this once Android has dropped the unanswered install.
+            # Apps without attempt IDs did not wait for Android to drop it.
+            or (
+                operation.attempt_id is not None
+                and operation.message.startswith("update not confirmed")
+            )
         )
         if (
             operation.install_reason is None
@@ -319,8 +328,20 @@ class UpdateProgress:
                 operation.message or "See the update status on the panel for details.",
             )
         legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
-        if legacy_reason is not None:
+        if legacy_reason is not None and not operation.unrecognized_install_reason:
             raise PanelInstallFailureError(panel, legacy_reason, operation.message)
+        if (
+            terminal_refusal
+            and VERIFIER_REFUSAL in operation.message
+            and (snapshot := self._coordinator.data) is not None
+            and snapshot.status is not None
+            and snapshot.status.meta_portal
+        ):
+            raise PanelInstallFailureError(
+                panel,
+                PORTAL_VERIFIER,
+                f"Android's package verifier refused the update ({VERIFIER_REFUSAL}).",
+            )
         if terminal_refusal:
             raise StagedInstallRefusedError(panel, operation.message)
         # Other free-text failures may still leave the package install in flight.
@@ -441,7 +462,6 @@ class UpdateProgress:
         restart grace; when it starts the app, the wait runs a full restart
         window from then.
         """
-        coordinator = self._coordinator
         panel = self._panel(hass)
         build = artifact.descriptor
         package_id = build.package_id if build else PACKAGE_ID
@@ -457,6 +477,12 @@ class UpdateProgress:
         absent_since: float | None = None
         unknown_result: str | None = None
         while loop.time() < deadline:
+            # A reload of the entry gives the panel a new coordinator; the old
+            # one never polls again, so it would never see the new build.
+            entry = hass.config_entries.async_get_entry(self._entry_id)
+            coordinator = getattr(
+                getattr(entry, "runtime_data", None), "coordinator", self._coordinator
+            )
             await coordinator.async_request_refresh()
             self.hold_through_restart(hass)
             # A prompt still open keeps the old app answering, so only an app
@@ -478,11 +504,17 @@ class UpdateProgress:
                         + _ANDROID_PACKAGE_INSTALL_MAX_SECONDS
                         + _RESTART_HEALTH_GRACE_SECONDS,
                     )
+                    # A new process cannot report the old process's refusal.
+                    if attempt_id is None:
+                        watch_refusal = False
             health = coordinator.data.health if coordinator.data else None
             # The last poll read this health, over the session or the address.
             observation.health_available = coordinator.last_update_success
             if observation.health_available and health is not None:
                 observation.health = health
+                # The panel can also restart into another build on its own.
+                if attempt_id is None and (health.build, health.package) != before:
+                    watch_refusal = False
             if (
                 coordinator.last_update_success
                 and health is not None
@@ -507,7 +539,13 @@ class UpdateProgress:
                     else:
                         observation.home = status
                         observation.home_probe = "observed"
-                    if status is not None and home_ui_allows(status):
+                    # Both APKs share the same version code. Confirm the running
+                    # engine as well before declaring the replacement complete.
+                    if (
+                        status is not None
+                        and home_ui_allows(status)
+                        and running_renderer(status) == artifact.renderer
+                    ):
                         if code is not None:
                             return code, (health.version, health.build)
                         return None
@@ -519,13 +557,23 @@ class UpdateProgress:
                 # The panel's latest operation can be replaced by another actor.
                 if install is not None and install.attempt_id != attempt_id:
                     install = None
-                self._raise_finished_failure(hass, install, "APK")
                 if (
                     install is not None
-                    and install.install_reason == "unknown_reply"
-                    and install.message.startswith("install outcome unknown:")
+                    and not install.running
+                    and install.component == "APK"
                 ):
-                    unknown_result = install.message
+                    # Only the first finished legacy result can answer this
+                    # delivery. A replacement cannot settle the earlier one.
+                    if attempt_id is None and unknown_result is not None:
+                        if install.message != unknown_result:
+                            watch_refusal = False
+                    else:
+                        self._raise_finished_failure(hass, install, "APK")
+                        if (
+                            attempt_id is None
+                            or install.install_reason == "unknown_reply"
+                        ):
+                            unknown_result = install.message
                 if confirmation_deadline is None:
                     confirmation_deadline = _confirmation_completion_deadline(
                         install, "APK"
@@ -540,7 +588,8 @@ class UpdateProgress:
             build=artifact.tag,
             code=build.version_code if build else None,
         )
-        if unknown_result is not None:
+        # A blank result or OK gives no failure reason to show the owner.
+        if unknown_result and unknown_result != "OK":
             entry = hass.config_entries.async_get_entry(self._entry_id)
             panel_name = panel_display_name(hass, entry) if entry else "This panel"
             raise PanelInstallOutcomeUnknownError(panel_name, unknown_result)

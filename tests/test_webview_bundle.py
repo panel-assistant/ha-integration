@@ -13,16 +13,16 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     InvalidResponseError,
 )
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_route import (
     ROUTE_ADB,
@@ -353,8 +353,8 @@ async def test_a_failure_replaces_only_its_own_targets_unverified_bundle(
     """App evidence and another target's intent outlive a later failure."""
     from custom_components.panel_assistant.repairs_failure import (
         async_record_update_bundle,
-        saved_apk_update,
     )
+    from custom_components.panel_assistant.saved_updates import saved_apk_update
 
     entry = MockConfigEntry(
         domain=DOMAIN,

@@ -6,26 +6,29 @@ that confirm their writes promise their callers one failure type; this pins
 that promise with Core's new behaviour stood in by a raising base save.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.setup import async_setup_component
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from custom_components.panel_assistant.const import CONF_LOCAL_ACCOUNT_SETUP_DID, DOMAIN
+from custom_components.panel_assistant.failure_store import (
+    UpdateReportStorageError,
+    _AcknowledgedStore,
+)
 from custom_components.panel_assistant.local_account import (
     LocalAccounts,
     async_local_accounts,
 )
 from custom_components.panel_assistant.panel_backup import _BackupIndex
-from custom_components.panel_assistant.repairs_failure import (
-    UpdateReportStorageError,
-    _AcknowledgedStore,
-)
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
 from tests.test_entity_filter_manual_storage import _edit
@@ -60,6 +63,16 @@ async def test_a_failed_write_keeps_the_store_s_own_error(
 
 
 @pytest.mark.parametrize(
+    "key", ["panel_assistant.shared_settings", "panel_assistant.voice_stream"]
+)
+async def test_a_first_start_on_a_full_disk_still_sets_up(
+    hass: HomeAssistant, fill_disk: Callable[[str], None], key: str
+) -> None:
+    fill_disk(key)
+    assert await async_setup_component(hass, DOMAIN, {})
+
+
+@pytest.mark.parametrize(
     "landed", [True, False], ids=["after-rename", "nothing-written"]
 )
 async def test_a_manual_edit_is_judged_by_what_the_disk_holds(
@@ -81,7 +94,7 @@ async def test_a_manual_edit_is_judged_by_what_the_disk_holds(
         patch.setattr(Store, "async_save", raising)
         try:
             await _edit(service, original)
-        except documents.ManualEditError as err:
+        except entity_filter_seed_schema.ManualEditError as err:
             outcome = err.code
         else:
             outcome = "accepted"

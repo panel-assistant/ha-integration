@@ -7,6 +7,8 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+from .panel_backup_archive import PanelBackupInvalidError, verify_panel_backup
+
 
 def sync_recovery_point(index: Path, objects: Path, digests: Iterable[str]) -> None:
     """Sync the committed index, objects and directory entries up to the HA config.
@@ -43,8 +45,6 @@ def verify_recovery_archive(data: bytes, did: str) -> None:
     Only this producer's Companion-excluded archive can authorize offload.
     Raw database coverage is checked independently against the recovery object.
     """
-    from .panel_backup import PanelBackupInvalidError, verify_panel_backup
-
     verify_panel_backup(data)
     try:
         with ZipFile(BytesIO(data)) as archive:

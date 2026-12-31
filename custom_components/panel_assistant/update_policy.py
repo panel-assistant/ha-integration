@@ -1,6 +1,6 @@
 """Panel build admission owned by the running Panel Assistant."""
 
-from .client import _version_key, is_valid_panel_version
+from .client import _version_key, is_version_at_least
 from .const import (
     INTEGRATION_VERSION,
     MAX_ANDROID_INTEGER,
@@ -8,6 +8,7 @@ from .const import (
     PROTOCOL_MAX,
     PROTOCOL_MIN,
 )
+from .wire_values import is_valid_panel_version
 
 
 def prereleases_allowed() -> bool:
@@ -64,11 +65,18 @@ def version_allowed(
 ) -> bool:
     """Never older than the installed build once it runs 1.0 or later.
 
+    An app older than 1.0.0-rc1 goes to 1.0.x first: app 1.1 supports nothing
+    earlier.
+
     A signed build feed entry is older or newer by versionCode first
     (``feed_build_key``); a GitHub release by name first.
     """
     installed = _version_key(installed_version)
-    if installed is None or _version_key(version_name) is None:
+    candidate = _version_key(version_name)
+    if installed is None or candidate is None:
+        return False
+    before_1_0 = not is_version_at_least(installed_version, "1.0.0-rc1")
+    if before_1_0 and candidate[0] >= (1, 1, 0):
         return False
     if installed[0] < (1, 0, 0):
         return True

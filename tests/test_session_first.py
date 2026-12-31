@@ -22,15 +22,17 @@ from custom_components.panel_assistant import (
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelInstallStatus,
     parse_health_response,
 )
-from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_failure import (
-    async_support_report,
-    panel_failure_issue_id,
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    PanelSessionRequiredError,
 )
+from custom_components.panel_assistant.const import CONF_REST_API_FALLBACK, DOMAIN
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.rest_api_fallback import paired_session_required
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_errors import _UpdateRefusalError
@@ -56,6 +58,7 @@ from .test_session_update import (  # noqa: F401
     _install,
     _refused,
     offline,
+    paired,
 )
 
 
@@ -72,6 +75,8 @@ def _answering_address(entity: HaPaneldUpdateEntity, panel: FakePanel) -> MagicM
     client.async_commit_apk = AsyncMock()
     client.async_discard_apk = AsyncMock()
     client.async_get_panel_install_status = AsyncMock(side_effect=CannotConnectError)
+    # Asked by the setup an update leaves behind, which outlives most of these tests.
+    client.async_get_setup_state = AsyncMock(side_effect=CannotConnectError)
     client.async_get_status = AsyncMock(
         return_value=PanelStatus(warning_count=0, capability_count=0, home_ui=_HOME)
     )
@@ -136,6 +141,71 @@ async def test_a_session_that_cannot_carry_the_update_falls_back_to_http(
     assert panel.fetched is None
     assert entity.extra_state_attributes == {"update_route": "staged_by_home_assistant"}
     assert entity.installed_version == VERSION
+
+
+async def test_a_session_required_during_a_backup_prevents_the_http_fallback(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    """A panel that pairs while its backup runs is no longer asked over HTTP."""
+    entity, panel = offline
+    http = MagicMock(return_value=_answering_address(entity, panel))
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert not paired_session_required(entry)
+    replaced, serving = panel._ws, panel._serving
+
+    async def pair(_args: dict[str, Any]) -> list[Answer]:
+        # The panel's new hello replaces this connection, so the backup gets no answer.
+        panel.offer_optional_rest = True
+        await panel.connect()
+        return []
+
+    panel.answers["backup"] = pair
+    carrier = session_carrier.SessionFirst(hass, entity._entry_id, http)
+    try:
+        with pytest.raises(PanelSessionRequiredError):
+            await carrier.async_backup_panel()
+    finally:
+        serving.cancel()
+        await replaced.close()
+
+    assert paired_session_required(entry)
+    assert panel.ops.count("backup") == 1
+    http.assert_not_called()
+
+
+async def test_a_stage_keeps_to_the_session_its_backup_required(
+    hass: HomeAssistant, paired: tuple[HaPaneldUpdateEntity, FakePanel]
+) -> None:
+    """A changed entry cannot reopen HTTP halfway through a paired update.
+
+    Rare: only deleting the panel's managed account before its entry is rebound
+    leaves the marker off until the panel's next hello.
+    """
+    entity, panel = paired
+    client = _answering_address(entity, panel)
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+
+    async def unknown(_args: dict[str, Any]) -> list[Answer]:
+        return [("refused", "unknown_command", None)]
+
+    panel.answers["install.apk"] = unknown
+    carrier = session_carrier.SessionFirst(hass, entity._entry_id, lambda: client)
+    assert await carrier.async_backup_panel() == panel.backup
+
+    data = {k: v for k, v in entry.data.items() if k != CONF_REST_API_FALLBACK}
+    hass.config_entries.async_update_entry(entry, data=data)
+    assert not paired_session_required(entry)
+
+    with pytest.raises(PanelSessionRequiredError):
+        await carrier.async_stage_apk(APK)
+    assert panel.ops.count("install.apk") == 1
+    client.async_stage_apk.assert_not_awaited()
+
+    # An update that starts now has no such history and may use the address.
+    fresh = session_carrier.SessionFirst(hass, entity._entry_id, lambda: client)
+    assert await fresh.async_stage_apk(APK) == _preview(package=PACKAGE_ID)
+    assert panel.ops.count("install.apk") == 2
+    client.async_stage_apk.assert_awaited_once_with(APK)
 
 
 @pytest.mark.parametrize("use_http", [False, True], ids=["session", "http-fallback"])

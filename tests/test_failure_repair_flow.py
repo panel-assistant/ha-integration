@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, replace
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -28,14 +28,18 @@ from custom_components.panel_assistant.const import (
     INTEGRATION_VERSION,
     update_unique_id,
 )
-from custom_components.panel_assistant.install_jobs import InstallJobManager
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.install_jobs import (
+    InstallJobManager,
+    async_get_install_job_manager,
+)
+from custom_components.panel_assistant.install_retry import RetrySafetyHold
+from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
-    RetrySafetyHold,
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
     async_refresh_update_failure_name,
-    async_support_report,
 )
 from tests import test_install_jobs as job_fixtures
 from tests.test_feed_update import _build
@@ -102,7 +106,7 @@ async def test_failed_install_opens_one_repair_with_retry_report_and_clear(
         is_fixable=True,
         is_persistent=True,
         severity=ir.IssueSeverity.ERROR,
-        translation_key="installer_failure",
+        translation_key="installer_failure_transport_failed",
         translation_placeholders={"panel": "Kitchen", "reason": "Install failed"},
         data={"address": "192.168.250.23", "kind": "install", "job_id": "0" * 32},
     )
@@ -116,8 +120,7 @@ async def test_failed_install_opens_one_repair_with_retry_report_and_clear(
     assert flow["type"] == "menu"
     assert flow["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
 
@@ -158,9 +161,13 @@ async def test_support_report_keeps_unredacted_receipt_details_in_admin_flow(
         json={"handler": DOMAIN, "issue_id": issue.issue_id},
     )
     menu = await response.json()
+    await admin.post(
+        f"/api/repairs/issues/fix/{menu['flow_id']}",
+        json={"next_step_id": "support"},
+    )
     response = await admin.post(
         f"/api/repairs/issues/fix/{menu['flow_id']}",
-        json={"next_step_id": "support_report"},
+        json={"how_to_report": "manual"},
     )
     assert response.status == 200
     form = await response.json()
@@ -342,7 +349,7 @@ async def test_update_retry_preserves_saved_feed_artifact_across_storage_reload(
         entry.title,
         "0.9.7-rc4 build 102",
         RuntimeError("staging failed"),
-        artifact=asdict(original),
+        artifact=artifact_record(original),
     )
     issue = next(
         item
@@ -441,7 +448,7 @@ async def test_superseded_update_repair_retries_current_offer(
         entry.title,
         "0.9.7-rc4 build 102",
         RuntimeError("staging failed"),
-        artifact=asdict(old),
+        artifact=artifact_record(old),
     )
     issue_id = next(
         issue_id for (domain, issue_id) in ir.async_get(hass).issues if domain == DOMAIN
@@ -455,6 +462,9 @@ async def test_superseded_update_repair_retries_current_offer(
         {
             "installed_version": "0.9.7-rc4 build 101",
             "latest_version": "0.9.7-rc4 build 103",
+            # A feed-backed entity would install the version it is given.
+            "supported_features": UpdateEntityFeature.INSTALL
+            | UpdateEntityFeature.SPECIFIC_VERSION,
         },
     )
     calls = []
@@ -483,8 +493,7 @@ async def test_superseded_update_repair_retries_current_offer(
     menu = await response.json()
     assert menu["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     response = await admin.post(
@@ -611,7 +620,6 @@ async def test_every_localized_failure_opens_a_labeled_repair_flow(
         "transport_failed",
         "install_failed",
         "launch_failed",
-        "health_check_failed",
         "ambiguous_mutation",
         "verification_required",
         "health_unreachable",
@@ -628,6 +636,62 @@ async def test_every_localized_failure_opens_a_labeled_repair_flow(
         assert "]({issue_url})" in description
         assert "{report}" not in description
         assert strings[f"{prefix}.fix_flow.step.support_report.data.report"]
-        assert strings[f"{prefix}.fix_flow.step.init.menu_options.send_report"]
+        assert strings[f"{prefix}.fix_flow.step.init.menu_options.support"]
         assert strings[f"{prefix}.fix_flow.error.send_failed"]
         assert strings[f"{prefix}.fix_flow.error.retry_target_changed"]
+
+
+async def test_a_repair_without_a_report_opens_while_the_installs_are_unreadable(
+    hass: HomeAssistant,
+    repairs_ready: None,
+    fill_disk: Any,
+    hass_client: Any,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Neither place that could describe the failure can be read; it still clears."""
+    fill_disk(f"{DOMAIN}.failure_repairs")
+    await _authorization_failure(
+        await async_get_install_job_manager(hass),
+        address="first.local",
+        serial="SERIAL-1",
+        pinned="192.168.1.23",
+    )
+    await hass.async_block_till_done()
+    issues = ir.async_get(hass).issues
+    ((_, issue_id),) = (key for key in issues if key[0] == DOMAIN)
+    hass_storage[f"{DOMAIN}.install_jobs"]["data"] = {"damaged": True}
+
+    owner = await hass_client()
+    response = await owner.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    menu = await response.json()
+    assert "clear_error" in menu["menu_options"]
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    support = await owner.post(url, json={"next_step_id": "support"})
+    assert (support.status, (await support.json())["type"]) == (200, "form")
+    response = await owner.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    url = f"/api/repairs/issues/fix/{(await response.json())['flow_id']}"
+    steps = []
+    for answer in (
+        {"next_step_id": "retry"},
+        {},
+        {"next_step_id": "clear_error"},
+        {},
+    ):
+        response = await owner.post(url, json=answer)
+        assert response.status == 200, steps
+        steps.append(await response.json())
+        while steps[-1]["type"] == "progress":
+            await hass.async_block_till_done()
+            response = await owner.post(url, json={})
+            assert response.status == 200, steps
+            steps.append(await response.json())
+    assert [step.get("errors") for step in steps if step.get("errors")] == [
+        {"base": "retry_cannot_prove_safe"}
+    ]
+    assert steps[-1]["type"] == "create_entry"
+    assert not any(domain == DOMAIN for domain, _ in issues)

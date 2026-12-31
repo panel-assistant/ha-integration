@@ -12,14 +12,13 @@ from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import discovery
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    normalize_address,
-)
+from custom_components.panel_assistant.client import normalize_address
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 
 from .config_flow_helpers import _probe, _start_step
+from .patch_bindings import patch_everywhere
 from .test_migration_targets import (
     HEALTH_CHECK,
     _adb_advertised,
@@ -112,7 +111,7 @@ async def test_add_panel_does_not_offer_installed_configured_host(
             "custom_components.panel_assistant.config_flow.async_pin_install_target",
             AsyncMock(return_value=PinnedPanelTarget(address, pinned)),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(
                 return_value=_probe(

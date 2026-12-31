@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fakeHass, mount, tick, TOKEN, TOKEN2, url, store, row, pushed, replaced, served, frameWindow } from './fixtures/sidebar-harness.mjs';
+import { fakeHass, mount, tick, TOKEN, TOKEN2, url, store, row, pushed, replaced, served, frameWindow, retry, timeouts, SIDEBAR_MESSAGES } from './fixtures/sidebar-harness.mjs';
 
 for (const failure of ['unreachable', 'session refused', 'invalid embed URL']) {
   test(`the panel picker retains the last served tab through ${failure}`, async t => {
@@ -69,3 +69,94 @@ test('only a page loaded in the sidebar\'s own frame moves its route', async t =
   served($('#frame'), undefined);
   assert.equal(route(), '/panel-assistant/one/entities');
 });
+
+const ready = async hass => { hass.connection.listeners.get('ready')(); await tick(); };
+for (const [reason, happen] of [
+  ['the panel restarts', async ({ hass }) => {
+    await hass.push([{ ...row('one', 'restarting'), reason: 'settings' }, row('two')]);
+    await hass.push([row('one'), row('two')]);
+  }],
+  ['Home Assistant turns dark', async ({ hass, panel }) => { panel.hass = { ...hass, themes: { darkMode: true } }; await tick(); }],
+  ['the language changes', async ({ hass, panel }) => { panel.hass = { ...hass, language: 'fr' }; await tick(); }],
+  ['Home Assistant closes the session', async ({ hass, subs }) => {
+    subs[0].callback({ kind: 'closed', reason: 'entry_unloaded' });
+    await hass.push();
+  }],
+  ['a reconnect is given a new address', ({ hass }) => ready(hass)],
+  ['a reconnect is refused until the panel is loaded', async ({ hass }) => {
+    const subscribe = hass.connection.subscribeMessage;
+    hass.connection.subscribeMessage = function (callback, message, options) {
+      return message.type === 'panel_assistant/embed_session'
+        ? Promise.reject({ code: 'not_loaded' }) : subscribe.call(this, callback, message, options);
+    };
+    hass.panels = [row('one', 'not_loaded'), row('two')];
+    await ready(hass);
+    hass.connection.subscribeMessage = subscribe;
+    await hass.push([row('one'), row('two')]);
+  }],
+]) {
+  test(`the open page comes back when ${reason}`, async t => {
+    store.clear();
+    const hass = fakeHass();
+    const { panel, $, subs } = await mount(hass, false, '/one/configure/voice');
+    t.after(() => { panel.disconnectedCallback(); store.clear(); });
+    subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+    served($('#frame'), 'configure');
+    await happen({ hass, panel, subs });
+    assert.equal(subs.length, 2);
+    subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
+    assert.equal($('#frame').getAttribute('src'), `${url(TOKEN2)}configure`, 'the page, without flashing its card again');
+    served($('#frame'), 'configure');
+    assert.equal(replaced.at(-1)[2], '/panel-assistant/one/configure');
+  });
+}
+
+test('a page that never answered is not opened again by the retry', async t => {
+  store.clear();
+  const { panel, $, subs } = await mount(fakeHass(), false, '/one/configure');
+  t.after(() => { panel.disconnectedCallback(); store.clear(); });
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  $('#frame').fire('load');
+  for (const handle of timeouts.filter(handle => handle.ms === 2000)) handle.fn();
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.failed);
+  await retry();
+  subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
+  assert.equal($('#frame').getAttribute('src'), url(TOKEN2));
+});
+
+test('Back to the first page while the panel restarts wins over the page that was open', async t => {
+  store.clear();
+  const hass = fakeHass();
+  const { panel, $, subs } = await mount(hass, false, '/one/configure');
+  t.after(() => { panel.disconnectedCallback(); store.clear(); });
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), 'configure');
+  await hass.push([{ ...row('one', 'restarting'), reason: 'settings' }, row('two')]);
+  panel.route = { path: '/one' }; await tick();
+  await hass.push([row('one'), row('two')]);
+  subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
+  assert.equal($('#frame').getAttribute('src'), url(TOKEN2));
+});
+
+for (const state of ['refused', 'given a new address', 'given the same address']) {
+  test(`Back to the first page wins over the open page while a reconnect is ${state}`, async t => {
+    store.clear();
+    const hass = fakeHass();
+    const { panel, $, subs } = await mount(hass, false, '/one/configure');
+    t.after(() => { panel.disconnectedCallback(); store.clear(); });
+    subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+    served($('#frame'), 'configure');
+    const subscribe = hass.connection.subscribeMessage;
+    if (state === 'refused') {
+      hass.connection.subscribeMessage = (callback, message, options) => message.type === 'panel_assistant/embed_session'
+        ? Promise.reject(Object.assign(new Error('refused'), { code: 'panel_unavailable' })) : subscribe.call(hass.connection, callback, message, options);
+    }
+    hass.connection.listeners.get('ready')(); await tick();
+    hass.connection.subscribeMessage = subscribe;
+    panel.route = { path: '/one' }; await tick();
+    if (state === 'refused') await retry();
+    const token = state === 'given the same address' ? TOKEN : TOKEN2;
+    subs.at(-1).callback({ kind: 'opened', url: url(token) });
+    assert.equal($('#frame').getAttribute('src'), url(token));
+  });
+}

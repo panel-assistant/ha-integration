@@ -25,7 +25,7 @@ from typing import Any, Final
 
 import voluptuous as vol
 
-from .central_settings import CentralGroup, CentralPanel
+from .central_group import CentralGroup, CentralPanel
 
 THEME: Final = "dashboard_theme"
 IDLE_RETURN: Final = "dashboard_idle_return_min"

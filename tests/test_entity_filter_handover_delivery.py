@@ -148,7 +148,7 @@ async def test_original_preparation_rejects_change_during_payload_preparation(
             async def authorized() -> bool:
                 return True
 
-            await peer.service.async_set_manual_mode(
+            await peer.service.manual.async_set_manual_mode(
                 "lovelace",
                 "light.second",
                 "pinned",

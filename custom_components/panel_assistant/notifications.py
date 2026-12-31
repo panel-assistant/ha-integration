@@ -18,7 +18,7 @@ from collections import OrderedDict, deque
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any, Final, TypeGuard
+from typing import TYPE_CHECKING, Any, Final, TypeGuard
 
 import voluptuous as vol
 from homeassistant.components import persistent_notification, websocket_api
@@ -40,10 +40,16 @@ from .transport_protocol import (
     COMMAND_TIMEOUT,
     ERR_INVALID_VALUE,
     ERR_SESSION_UNKNOWN,
+    FEATURE_NOTIFICATION_CAMERA,
     NOTIFICATION_CALLBACK_SCHEMA,
     OUTCOME_APPLIED,
 )
 from .transport_sessions import PanelSession, async_deliver, async_get_sessions
+
+if TYPE_CHECKING:
+    from homeassistant.components.assist_pipeline import Pipeline
+
+    from .voice import VoiceConfiguration
 
 DATA_NOTIFICATIONS: Final = "notifications"
 DATA_NOTIFICATION_LOCK: Final = "notification_setup_lock"
@@ -52,6 +58,8 @@ MAX_REQUEST_BYTES: Final = 16 * 1024
 MAX_IMAGE_PATH_BYTES: Final = 2048
 MAX_TTS_TEXT_BYTES: Final = 2048
 _COMPANION_SOUND = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}")
+# The app's own rule for a camera: anything else would cost the panel the whole card.
+_CAMERA = re.compile(r"camera\.[a-z0-9_]{1,248}")
 _TTS_PROXY_PATH = re.compile(r"/api/tts_proxy/[A-Za-z0-9_-]{1,128}\.mp3")
 MAX_ACTIONS: Final = 3
 MAX_TIMEOUT_S: Final = 86400
@@ -184,7 +192,11 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
             ).encode("utf-8")
         )
     except (TypeError, ValueError, UnicodeError, RecursionError) as err:
-        raise _error("invalid", reason="the request must be valid JSON text") from err
+        raise _error(
+            "invalid",
+            reason="message, title or data contains a value that cannot be sent, "
+            "such as a date",
+        ) from err
     if size > MAX_REQUEST_BYTES:
         raise _error("invalid", reason="the request exceeds 16 KiB")
     if (
@@ -244,6 +256,13 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
         raise _error(
             "invalid", reason="data.image must be a path on this Home Assistant"
         )
+    # The Companion app's camera field. It carries other entities there too, and
+    # those stay ignored here.
+    camera = data.get("entity_id")
+    if not isinstance(camera, str) or not camera.startswith("camera."):
+        camera = None
+    elif _CAMERA.fullmatch(camera) is None:
+        raise _error("invalid", reason="data.entity_id must name a camera entity")
     actions = _actions(data["actions"]) if "actions" in data else None
     tag = _tag(data)
     timeout = data.get("timeout")
@@ -267,6 +286,8 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
         "sticky",
         "tts_text",
     }
+    if camera is not None:
+        known.add("entity_id")
     unknown = len(data.keys() - known) + len(
         push.keys() - {"interruption-level", "sound"}
     )
@@ -281,6 +302,8 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
         notification["title"] = title
     if image is not None:
         notification["image"] = image
+    if camera is not None:
+        notification["camera"] = camera
     if actions is not None:
         notification["actions"] = actions
     if timeout is not None:
@@ -301,6 +324,20 @@ def _same_ha_path(value: Any) -> bool:
 
 
 @callback
+def _speech_pipeline(hass: HomeAssistant, voice: VoiceConfiguration | None) -> Pipeline:
+    """Return the assistant whose voice speaks a panel's notifications."""
+    from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
+
+    from .assist_satellite import wake_word_pipeline
+
+    pipeline_id = wake_word_pipeline(hass, voice)
+    # An assistant that hears and speaks by itself has no voice to lend.
+    if pipeline_id is not None and pipeline_id.startswith("conversation."):
+        pipeline_id = None
+    return async_get_pipeline(hass, pipeline_id)
+
+
+@callback
 def _speech_path(
     hass: HomeAssistant, session: PanelSession, message: str
 ) -> str | None:
@@ -309,15 +346,17 @@ def _speech_path(
         return None
 
     from homeassistant.components import tts
-    from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
-
-    from .assist_satellite import wake_word_pipeline
+    from homeassistant.components.assist_satellite import const as satellite
 
     try:
-        pipeline = async_get_pipeline(hass, wake_word_pipeline(hass, session.voice))
+        pipeline = _speech_pipeline(hass, session.voice)
         if pipeline.tts_engine is None:
             return None
-        options = {tts.ATTR_PREFERRED_FORMAT: "mp3"}
+        options: dict[str, Any] = {tts.ATTR_PREFERRED_FORMAT: "mp3"}
+        # As loud as the panel's voice replies, which Home Assistant raises from
+        # 2027.1; before that it does not know the option.
+        if (gain := getattr(satellite, "SPEECH_GAIN_DB", None)) is not None:
+            options["preferred_gain"] = gain
         if pipeline.tts_voice is not None:
             options[tts.ATTR_VOICE] = pipeline.tts_voice
         stream = tts.async_create_stream(
@@ -342,8 +381,6 @@ class _CallbackRecord:
     actions: frozenset[str]
     sticky: bool
     event_data: dict[str, Any]
-    # Loop time after which the card's timeout has ended it, if it has one.
-    expires_at: float | None = None
     taps: deque[str] = field(default_factory=lambda: deque(maxlen=MAX_TAPS))
 
 
@@ -440,6 +477,8 @@ class PanelNotificationService(BaseNotificationService):
         if remaining_ms <= 0:
             self._not_shown(entry_id, "its ttl ran out before delivery")
             return
+        if FEATURE_NOTIFICATION_CAMERA not in session.features:
+            notification.pop("camera", None)
         if CAPABILITY_NOTIFICATION_RICH not in session.capabilities:
             # An older panel refuses unknown fields; it still presents the text.
             notification.pop("image", None)
@@ -459,9 +498,6 @@ class PanelNotificationService(BaseNotificationService):
                 frozenset(action["action"] for action in notification["actions"]),
                 request.sticky,
                 event_data,
-                None
-                if "timeout" not in notification
-                else self.hass.loop.time() + notification["timeout"],
             )
             mine = [
                 key for key, held in self.callbacks.items() if held.entry_id == entry_id
@@ -548,10 +584,6 @@ class PanelNotificationService(BaseNotificationService):
         record = self.callbacks.get(notification_id)
         if record is None or record.entry_id != entry_id:
             return False
-        if record.expires_at is not None and self.hass.loop.time() >= record.expires_at:
-            # Its card has timed out: the HA record stays, the buttons are gone.
-            del self.callbacks[notification_id]
-            return False
         if msg["tap"] in record.taps:
             return True
         if msg["event"] == "action":
@@ -564,8 +596,8 @@ class PanelNotificationService(BaseNotificationService):
             )
         else:
             event_type, data = EVENT_NOTIFICATION_CLEARED, dict(record.event_data)
-        device = dr.async_get(self.hass).async_get_device(
-            identifiers={(DOMAIN, entry_id)}
+        device = dr.async_get(self.hass).async_get_device_by_identifier(
+            (DOMAIN, entry_id), entry_id
         )
         if device is not None:
             data["device_id"] = device.id

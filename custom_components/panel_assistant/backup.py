@@ -9,8 +9,10 @@ snapshot is added or removed while the copy is made. The recorder holds its
 database locked while any pre-backup hook runs, there is no timeout on either
 side, and a hook that raises fails the whole backup. So the hook only waits
 for a store write already in progress, within ``HOOK_WAIT_SECONDS``, never
-raises, and the hold ends on its own after ``HOLD_LIMIT`` if the post-backup
-call never comes. Fresh panel backups come from the daily sweep, which runs
+raises. A backup that fails before its copy may never make the post-backup
+call: the hold then ends when Home Assistant's backup manager reports the
+failure, the next backup's hold takes its place, and after ``HOLD_LIMIT`` it
+ends on its own. Fresh panel backups come from the daily sweep, which runs
 before Home Assistant's scheduled backup (``panel_backup_sweep``).
 """
 
@@ -19,9 +21,18 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from homeassistant.core import HomeAssistant
+from homeassistant.components.backup.const import DATA_MANAGER
+from homeassistant.components.backup.manager import (
+    BackupManager,
+    CreateBackupEvent,
+    CreateBackupStage,
+    CreateBackupState,
+    ManagerStateEvent,
+)
+from homeassistant.core import HomeAssistant, callback
 
-from .panel_backup import async_get_panel_backups
+from .panel_backup import PanelBackupStore
+from .runtime import async_get_panel_backups
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,17 +45,58 @@ HOOK_WAIT_SECONDS = 5.0
 HOLD_LIMIT = timedelta(hours=1)
 
 
+def _copied_by_manager(manager: BackupManager) -> bool:
+    """Whether the pre-backup call now made is for a backup the manager runs.
+
+    The Supervisor can also run a backup of its own, which the manager does not
+    report. Its hold must outlast a failure of some other backup, such as one
+    whose copy is made and whose upload then fails.
+    """
+    event = manager.last_event
+    return isinstance(event, CreateBackupEvent) and event.stage not in (
+        CreateBackupStage.UPLOAD_TO_AGENTS,
+        CreateBackupStage.CLEANING_UP,
+    )
+
+
+@callback
+def _async_follow_manager(store: PanelBackupStore, manager: BackupManager) -> None:
+    """End a hold when the manager reports that the backup it was for failed."""
+    if store.follows_manager:
+        return
+
+    @callback
+    def _reported(event: ManagerStateEvent) -> None:
+        if (
+            store.hold_by_manager
+            and isinstance(event, CreateBackupEvent)
+            and event.state is CreateBackupState.FAILED
+        ):
+            store.release()
+
+    # Never unsubscribed: the store and the manager both last as long as Home
+    # Assistant runs.
+    manager.async_subscribe_events(_reported)
+    store.follows_manager = True
+
+
 async def async_pre_backup(hass: HomeAssistant) -> None:
     """Hold the store still while Home Assistant copies it."""
     if (store := async_get_panel_backups(hass)) is None:
         return
     try:
+        manager = hass.data.get(DATA_MANAGER)
+        # Read before the wait, in which the manager can start another backup.
+        by_manager = manager is not None and _copied_by_manager(manager)
         if not await store.async_hold(HOOK_WAIT_SECONDS, HOLD_LIMIT.total_seconds()):
             _LOGGER.warning(
                 "A panel backup was still being written after %s s; Home"
                 " Assistant's backup goes ahead without holding the store",
                 HOOK_WAIT_SECONDS,
             )
+        elif manager is not None:
+            store.hold_by_manager = by_manager
+            _async_follow_manager(store, manager)
     except Exception:
         _LOGGER.warning("The panel backups could not be readied", exc_info=True)
 

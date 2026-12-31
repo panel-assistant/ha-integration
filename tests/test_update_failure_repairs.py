@@ -38,37 +38,36 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
-    UpdateBusyError,
-    UpdateRejectedError,
     normalize_address,
     parse_panel_install_status,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    UpdateBusyError,
+    UpdateRejectedError,
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
 )
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.device_setup import OWED_UPDATE
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.feed_coordinator import (
-    DATA_BUILD_FEED,
     BuildFeedCoordinator,
     StableReleaseCoordinator,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import _RELEASE_SIGNER_CERTIFICATE_SHA256
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
-    async_setup_update_pending,
-    panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import DATA_BUILD_FEED, PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
@@ -999,6 +998,7 @@ async def test_staged_update_finishes_on_reported_build_without_diagnostics(
         message = notices[notice_id]["message"]
         assert entry.title in message
         assert "fresh backup" in message and "recovery" in message
+        assert "going ahead without one" in message and "Back up now" in message
         assert str(backup_error) in caplog.text
     client.async_commit_apk.assert_awaited_once_with("token-1")
     client.async_get_status.assert_any_await(home_proof=True)
@@ -1160,7 +1160,16 @@ async def test_valid_feed_update_failure_before_commit_creates_repair(
     )
     assert isinstance(repairs.record.await_args.args[4], HomeAssistantError)
     frozen = repairs.record.await_args.kwargs["artifact"]
-    assert frozen == asdict(feed_release_artifact(selected))
+    expected = asdict(feed_release_artifact(selected))
+    for metadata in (
+        "variants",
+        "renderer_manifest",
+        "renderer_signature",
+        "renderer",
+        "abi",
+    ):
+        expected.pop(metadata)
+    assert frozen == expected
     assert frozen["sha256"] == selected.apk_sha256
     assert frozen["version"] == selected.version_name
     assert frozen["descriptor"]["package_id"] == selected.package_id
@@ -1258,6 +1267,16 @@ _MATCHED_ATTEMPT_IDS = (_STAGED_ATTEMPT_ID, _STAGED_ATTEMPT_ID)
             (None, None),
             id="attempt_legacy",
         ),
+        pytest.param(
+            # An app before 1.1 can still be replaced after it says this.
+            "update not confirmed on the panel in time",
+            "update not confirmed on the panel in time",
+            True,
+            None,
+            None,
+            (None, None),
+            id="confirmation_timeout_legacy",
+        ),
         *(
             pytest.param(
                 message, message, False, None, None, _MATCHED_ATTEMPT_IDS, id=case
@@ -1281,6 +1300,7 @@ _MATCHED_ATTEMPT_IDS = (_STAGED_ATTEMPT_ID, _STAGED_ATTEMPT_ID)
                 ("helper_invalid_input", "install failed: invalid APK input"),
                 ("helper_unreachable", "install failed: daemon unreachable"),
                 ("helper_staging", "install failed: could not claim helper staging"),
+                ("confirmation_timeout", "update not confirmed on the panel in time"),
             )
         ),
         *(
@@ -1288,7 +1308,6 @@ _MATCHED_ATTEMPT_IDS = (_STAGED_ATTEMPT_ID, _STAGED_ATTEMPT_ID)
                 message, message, True, None, None, _MATCHED_ATTEMPT_IDS, id=case
             )
             for case, message in (
-                ("confirmation_timeout", "update not confirmed on the panel in time"),
                 ("http_error", "error: installer transport exception"),
                 ("generic_failure", "install failed: installer transport exception"),
                 (

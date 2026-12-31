@@ -14,7 +14,7 @@ from unittest.mock import patch
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant import identity
+from custom_components.panel_assistant import identity_records
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import (
     CONF_CUTOVER,
@@ -22,16 +22,18 @@ from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
 )
 from custom_components.panel_assistant.identity import (
+    has_historical_owner,
+    migration_candidate,
+    reinstalled,
+)
+from custom_components.panel_assistant.identity_records import (
     CONF_IDENTITY_PENDING,
     CONF_INSTALL_IDENTITY,
     CONF_LEGACY_DID,
     CONF_PREVIOUS_IDENTITY,
-    has_historical_owner,
     has_local_account_custody,
     identity_available,
     is_installation,
-    migration_candidate,
-    reinstalled,
 )
 
 dids = st.text(alphabet="0123456789abcdef", min_size=64, max_size=64)
@@ -236,7 +238,7 @@ def test_historical_owner_found_in_any_recorded_field(
         async_get=lambda _hass: None,
         async_entries_for_config_entry=lambda _reg, _eid: [],
     )
-    with patch.object(identity, "er", stub):
+    with patch.object(identity_records, "er", stub):
         assert has_historical_owner(make_hass(entry), health) is (where != "none")
 
 
@@ -253,5 +255,5 @@ def test_historical_owner_ignores_malformed_records(cutover, pending):
         async_get=lambda _hass: None,
         async_entries_for_config_entry=lambda _reg, _eid: [],
     )
-    with patch.object(identity, "er", stub):
+    with patch.object(identity_records, "er", stub):
         assert has_historical_owner(make_hass(entry), make_health("n" * 64)) is False

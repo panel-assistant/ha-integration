@@ -13,10 +13,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
-from custom_components.panel_assistant.profile_library import (
-    DATA_PROFILES,
-    ProfileLibrary,
-)
+from custom_components.panel_assistant.profile_library import ProfileLibrary
+from custom_components.panel_assistant.runtime import DATA_PROFILES
 
 from .test_device_profiles import YAML, _ok, _request, _save, admin, library
 

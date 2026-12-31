@@ -1,12 +1,13 @@
-"""Let an administrator review and send a sidebar connection report."""
+"""Let an administrator ask the developer from the sidebar.
+
+A message, a report on the panel the sidebar shows, or both. Automatic sends
+them; Manual only answers with the text to copy, so removing it means deleting
+``ws_sidebar_report_copy`` and ``_copy``.
+"""
 
 from __future__ import annotations
 
-from collections import OrderedDict
-from dataclasses import dataclass
-from secrets import token_urlsafe
-from time import monotonic
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
@@ -18,189 +19,148 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
-from .device import panel_display_name
-from .panel_logs import async_get_log_router
+from .panel_names import panel_display_name
+from .panel_report import async_panel_report, panel_report_copy
+from .runtime import async_get_log_router
+from .support_links import report_issue_url
 from .support_report import (
-    async_send_support_report,
+    async_upload_support_report,
     compact_support_report,
     render_support_report,
 )
-from .ui_relay import live_ui_session
 
-if TYPE_CHECKING:
-    from .coordinator import HaPaneldDataUpdateCoordinator
-
-_REPORT_TTL = 600
-_MAX_PREVIEWS = 64
-Scope = tuple[str, str, str]
-
-
-@dataclass(slots=True)
-class _Preview:
-    token: str
-    expires: float
-    identity: str | None
-    route: str
-    body: str
-    compact: str
-    reference: str | None = None
+_REQUEST: dict[str | vol.Marker, Any] = {
+    # Without a panel only the message and the versions go.
+    vol.Optional("entry_id"): str,
+    # The report the dialog named: what Home Assistant knows about a panel that
+    # does not open, or the panel's own. Shown and sent can then not differ.
+    vol.Optional("connection", default=False): bool,
+    vol.Optional("message", default=""): vol.All(str, vol.Length(max=4000), str.strip),
+}
 
 
-def _previews(hass: HomeAssistant) -> OrderedDict[Scope, _Preview]:
-    previews: OrderedDict[Scope, _Preview] = hass.data.setdefault(
-        f"{DOMAIN}.sidebar_report_previews", OrderedDict()
-    )
-    return previews
-
-
-def _scope(connection: ActiveConnection, entry_id: str) -> Scope:
-    if connection.user is None or connection.refresh_token_id is None:
-        raise Unauthorized
-    return connection.user.id, connection.refresh_token_id, entry_id
-
-
-def _connection_failure(
-    hass: HomeAssistant, entry_id: str
-) -> tuple[ConfigEntry, HaPaneldDataUpdateCoordinator] | None:
-    entry = hass.config_entries.async_get_entry(entry_id)
-    if (
-        entry is None
-        or entry.domain != DOMAIN
-        or entry.state is not ConfigEntryState.LOADED
-        or live_ui_session(hass, entry_id) is not None
-    ):
+def _panel(hass: HomeAssistant, msg: dict[str, Any]) -> ConfigEntry | None:
+    """The panel the request names, or None when there is none to report on."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    if entry is None or entry.domain != DOMAIN:
         return None
+    if msg["connection"] and entry.state is not ConfigEntryState.LOADED:
+        return None
+    return entry
+
+
+def _refusal(hass: HomeAssistant, msg: dict[str, Any]) -> str | None:
+    if "entry_id" in msg:
+        return None if _panel(hass, msg) else "This panel is no longer available."
+    return None if msg["message"] else "Write a message or choose a panel."
+
+
+def _connection_events(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
+    """What Home Assistant knows about a panel whose page does not open."""
     coordinator = entry.runtime_data.coordinator
-    return (entry, coordinator) if coordinator.restart_notice is None else None
-
-
-@require_admin
-@websocket_command(
-    {
-        vol.Required("type"): "panel_assistant/sidebar_report",
-        vol.Required("entry_id"): str,
-    }
-)
-@callback
-def ws_sidebar_report(
-    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Build a reviewable snapshot from the selected panel only."""
-    entry_id = msg["entry_id"]
-    scope = _scope(connection, entry_id)
-    failure = _connection_failure(hass, entry_id)
-    if failure is None:
-        connection.send_error(
-            msg["id"], "not_available", "No sidebar connection report is available."
-        )
-        return
-    entry, coordinator = failure
     evidence = coordinator.connection_evidence
     device = dr.async_get(hass).async_get_device_by_identifier(
-        (DOMAIN, entry_id), entry_id
+        (DOMAIN, entry.entry_id), entry.entry_id
     )
-    route = str(coordinator.client.address.base_url)
-    event = {
-        "kind": "panel_unreachable",
-        "reason": "sidebar_session_unavailable"
-        if coordinator.available
-        else "address_unreachable",
-        "panel": {
-            "name": panel_display_name(hass, entry),
-            "address": route,
-            "model": device.model if device else None,
-        },
-        "health": {
-            "last_success": evidence["last_success"],
-            "last_attempt": evidence["attempt"],
-            "live_session": evidence["live_session"],
-        },
-        "routes": evidence.get("recovery", []),
-        "panel_logs": async_get_log_router(hass).recent_app_warnings(entry),
-    }
-    events = [event]
-    body = render_support_report({"events": events}, for_upload=True)
-    previews = _previews(hass)
-    now = monotonic()
-    for key, previous in list(previews.items()):
-        if previous.expires <= now:
-            del previews[key]
-    preview = previews.get(scope)
-    if preview is None or preview.body != body or preview.identity != entry.unique_id:
-        preview = _Preview(
-            token=token_urlsafe(24),
-            expires=now + _REPORT_TTL,
-            identity=entry.unique_id,
-            route=route,
-            body=body,
-            compact=compact_support_report({}, events),
+    return [
+        {
+            "kind": "panel_unreachable",
+            "reason": "sidebar_session_unavailable"
+            if coordinator.available
+            else "address_unreachable",
+            "panel": {
+                "name": panel_display_name(hass, entry),
+                "address": str(coordinator.client.address.base_url),
+                "model": device.model if device else None,
+            },
+            "health": {
+                "last_success": evidence["last_success"],
+                "last_attempt": evidence["attempt"],
+                "live_session": evidence["live_session"],
+            },
+            "routes": evidence.get("recovery", []),
+            "panel_logs": async_get_log_router(hass).recent_app_warnings(entry),
+        }
+    ]
+
+
+async def _async_upload_body(hass: HomeAssistant, msg: dict[str, Any]) -> str:
+    message = msg["message"]
+    entry = _panel(hass, msg) if "entry_id" in msg else None
+    if entry is None:
+        return render_support_report({}, for_upload=True, message=message)
+    if msg["connection"]:
+        return render_support_report(
+            {"events": _connection_events(hass, entry)},
+            for_upload=True,
+            message=message,
         )
-        previews[scope] = preview
-    previews.move_to_end(scope)
-    if len(previews) > _MAX_PREVIEWS:
-        previews.popitem(last=False)
-    connection.send_result(
-        msg["id"], {"token": preview.token, "report": preview.compact}
-    )
+    return await async_panel_report(hass, entry, message)
+
+
+def _copy(hass: HomeAssistant, msg: dict[str, Any]) -> str:
+    entry = _panel(hass, msg) if "entry_id" in msg else None
+    if entry is None:
+        report = render_support_report({})
+    elif msg["connection"]:
+        report = compact_support_report({}, _connection_events(hass, entry))
+    else:
+        report = panel_report_copy(hass, entry)
+    return "\n\n".join(part for part in (msg["message"], report) if part)
 
 
 @require_admin
 @websocket_command(
-    {
-        vol.Required("type"): "panel_assistant/sidebar_report/send",
-        vol.Required("entry_id"): str,
-        vol.Required("token"): vol.All(str, vol.Length(max=64)),
-    }
+    {vol.Required("type"): "panel_assistant/sidebar_report/copy", **_REQUEST}
+)
+@callback
+def ws_sidebar_report_copy(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Answer the message and the report as one text to copy; send nothing."""
+    if refusal := _refusal(hass, msg):
+        connection.send_error(msg["id"], "not_available", refusal)
+        return
+    connection.send_result(msg["id"], {"report": _copy(hass, msg)})
+
+
+@require_admin
+@websocket_command(
+    {vol.Required("type"): "panel_assistant/sidebar_report/send", **_REQUEST}
 )
 @async_response
 async def ws_sidebar_report_send(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Send only the reviewed snapshot and return its receipt."""
-    scope = _scope(connection, msg["entry_id"])
-    preview = _previews(hass).get(scope)
-    if (
-        preview is None
-        or preview.expires <= monotonic()
-        or preview.token != msg["token"]
-    ):
-        connection.send_error(msg["id"], "stale_report", "Open a new report preview.")
+    """Send the message with the report and answer its reference."""
+    if refusal := _refusal(hass, msg):
+        connection.send_error(msg["id"], "not_available", refusal)
         return
-    if preview.reference is not None:
-        connection.send_result(msg["id"], {"reference": preview.reference})
-        return
-    failure = _connection_failure(hass, msg["entry_id"])
-    if failure is None:
-        connection.send_error(
-            msg["id"], "not_available", "No sidebar connection report is available."
-        )
-        return
-    entry, coordinator = failure
-    if (
-        entry.unique_id != preview.identity
-        or str(coordinator.client.address.base_url) != preview.route
-    ):
-        connection.send_error(msg["id"], "stale_report", "Open a new report preview.")
-        return
-
-    async def remember(reference: str) -> None:
-        preview.reference = reference
-
-    reference = await async_send_support_report(
-        hass, ("sidebar", scope, preview.token), preview.body, remember
+    reference = await async_upload_support_report(
+        hass, await _async_upload_body(hass, msg)
     )
     if reference is None:
         connection.send_error(msg["id"], "send_failed", "The report could not be sent.")
         return
-    connection.send_result(msg["id"], {"reference": reference})
+    connection.send_result(
+        msg["id"],
+        {
+            "reference": reference,
+            # The message stays private: the public issue names only the reference.
+            "issue_url": report_issue_url(
+                reference,
+                title="Message to the developer",
+                questions="What would you like to discuss?\n",
+            ),
+        },
+    )
 
 
 @callback
 def async_setup_sidebar_report(hass: HomeAssistant) -> None:
-    """Register the connection report commands."""
-    websocket_api.async_register_command(hass, ws_sidebar_report)
+    """Register the sidebar report commands."""
+    websocket_api.async_register_command(hass, ws_sidebar_report_copy)
     websocket_api.async_register_command(hass, ws_sidebar_report_send)

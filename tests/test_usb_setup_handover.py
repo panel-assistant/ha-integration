@@ -24,13 +24,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import browser_delivery as delivery
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     PanelSetupState,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
+from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 
 URL = "/api/panel_assistant/usb/handover"
 _CLIENT = "custom_components.panel_assistant.client.HaPaneldClient"

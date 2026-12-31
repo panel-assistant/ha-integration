@@ -11,13 +11,15 @@ from __future__ import annotations
 import asyncio
 import logging
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.saved_account import _UNREACHED, SavedAccount
+
+from ..patch_bindings import patch_everywhere
 
 LOGGER = "custom_components.panel_assistant.saved_account"
 
@@ -54,20 +56,34 @@ class FakeClient:
         return self.saved
 
 
+def fake_hass():
+    """A stand-in for HomeAssistant with the config and HTTP fields read."""
+    return SimpleNamespace(
+        config=SimpleNamespace(api=SimpleNamespace(use_ssl=False)),
+        http=None,
+    )
+
+
 def status(refusal=None, untrusted=False):
-    """A stand-in for PanelStatus with the two fields the read consults."""
-    return SimpleNamespace(transport_refusal=refusal, certificate_untrusted=untrusted)
+    """A stand-in for PanelStatus with the fields the read consults."""
+    return SimpleNamespace(
+        transport_refusal=refusal,
+        certificate_untrusted=untrusted,
+        webview=None,
+        panel_assistant_hardware=None,
+        renderer=None,
+    )
 
 
 def make(connected=False):
     """A fresh SavedAccount whose connected callback returns ``connected``."""
-    return SavedAccount(object(), lambda: connected)
+    return SavedAccount(fake_hass(), lambda: connected)
 
 
 def read(account, saved, panel_status, elsewhere=False, panel="p"):
     """Run one read with the foreign-server check answering ``elsewhere``."""
     check = AsyncMock(return_value=elsewhere)
-    with patch(
+    with patch_everywhere(
         "custom_components.panel_assistant.foreign_ha.async_other_ha_serves", check
     ):
         asyncio.run(account.async_read(FakeClient(saved), panel, panel_status))
@@ -110,7 +126,7 @@ def test_read_overtaken_by_connection_leaves_the_answer_alone(first, second, ref
     account = make()
     read(account, first, status(None))
     before = account.trying
-    connected = SavedAccount(object(), lambda: True)
+    connected = make(connected=True)
     connected.trying = before
     read(connected, second, status(refusal))
     assert connected.trying == before

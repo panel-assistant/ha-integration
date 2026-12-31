@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name, sidebar_url
 
 if TYPE_CHECKING:
     from .voice import VoiceConfiguration
@@ -34,7 +35,6 @@ def async_reconcile_microphone_issue(
     if check not in ("silent", "no_audio"):
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
-    from .device import panel_display_name, sidebar_url
 
     placeholders = {
         "panel": panel_display_name(hass, entry),

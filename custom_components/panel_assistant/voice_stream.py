@@ -20,7 +20,12 @@ stream is the panel's carries the id, and ``voice_stream_end`` closes it:
 panel asks to stop, ``failed`` otherwise. Panel Assistant finishes the
 announcement or reply itself at that point. A session that negotiated
 ``speaker_ready`` sends ``voice_stream_ready`` for the stream before it receives
-PCM. Its ``voice_stream_progress`` events mark committed audio on that stream.
+PCM. Its ``voice_stream_progress`` events say that the stream goes on: they mark
+committed audio, and a reply whose agent pauses in the middle of it.
+A session that negotiated ``playback_receipt`` answers each stream that ended
+``played`` with ``voice_stream_result`` once its speaker is done: ``played``,
+``silent`` when it was muted or at zero, or ``failed``. Only a broadcast waits
+for it.
 
 Announcements that Home Assistant hands to several panels as separate entity
 calls are gathered for ``COALESCE_WINDOW``, fetched and decoded once at their
@@ -60,12 +65,15 @@ from aiosendspin.server.group import SendspinGroup
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .store_save import async_save_or_log
 
 _LOGGER = logging.getLogger(__name__)
 
+SIGNAL_PLAYER_READY_CHANGED: Final = f"{DOMAIN}_player_ready_changed"
 DATA_VOICE_STREAM: Final = "voice_stream"
 STORAGE_KEY: Final = f"{DOMAIN}.voice_stream"
 STORAGE_VERSION: Final = 1
@@ -79,6 +87,8 @@ SPEAKER_READY_TIMEOUT: Final = 5.0
 OUTCOME_PLAYED: Final = "played"
 OUTCOME_PREEMPTED: Final = "preempted"
 OUTCOME_FAILED: Final = "failed"
+# Only a panel says this of a stream: it played, but could not be heard.
+OUTCOME_SILENT: Final = "silent"
 # Audio fed per commit; Sendspin caps a chunk at 150 ms.
 SLICE_MS: Final = 100
 # At most this much audio is queued ahead of the clock; players hold the rest.
@@ -91,6 +101,8 @@ MAX_AHEAD_US: Final = 2_000_000
 # 164 ms, then 35 ms). This allows about twice that, so a reply starts about
 # 0.75 s later than its first audio could.
 REPLY_START_LEAD_US: Final = 1_000_000
+# The longest a stream's last frame runs past its last sample.
+LAST_FRAME_US: Final = 25_000
 # Home Assistant starts every entity of one service call together, so the calls
 # of one announcement arrive within a few ms of the first. The clip is fetched
 # and decoded while the window is open.
@@ -113,6 +125,12 @@ PREPARATION_TIMEOUT: Final = 15.0
 # A reply plays as Home Assistant speaks it, so nothing is retained whole: its
 # first audio, and each later piece of its download, must come within this.
 REPLY_IDLE_TIMEOUT: Final = PREPARATION_TIMEOUT
+# A panel gives up a stream it has heard nothing of for 10 s (STREAM_IDLE_MS in
+# the app), so a reply that pauses for longer, while its agent uses a tool, says
+# this often that it goes on.
+REPLY_WAITING_INTERVAL: Final = 5.0
+# How long live speech may go quiet before it has ended.
+LIVE_IDLE_TIMEOUT: Final = 3.0
 # A small probe lets the decoder start on the first frames of a reply.
 _REPLY_PROBE: Final = 4096
 
@@ -201,6 +219,10 @@ class _ReplyAudio:
     and closes it; until then the caller that made it does.
     """
 
+    # Told every REPLY_WAITING_INTERVAL while audio is awaited, also when a
+    # little of it comes in between.
+    on_waiting: Callable[[], None] | None = None
+
     def __init__(self, hass: HomeAssistant, url: str) -> None:
         self._hass = hass
         self._room = asyncio.Event()
@@ -212,6 +234,7 @@ class _ReplyAudio:
             asyncio.Queue()
         )
         self.taken = False
+        self._tell_at = hass.loop.time() + REPLY_WAITING_INTERVAL
         self._download = hass.async_create_background_task(
             self._async_download(url), f"{DOMAIN} voice reply download"
         )
@@ -262,7 +285,14 @@ class _ReplyAudio:
 
     async def _async_next(self) -> bytes | None:
         async with asyncio.timeout(REPLY_IDLE_TIMEOUT):
-            item = await self._pcm.get()
+            while True:
+                with suppress(TimeoutError):
+                    async with asyncio.timeout_at(self._tell_at):
+                        item = await self._pcm.get()
+                        break
+                self._tell_at = self._hass.loop.time() + REPLY_WAITING_INTERVAL
+                if self.on_waiting is not None:
+                    self.on_waiting()
         if item is None:
             # A download that failed is the reply's failure, not its end.
             if (
@@ -304,7 +334,51 @@ class _ReplyAudio:
             await self._decoder
 
 
-async def _async_slices(pcm: bytes | _ReplyAudio, step: int) -> AsyncIterator[bytes]:
+class LiveAudio:
+    """PCM that arrives while it is spoken; ``feed(None)`` is where it ends.
+
+    Whoever plays it sets ``taken`` and closes it, as with ``_ReplyAudio``. A
+    sender that goes quiet for ``LIVE_IDLE_TIMEOUT`` has ended it too.
+    """
+
+    def __init__(self, rate: int) -> None:
+        self.rate = rate
+        self.taken = False
+        self._pcm: asyncio.Queue[bytes | None] = asyncio.Queue()
+        # When the speech ended, on the loop's clock; None while it goes on.
+        self.ended_at: float | None = None
+        # Told once, when the speech ends, however it ends.
+        self.on_end: Callable[[], None] | None = None
+
+    def feed(self, pcm: bytes | None) -> None:
+        """Add speech, or end it; nothing is added after the end."""
+        if self.ended_at is not None:
+            return
+        self._pcm.put_nowait(pcm or None)
+        if not pcm:
+            self.ended_at = asyncio.get_running_loop().time()
+            if self.on_end is not None:
+                self.on_end()
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        try:
+            while True:
+                async with asyncio.timeout(LIVE_IDLE_TIMEOUT):
+                    pcm = await self._pcm.get()
+                if pcm is None:
+                    return
+                yield pcm
+        except TimeoutError:
+            self.feed(None)
+
+    async def aclose(self) -> None:
+        self.feed(None)
+
+
+type _Audio = bytes | _ReplyAudio | LiveAudio
+
+
+async def _async_slices(pcm: _Audio, step: int) -> AsyncIterator[bytes]:
     """Cut PCM into slices of ``step`` bytes, the last one partial."""
     if isinstance(pcm, bytes):
         for offset in range(0, len(pcm), step):
@@ -451,16 +525,23 @@ class SessionSocket:
         client_id: str,
         send: Callable[[dict[str, Any]], None],
         *,
+        check_ready: Callable[[], None] = lambda: None,
         speaker_ready: bool = False,
+        playback_receipt: bool = False,
     ) -> None:
         """Carry ``client_id``'s connection; ``send`` sends one session event."""
         self.client_id = client_id
         self.speaker_ready = speaker_ready
+        self.playback_receipt = playback_receipt
         self._send = send
+        self._check_ready = check_ready
+        self.connection: SendspinConnection | None = None
         self._inbox: asyncio.Queue[WSMessage] = asyncio.Queue(MAX_INBOX)
         self._closed = False
         # The stream this panel was told to play, while it is its own.
         self.stream_id: str | None = None
+        # The last stream that played out here, until the panel reports on it.
+        self.receipt: tuple[str, asyncio.Future[str]] | None = None
 
     @property
     def closed(self) -> bool:
@@ -519,6 +600,9 @@ class SessionSocket:
 
     async def receive(self) -> WSMessage:
         """Return the panel's next message, or a close once the session ends."""
+        # Sendspin has now handled the previous message, including the initial
+        # player state that marks it connected. There is no server event for it.
+        self._check_ready()
         if self._closed and self._inbox.empty():
             return WSMessage(WSMsgType.CLOSED, None, "")
         return await self._inbox.get()
@@ -535,6 +619,7 @@ class SessionSocket:
         if self._closed:
             return
         self._closed = True
+        self._check_ready()
         if notify:
             self._send({"kind": "sendspin_closed"})
         while True:
@@ -551,14 +636,19 @@ class Listener:
     """One panel's part in an announcement or a reply.
 
     ``play`` sends the message that tells the panel to play the stream it
-    names, and returns whether it was sent. ``ended`` hears the stream's
-    outcome once it has ended for this panel.
+    names, and returns whether it was sent. ``wanted`` is asked before that, and
+    before anything the panel plays is ended for it. ``ended`` hears the stream's
+    outcome once it has ended for this panel. ``receipt`` is set just before
+    that when the stream played and the panel will report on it: it resolves to
+    the panel's own outcome, or never, so a wait for it needs a limit.
     """
 
     client_id: str | None
     play: Callable[[str], bool]
     listen_after: bool = False
     ended: Callable[[str], None] | None = None
+    receipt: asyncio.Future[str] | None = None
+    wanted: Callable[[], bool] = lambda: True
 
 
 @dataclass(slots=True)
@@ -613,7 +703,12 @@ class VoiceStream:
 
     @callback
     def grant(
-        self, client_id: str, owner: str, *, speaker_ready: bool = False
+        self,
+        client_id: str,
+        owner: str,
+        *,
+        speaker_ready: bool = False,
+        playback_receipt: bool = False,
     ) -> dict[str, str | bool]:
         """Return what a panel's hello reply needs to connect inside its session."""
         grant: dict[str, str | bool] = {
@@ -622,6 +717,8 @@ class VoiceStream:
         }
         if speaker_ready:
             grant["speaker_ready"] = True
+        if playback_receipt:
+            grant["playback_receipt"] = True
         return grant
 
     @callback
@@ -632,10 +729,26 @@ class VoiceStream:
         send: Callable[[dict[str, Any]], None],
         *,
         speaker_ready: bool = False,
+        playback_receipt: bool = False,
     ) -> None:
         """Open the Sendspin connection a granted session carries."""
         self.detach(token)
-        socket = SessionSocket(client_id, send, speaker_ready=speaker_ready)
+        was_ready = False
+
+        def check_ready() -> None:
+            nonlocal was_ready
+            ready = self.ready(client_id)
+            if ready != was_ready:
+                was_ready = ready
+                async_dispatcher_send(self._hass, SIGNAL_PLAYER_READY_CHANGED)
+
+        socket = SessionSocket(
+            client_id,
+            send,
+            check_ready=check_ready,
+            speaker_ready=speaker_ready,
+            playback_receipt=playback_receipt,
+        )
         self._by_token[token] = socket
         self._by_client[client_id] = socket
         self._link(socket)
@@ -645,6 +758,7 @@ class VoiceStream:
         connection = SendspinConnection(
             self._server, wsock_client=cast(ClientWebSocketResponse, socket)
         )
+        socket.connection = connection
         task = self._hass.async_create_background_task(
             self._async_serve(connection), f"{DOMAIN} voice stream connection"
         )
@@ -715,6 +829,7 @@ class VoiceStream:
                     socket.client_id,
                     socket._send,
                     speaker_ready=socket.speaker_ready,
+                    playback_receipt=socket.playback_receipt,
                 )
 
     def _current_stream(self, token: str, stream_id: str) -> _Stream | None:
@@ -743,6 +858,18 @@ class VoiceStream:
         admission = stream.members[socket.client_id].admission
         if not socket.closed and admission is not None and not admission.done():
             admission.set_result(None)
+
+    @callback
+    def take_receipt(self, token: str, stream_id: str, outcome: str) -> None:
+        """Accept one report on the stream that last played out in this session."""
+        socket = self._by_token.get(token)
+        if (
+            socket is not None
+            and socket.receipt is not None
+            and socket.receipt[0] == stream_id
+        ):
+            socket.receipt[1].set_result(outcome)
+            socket.receipt = None
 
     async def async_stop_stream(self, token: str, stream_id: str) -> None:
         """Take a session's panel off the stream it names, at its own request."""
@@ -773,9 +900,15 @@ class VoiceStream:
         return (
             client is not None
             and client.is_connected
+            # On reset, the previous connection may still be closing.
+            and client.connection is socket.connection
             and client.available
             and bool(client.roles_by_family("player"))
         )
+
+    def playing(self, client_id: str | None) -> bool:
+        """Return whether a panel is on a stream, playing or about to."""
+        return client_id in self._playing
 
     async def async_announce(
         self, key: Hashable, listener: Listener, urls: tuple[str, ...]
@@ -857,6 +990,17 @@ class VoiceStream:
                 await audio.aclose()
         return listener.client_id in streamed
 
+    async def async_play_live(
+        self, listeners: list[Listener], audio: LiveAudio
+    ) -> set[str]:
+        """Play speech to panels in step while it is spoken; return who got it."""
+        try:
+            return await self._async_start(listeners, audio, audio.rate)
+        finally:
+            # Until a stream task takes it, ending it is ours.
+            if not audio.taken:
+                await audio.aclose()
+
     async def _async_prepare(self, urls: Iterable[str]) -> tuple[bytes, int]:
         """Fetch and decode, chime and speech back to back in one run."""
         session = async_get_clientsession(self._hass)
@@ -881,7 +1025,7 @@ class VoiceStream:
             )
 
     async def _async_start(
-        self, listeners: list[Listener], pcm: bytes | _ReplyAudio, rate: int
+        self, listeners: list[Listener], pcm: _Audio, rate: int
     ) -> set[str]:
         """Dispatch one stream and wait for its first PCM commit.
 
@@ -897,8 +1041,11 @@ class VoiceStream:
             ]
             # Take these panels off what they were playing first, so its end
             # reaches each of them before the new stream does.
-            for listener in eligible:
+            for listener in list(eligible):
                 if not any(member is listener for member in listeners):
+                    continue
+                if not listener.wanted():
+                    eligible.remove(listener)
                     continue
                 assert listener.client_id is not None
                 if (old := self._playing.get(listener.client_id)) is not None:
@@ -969,13 +1116,15 @@ class VoiceStream:
     async def _async_stream(
         self,
         stream: _Stream,
-        pcm: bytes | _ReplyAudio,
+        pcm: _Audio,
         rate: int,
         started: asyncio.Future[None],
     ) -> None:
         """Play ``pcm`` to the stream's panels, then tell each how it ended."""
-        if isinstance(pcm, _ReplyAudio):
+        if not isinstance(pcm, bytes):
             pcm.taken = True
+        if isinstance(pcm, _ReplyAudio):
+            pcm.on_waiting = lambda: self._send_progress(stream)
         outcome = OUTCOME_PLAYED
         group: SendspinGroup | None = None
         try:
@@ -1003,24 +1152,11 @@ class VoiceStream:
                 push.prepare_audio(part, fmt)
                 at = await push.commit_audio(
                     play_start_us=push.now_us() + REPLY_START_LEAD_US
-                    if offset == 0 and isinstance(pcm, _ReplyAudio)
+                    if offset == 0 and not isinstance(pcm, bytes)
                     else None
                 )
                 if offset >= next_progress_offset:
-                    for cid, member in stream.members.items():
-                        socket = member.socket
-                        if (
-                            socket.speaker_ready
-                            and not socket.closed
-                            and self._by_client.get(cid) is socket
-                            and socket.stream_id == stream.stream_id
-                        ):
-                            socket.send_event(
-                                {
-                                    "kind": EVENT_VOICE_STREAM_PROGRESS,
-                                    "stream_id": stream.stream_id,
-                                }
-                            )
+                    self._send_progress(stream)
                     next_progress_offset = offset + rate * 2
                 if offset == 0:
                     started.set_result(None)
@@ -1029,9 +1165,12 @@ class VoiceStream:
                 end_us = at + len(part) // 2 * 1_000_000 // rate
                 offset += len(part)
                 await push.sleep_to_limit_buffer(MAX_AHEAD_US)
+            # The server keeps the last few ms until told that no more comes, and
+            # fills their frame with silence.
+            await push.flush_audio()
             # stream/end makes players clear their buffers, so wait on the
-            # server's clock until the last sample has played.
-            await asyncio.sleep(max(0, end_us - push.now_us()) / 1e6)
+            # server's clock until that frame has played.
+            await asyncio.sleep(max(0, end_us + LAST_FRAME_US - push.now_us()) / 1e6)
         except asyncio.CancelledError:
             outcome = stream.outcome
         except Exception:
@@ -1040,10 +1179,28 @@ class VoiceStream:
         finally:
             if group is not None:
                 await group.stop()  # stream/end, at once when cut off
-            if isinstance(pcm, _ReplyAudio):
+            if not isinstance(pcm, bytes):
                 await pcm.aclose()
             for cid in list(stream.members):
                 await self._async_end(stream, cid, outcome)
+
+    @callback
+    def _send_progress(self, stream: _Stream) -> None:
+        """Tell each panel of a stream that it goes on."""
+        for cid, member in stream.members.items():
+            socket = member.socket
+            if (
+                socket.speaker_ready
+                and not socket.closed
+                and self._by_client.get(cid) is socket
+                and socket.stream_id == stream.stream_id
+            ):
+                socket.send_event(
+                    {
+                        "kind": EVENT_VOICE_STREAM_PROGRESS,
+                        "stream_id": stream.stream_id,
+                    }
+                )
 
     async def _async_leave(self, stream: _Stream, cid: str, outcome: str) -> None:
         """Take one panel off a stream, ending it for that panel alone."""
@@ -1076,6 +1233,12 @@ class VoiceStream:
             with suppress(TimeoutError):
                 async with asyncio.timeout(DRAIN_TIMEOUT):
                     await client.wait_role_drained("player")
+                    # The stream's end leaves the player's queue unsent when it
+                    # must go out ahead of the message that ends playback.
+                    while (  # noqa: ASYNC110 - aiosendspin has no event for it
+                        link := client.connection
+                    ) is not None and link._priority_messages:
+                        await asyncio.sleep(0.005)
         # Keep the member discoverable during drain, then claim completion
         # without yielding so reset/preemption cannot lose or duplicate its end.
         member = stream.members.pop(cid, None)
@@ -1100,6 +1263,9 @@ class VoiceStream:
                 }
             )
             socket.stream_id = None
+            if outcome == OUTCOME_PLAYED and socket.playback_receipt:
+                member.listener.receipt = self._hass.loop.create_future()
+                socket.receipt = stream.stream_id, member.listener.receipt
         if member.listener.ended is not None:
             member.listener.ended(outcome)
 
@@ -1126,7 +1292,7 @@ async def async_setup_voice_stream(hass: HomeAssistant) -> None:
         identity = Identity.generate()
         pairing = _PairingStore(store, identity.private_bytes, {})
         # Now, not later: the server's id is what every panel verifies.
-        await store.async_save(pairing.data())
+        await async_save_or_log(store, pairing.data())
     server = SendspinServer(
         hass.loop,
         identity,

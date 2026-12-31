@@ -42,18 +42,22 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant.blob import BLOB_PATH, async_get_blobs
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
-    DATA_PANEL_BACKUPS,
     REMOVED_PANEL_DAYS,
     STORE_KEY,
     TRIGGER_MANUAL,
-    PanelBackupPinnedError,
     async_setup_panel_backups,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupPinnedError,
 )
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
+from custom_components.panel_assistant.runtime import DATA_PANEL_BACKUPS
 from tests.test_repair_links import assert_repair_links
 from tests.test_transport import entry as entry
+
+from .patch_bindings import set_everywhere
 
 DID = "d" * 64
 FINGERPRINT = "a" * 64
@@ -417,8 +421,11 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         elif interruption == "newer-settings-replacement-preview-ha-backup-freeze":
             monkeypatch.setattr(store, "_rebuild", slow_preview_rebuild)
         else:
-            monkeypatch.setattr(
-                panel_backup_durability, "sync_recovery_point", slow_settings_sync
+            set_everywhere(
+                monkeypatch,
+                panel_backup_durability,
+                "sync_recovery_point",
+                slow_settings_sync,
             )
         monkeypatch.setattr(store, "async_hold", observe_hold)
         # The hold should be available immediately while the worker is paused.
@@ -453,7 +460,9 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         def fail_sync(*_args: Any) -> None:
             raise OSError("backup directory cannot be synchronized")
 
-        monkeypatch.setattr(panel_backup_durability, "sync_recovery_point", fail_sync)
+        set_everywhere(
+            monkeypatch, panel_backup_durability, "sync_recovery_point", fail_sync
+        )
     if interruption == "save-failed":
         write_data = store._store._async_write_data
 
@@ -630,8 +639,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 raise OSError("index could not be synchronized")
             sync_recovery_point(index, objects, digests)
 
-        monkeypatch.setattr(
-            panel_backup_durability, "sync_recovery_point", fail_retry_sync
+        set_everywhere(
+            monkeypatch, panel_backup_durability, "sync_recovery_point", fail_retry_sync
         )
 
     async def ask(
@@ -1500,25 +1509,45 @@ async def test_panel_without_backup_store_is_skipped_at_once(
 
 
 @pytest.mark.parametrize(
-    ("result", "noted"),
+    ("outcome", "result", "noted", "ends"),
     [
-        ({"code": "busy"}, "busy"),
-        ({"code": "local-recovery-required"}, "local-recovery-required"),
-        ({"code": "changed"}, "changed"),
-        ({"code": "blob-unavailable"}, "ambiguous"),
-        (None, "ambiguous"),
+        ("refused", {"code": "busy"}, "busy", "retained"),
+        (
+            "refused",
+            {"code": "local-recovery-required"},
+            "local-recovery-required",
+            "retained",
+        ),
+        ("refused", {"code": "changed"}, "changed", "retained"),
+        ("refused", {"code": "blob-unavailable"}, "ambiguous", "retained"),
+        ("refused", None, "ambiguous", "retained"),
+        # A later rollback replaced the copy: this one is over, and the next
+        # backup asks the panel for the new one.
+        (
+            "applied",
+            {"status": "retained", "bytes": 0, "reason": "changed"},
+            "changed",
+            "settled",
+        ),
     ],
 )
-async def test_refused_commit_is_retained_with_the_panels_reason(
-    monkeypatch: pytest.MonkeyPatch, result: dict[str, Any] | None, noted: str
+async def test_a_commit_that_reclaims_nothing_keeps_the_panels_reason(
+    monkeypatch: pytest.MonkeyPatch,
+    outcome: str,
+    result: dict[str, Any] | None,
+    noted: str,
+    ends: str,
 ) -> None:
     notes: list[tuple[str, str]] = []
 
     async def note(entry_id: str, status: str, reason: str, **_: Any) -> None:
         notes.append((status, reason))
 
+    async def finish(entry_id: str, _: Any, status: str, *, reason: str) -> None:
+        notes.append((status, reason))
+
     async def ask(*_: Any, **__: Any) -> transport_sessions.CommandOutcome:
-        return transport_sessions.CommandOutcome("refused", "failed", result)
+        return transport_sessions.CommandOutcome(outcome, "failed", result)
 
     async def nothing(*_: Any) -> None:
         return None
@@ -1533,6 +1562,7 @@ async def test_refused_commit_is_retained_with_the_panels_reason(
     store = SimpleNamespace(
         async_begin_reclaim_commit=begin_commit,
         async_note_reclaim=note,
+        async_finish_reclaim=finish,
         async_verify_reclaim=nothing,
         reclaim_intents=lambda _: [intent],
     )
@@ -1548,7 +1578,7 @@ async def test_refused_commit_is_retained_with_the_panels_reason(
     monkeypatch.setattr(reclaim, "_preview", nothing)
     monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
 
-    assert await reclaim._try_commit(intent) == "retained"
+    assert await reclaim._try_commit(intent) == ends
     assert notes == [("retained", noted)]
 
 

@@ -6,10 +6,12 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from itertools import chain, repeat
 from pathlib import Path
 from typing import Any, cast
-from unittest.mock import patch
+from unittest.mock import DEFAULT, Mock, patch
 
 import pytest
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
@@ -31,11 +33,11 @@ from custom_components.panel_assistant.adb_protocol import (
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelAddress,
     PanelHealth,
     PanelSetupState,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_adb import (
     AppLaunch,
@@ -672,12 +674,24 @@ def emulate_home_assistant_store_file(
         yield
 
 
+@contextmanager
+def one_failed_read() -> Generator[None]:
+    """The next read of the saved installs fails; every later one is sound."""
+    failing_once = Mock(
+        wraps=install_jobs._read_durable_jobs,
+        side_effect=chain([install_jobs.InstallJobStoreError], repeat(DEFAULT)),
+    )
+    with patch.object(install_jobs, "_read_durable_jobs", failing_once):
+        yield
+
+
 async def create_job(
     manager: InstallJobManager,
     selected_artifact: InstallArtifact | None = None,
+    selected_target: InstallTarget | None = None,
 ) -> InstallJobReceipt:
     """Create one durable approved receipt."""
-    selected_target = target()
+    selected_target = selected_target or target()
     selected_artifact = selected_artifact or artifact()
     receipt, created = await manager.async_create_or_join(
         selected_target,

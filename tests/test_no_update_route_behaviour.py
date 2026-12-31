@@ -22,11 +22,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import update_route
 from custom_components.panel_assistant.adb_credentials import AdbCredentialMissingError
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
-from custom_components.panel_assistant.repairs_failure import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )

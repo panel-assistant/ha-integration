@@ -20,21 +20,23 @@ from custom_components.panel_assistant import release as release_module
 from custom_components.panel_assistant import update_staging
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
-    InvalidResponseError,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
     normalize_address,
 )
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    InvalidResponseError,
+)
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP, DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.repairs_permission import (
     async_reconcile_permission_issue,
@@ -46,6 +48,7 @@ from custom_components.panel_assistant.update_coordinator import PanelUpdateCoor
 from tests.test_repair_links import assert_repair_links
 
 from .config_flow_helpers import DESCRIPTOR
+from .patch_bindings import patch_everywhere
 from .test_lan_staged_update import _backup
 from .test_management import HEALTH_LINE, MANAGED
 from .test_transport import HEALTH as NATIVE_HEALTH
@@ -489,7 +492,7 @@ async def test_one_page_repair_requires_a_fresh_accepted_permission_read(
             "async_get_status",
             status,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(side_effect=AssertionError("manual Repair offered an ADB key")),
         ) as get_credential,
@@ -509,8 +512,7 @@ async def test_one_page_repair_requires_a_fresh_accepted_permission_read(
         # The Repair opens on its menu; its own check comes first.
         assert flow["menu_options"] == [
             "commission_permissions",
-            "send_report",
-            "support_report",
+            "support",
         ]
         response = await admin.post(
             f"/api/repairs/issues/fix/{flow['flow_id']}",
@@ -757,8 +759,7 @@ async def test_manual_permission_repair_completes_when_media_is_turned_off(
         # The Repair opens on its menu; its own check comes first.
         assert flow["menu_options"] == [
             "commission_permissions",
-            "send_report",
-            "support_report",
+            "support",
         ]
         response = await admin.post(
             f"/api/repairs/issues/fix/{flow['flow_id']}",

@@ -6,7 +6,7 @@ import asyncio
 import ipaddress
 import re
 import socket
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -55,6 +55,9 @@ class PinnedPanelTarget:
 
     original: PanelAddress
     pinned: PanelAddress
+    observed_build: tuple[str, str, int | None] | None = field(
+        default=None, compare=False
+    )
 
 
 def _literal_address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
@@ -221,7 +224,7 @@ async def async_pin_entry_target(
         or (entry_did is not None and actual.discovery_id != entry_did)
     ):
         return None
-    return target
+    return replace(target, observed_build=actual.app_build)
 
 
 async def async_revalidate_install_target(

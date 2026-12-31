@@ -241,6 +241,7 @@ def permission_grant_from_fields(
         home=current in EQUIVALENT_HOME_COMPONENTS[launch_component],
         chooser=chooser if chooser in CHOOSER_OUTCOMES else None,
         vendor_setup=vendor in ("shelly", "meta") or device in META_PORTAL_DEVICES,
+        vendor_shelly=vendor == "shelly" and device not in META_PORTAL_DEVICES,
         denied=tuple(name for name, state in owner.items() if state == "denied"),
         denials_read="unknown" not in owner.values(),
     )

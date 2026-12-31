@@ -15,7 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import device_setup
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
     CONF_TRANSPORT_USER_ID,
@@ -26,6 +26,7 @@ from custom_components.panel_assistant.install_receipt import InstallPhase
 
 from . import config_flow_helpers
 from .config_flow_helpers import RELEASE, _choose_version, _probe, _start_step
+from .patch_bindings import patch_everywhere
 from .test_config_flow import CREDENTIAL, HEALTH, _final_proof, _manager_for, _receipt
 from .test_transport import WsClientFactory, _hello, _send
 from .test_upgrade_repairs import _panel
@@ -118,6 +119,11 @@ async def test_kept_panel_installs_into_its_original_entry(
 
     passes = _record_passes(monkeypatch)
     entry, device, entity = await _keep_loaded_panel(hass, hass_read_only_user.id)
+    registry = dr.async_get(hass)
+    named = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+    )
+    registry.async_update_device(named.id, name_by_user="Study wall")
     # Outside a reinstall, another account asking for the kept panel is still
     # a takeover for an administrator to confirm.
     issue = f"panel_user_mismatch_{entry.entry_id}"
@@ -141,7 +147,7 @@ async def test_kept_panel_installs_into_its_original_entry(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CLEAN),
         ),
@@ -165,11 +171,11 @@ async def test_kept_panel_installs_into_its_original_entry(
             "custom_components.panel_assistant.config_flow.async_get_install_executor",
             AsyncMock(return_value=executor),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
@@ -209,7 +215,7 @@ async def test_kept_panel_installs_into_its_original_entry(
         confirm = await _choose_version(hass, choose)
         # The install offer says the panel rejoins its kept entry (F3-26).
         assert confirm["step_id"] == "confirm_reinstall_candidate"
-        assert confirm["description_placeholders"]["entry_title"] == entry.title
+        assert confirm["description_placeholders"]["entry_title"] == "Study wall"
         progress = await hass.config_entries.flow.async_configure(
             confirm["flow_id"], {}
         )

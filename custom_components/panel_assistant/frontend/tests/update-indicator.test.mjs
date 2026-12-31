@@ -173,6 +173,21 @@ test('a build waiting for a restart shows both builds and restarts only after a 
   assert.equal(visible($), false, 'the build is running: nothing to say');
 });
 
+test('discussion follows the offered version even without store notes and clears on restart', async () => {
+  const hass = withStore(fakeHass());
+  const { panel, $ } = await open(hass);
+  const discuss = $('#update-discuss');
+  assert.equal(discuss.hidden, false);
+  assert.equal(discuss.getAttribute('href'), 'https://panel-assistant.io/go/discuss?v=1.1.0');
+  changed(panel, hass, { [STORE_ID]: storeState('on', { latest_version: 'v1.2.0-rc.1+42', release_url: null }) });
+  assert.equal($('#update-link').hidden, true);
+  assert.equal(discuss.hidden, false);
+  assert.equal(discuss.getAttribute('href'), 'https://panel-assistant.io/go/discuss?v=1.2.0-rc.1%2B42');
+  await pending(hass);
+  assert.equal(discuss.hidden, true);
+  assert.equal(discuss.getAttribute('href'), null);
+});
+
 test('a store release shows its version, notes and Home Assistant\'s own update dialog', async () => {
   markup.length = 0;
   const hass = withStore(fakeHass());
@@ -250,7 +265,7 @@ test('a hover opens the card for a moment; a click keeps it open and Escape clos
 
 test('every indicator string renders, in the owner\'s language', async () => {
   const seen = new Set();
-  const read = $ => { for (const id of ['#update-title', '#update-detail', '#update-link', '#update-prerelease', '#update-store-link', '#update-action', '#update-cancel', '#update-restart']) seen.add($(id).textContent); seen.add($('#update-button').getAttribute('aria-label')); };
+  const read = $ => { for (const id of ['#update-title', '#update-detail', '#update-link', '#update-discuss', '#update-prerelease', '#update-store-link', '#update-action', '#update-cancel', '#update-restart']) seen.add($(id).textContent); seen.add($('#update-button').getAttribute('aria-label')); };
   const restart = withStore(fakeHass(), storeState('off'));
   const one = await open(restart);
   await pending(restart);
@@ -258,7 +273,9 @@ test('every indicator string renders, in the owner\'s language', async () => {
   one.$('#update-action').fire('click');
   read(one.$);
   restart.callService = async () => { throw Error('refused'); };
-  one.$('#update-restart').fire('click'); await tick();
+  one.$('#update-restart').fire('click');
+  read(one.$);
+  await tick();
   read(one.$);
   const store = withStore(fakeHass());
   const two = await open(store);
@@ -347,4 +364,27 @@ test('notes that failed to load are asked for again on the next opening', async 
   $('#update-button').fire('click'); await tick();
   assert.equal(calls, 2);
   assert.deepEqual($('#update-notes').children.map(item => item.textContent), ['Back']);
+});
+
+test('a confirmed restart is said to be under way and not offered again until Home Assistant is back', async () => {
+  const hass = withStore(fakeHass(), storeState('off'));
+  const { $ } = await open(hass);
+  const offered = () => !$('#update-actions').hidden && !$('#update-action').hidden;
+  await pending(hass);
+  $('#update-button').fire('click');
+  assert.equal(offered(), true);
+  $('#update-action').fire('click');
+  $('#update-restart').fire('click'); await tick();
+  assert.deepEqual(hass.services, [['homeassistant', 'restart']]);
+  assert.equal($('#update-pop').hidden, false);
+  assert.equal(offered(), false, 'a restart under way is not offered again');
+  assert.equal($('#update-detail').textContent, 'Home Assistant is restarting…');
+  // The store's setting can still change while Home Assistant shuts down.
+  await integrationStatus(hass, { pending: PENDING, store_prerelease: { state: 'on', store: 'hacs', url: '/config/devices/device/x' } });
+  assert.equal(offered(), false, 'a push before the restart does not offer it again');
+  // Home Assistant is back: what it reports now decides.
+  hass.connection.listeners.get('ready')(); await tick();
+  assert.equal(visible($), false);
+  await pending(hass);
+  assert.equal(offered(), true, 'a build still waiting after the reconnect is offered');
 });

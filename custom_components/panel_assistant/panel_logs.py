@@ -29,28 +29,30 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
-from yarl import URL
 
 from .const import DOMAIN
-from .device import panel_display_name
-from .transport import _panel_did
+from .identity_records import _panel_did
+from .log_policy import _LEVELS, _http_url
+from .panel_names import attached_panels, panel_display_name
+from .runtime import DATA_PANEL_LOGS, async_get_log_router, async_get_shared_settings
+from .shared_settings import async_setup_shared_settings
+from .subscription_end import send_ended
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
+from .transport_sessions import (
+    SIDEBAR_SESSION,
+    SIGNAL_SIDEBAR,
+    async_get_sessions,
+    async_sidebar_changed,
+    session_manages,
+)
+from .ui_relay import async_manage
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
     from .transport_sessions import PanelSession
 
-DATA_PANEL_LOGS = "panel_logs"
 _RECEIPT_SAVE_DELAY = 5 * 60
-_LEVELS = {
-    2: logging.DEBUG,
-    3: logging.DEBUG,
-    4: logging.INFO,
-    5: logging.WARNING,
-    6: logging.ERROR,
-    7: logging.CRITICAL,
-}
 _SEVERITIES = {2: 7, 3: 7, 4: 6, 5: 4, 6: 3, 7: 2}
 # The All panels Logs tab shows what Panel Assistant received, from memory only.
 # Per panel it keeps the newest 500 records and at most 256 KiB of message text,
@@ -161,72 +163,6 @@ class _LiveLogs:
             self.on_lines(self, None)
 
 
-def validate_policy(value: dict[str, Any]) -> dict[str, Any]:
-    """Validate persisted and administrator-supplied fleet policy alike."""
-    sources = value.get("sources")
-    if not isinstance(sources, dict) or any(
-        source not in {"app", "system"}
-        or type(level) is not int
-        or level not in _LEVELS
-        for source, level in sources.items()
-    ):
-        raise vol.Invalid("invalid log sources")
-    destination = value.get("destination")
-    if destination is not None:
-        if not isinstance(destination, dict):
-            raise vol.Invalid("invalid log destination")
-        protocol = destination.get("protocol")
-        if protocol == "home_assistant":
-            destination = {"protocol": "home_assistant"}
-        elif isinstance(protocol, str) and protocol in {"udp", "tcp", "http"}:
-            host, port = destination.get("host"), destination.get("port")
-            if (
-                not isinstance(host, str)
-                or not host.strip()
-                or len(host) > 2048
-                or any(ord(c) < 32 for c in host)
-                or type(port) is not int
-                or not 1 <= port <= 65535
-            ):
-                raise vol.Invalid("invalid log endpoint")
-            destination = {"protocol": protocol, "host": host.strip(), "port": port}
-            if protocol == "http":
-                _http_url(destination)
-            elif any(c in host for c in "/@?# "):
-                raise vol.Invalid("expected a syslog host")
-        else:
-            raise vol.Invalid("unknown log destination")
-    result: dict[str, Any] = {"destination": destination, "sources": dict(sources)}
-    also_home_assistant = value.get("also_home_assistant", False)
-    if type(also_home_assistant) is not bool:
-        raise vol.Invalid("invalid Home Assistant log choice")
-    if (
-        also_home_assistant
-        and destination
-        and destination["protocol"] != "home_assistant"
-    ):
-        result["also_home_assistant"] = True
-    return result
-
-
-def _http_url(destination: dict[str, Any]) -> URL:
-    host = destination["host"]
-    try:
-        url = URL(host) if "://" in host else URL.build(scheme="http", host=host)
-        if (
-            url.scheme not in {"http", "https"}
-            or not url.host
-            or url.user
-            or url.fragment
-        ):
-            raise ValueError
-        return (
-            url if url.explicit_port is not None else url.with_port(destination["port"])
-        )
-    except (ValueError, TypeError) as err:
-        raise vol.Invalid("expected an HTTP endpoint") from err
-
-
 class PanelLogRouter:
     """Deliver panel log batches; delivery tasks retain no queue or retry state."""
 
@@ -284,15 +220,10 @@ class PanelLogRouter:
     @property
     def policy(self) -> dict[str, Any]:
         """The one fleet policy, kept with the other shared settings."""
-        from .shared_settings import async_get_shared_settings
-
         return async_get_shared_settings(self.hass).logs
 
     async def async_configure(self, policy: dict[str, Any]) -> None:
         """Save once for the fleet; shared settings deliver it to each panel."""
-        from .shared_settings import async_get_shared_settings
-        from .transport_sessions import async_sidebar_changed
-
         await async_get_shared_settings(self.hass).async_set_logs(policy)
         async_sidebar_changed(self.hass, "logs")
 
@@ -304,8 +235,6 @@ class PanelLogRouter:
     @callback
     def saved_sinks(self) -> dict[str, dict[str, Any]]:
         """Offer only live granted panels' saved destinations while unset."""
-        from .transport_sessions import async_get_sessions
-
         if self.policy["destination"] is not None:
             return {}
         sessions = async_get_sessions(self.hass)
@@ -426,8 +355,6 @@ class PanelLogRouter:
     @callback
     def reconcile(self) -> None:
         """Follow every managed panel's sources exactly while Off and viewed."""
-        from .transport_sessions import async_get_sessions, session_manages
-
         wanted: dict[tuple[str, str], PanelSession] = {}
         if self._wants_live():
             sessions = async_get_sessions(self.hass)
@@ -511,8 +438,6 @@ class PanelLogRouter:
             self.remember(live.session.entry_id, live.session.did, records)
 
     async def _follow(self, live: _LiveLogs) -> None:
-        from .ui_relay import async_manage
-
         session = live.session
         if live.stopped.is_set():
             return  # Released before this deferred follow ran: nothing to ask for.
@@ -555,8 +480,6 @@ class PanelLogRouter:
     @callback
     def panel_logs(self, entry_id: str) -> str:
         """Whether one panel sends its logs to Panel Assistant now, or why not."""
-        from .transport_sessions import async_get_sessions
-
         if self.policy["destination"] is None:
             return "off"
         session = async_get_sessions(self.hass).get(entry_id)
@@ -601,8 +524,6 @@ class PanelLogRouter:
         )
 
     def _current(self, session: PanelSession) -> bool:
-        from .transport_sessions import async_get_sessions
-
         return (
             async_get_sessions(self.hass).for_request(session.token, session.connection)
             is session
@@ -667,7 +588,13 @@ class PanelLogRouter:
             if not reliable and self._current(session):
                 self.remember(session.entry_id, session.did, delivery_records)
             async with asyncio.timeout(10):
-                if not self._current(session) or (reliable and destination is None):
+                if not self._current(session):
+                    return
+                if reliable and destination is None:
+                    # Sent before the panel took its emptied grant.
+                    session.connection.send_error(
+                        msg["id"], "logs_not_granted", "No log destination is set."
+                    )
                     return
                 if delivery_records and destination is not None:
                     if destination["protocol"] == "home_assistant" or policy.get(
@@ -851,13 +778,6 @@ def _syslog(session: PanelSession, item: dict[str, Any]) -> str:
     )
 
 
-@callback
-def async_get_log_router(hass: HomeAssistant) -> PanelLogRouter:
-    """Return the installation-wide router initialized during domain setup."""
-    router: PanelLogRouter = hass.data[DOMAIN][DATA_PANEL_LOGS]
-    return router
-
-
 def _panel_title(hass: HomeAssistant, entry_id: str) -> str:
     entry = hass.config_entries.async_get_entry(entry_id)
     return panel_display_name(hass, entry) if entry is not None else entry_id
@@ -869,7 +789,7 @@ def _policy_view(hass: HomeAssistant, router: PanelLogRouter) -> dict[str, Any]:
     destination = policy["destination"] or {}
     sources = policy["sources"]
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        attached_panels(hass),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
     sessions_by_did = {
@@ -907,8 +827,6 @@ def _policy_view(hass: HomeAssistant, router: PanelLogRouter) -> dict[str, Any]:
 
 
 def _session_did(hass: HomeAssistant, entry_id: str) -> str | None:
-    from .transport_sessions import async_get_sessions
-
     session = async_get_sessions(hass).get(entry_id)
     return None if session is None else session.did
 
@@ -1020,6 +938,7 @@ def ws_fleet_logs(
     def unsubscribe() -> None:
         stop_listening()
         stop_viewing()
+        send_ended(connection, msg["id"])
 
     connection.subscriptions[msg["id"]] = unsubscribe
     connection.send_result(msg["id"])
@@ -1028,13 +947,10 @@ def ws_fleet_logs(
 
 async def async_setup_panel_logs(hass: HomeAssistant) -> None:
     """Load fleet settings before the transport accepts hello."""
-    from .shared_settings import async_setup_shared_settings
-
     await async_setup_shared_settings(hass)
     router = PanelLogRouter(hass)
     await router.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_PANEL_LOGS] = router
-    from .transport_sessions import SIDEBAR_SESSION, SIGNAL_SIDEBAR
 
     @callback
     def changed(_entry_id: str | None, topic: str | None) -> None:

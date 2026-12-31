@@ -1,10 +1,11 @@
 """Repairs that say what to install first when a panel and Panel Assistant disagree.
 
 Panel Assistant serves one native protocol (``PROTOCOL_MIN``..``PROTOCOL_MAX``).
-A panel whose app speaks an older one is refused at hello, so its entities read
+A panel whose app speaks another one is refused at hello, so its entities read
 unavailable; its health line still answers, and says which protocol it speaks,
-so its entry is told the app it needs (``panel_app_too_old``). The update entity
-already offers that app, installed over ADB, which needs no session.
+so its entry is told which side to update: the app (``panel_app_too_old``) or
+Panel Assistant (``panel_app_too_new``). For a too old app the update entity
+already offers a newer one, installed over ADB, which needs no session.
 
 A panel still on the old ha-paneld app id is refused: this
 release installs nothing beside the old app and moves no panel off it. Setup
@@ -26,14 +27,16 @@ from .client import PanelHealth
 from .const import (
     DOMAIN,
     INTEGRATION_VERSION,
+    PROTOCOL_MAX,
     REQUIRED_APP_VERSION,
     help_url,
 )
-from .device import panel_display_name
+from .panel_names import panel_display_name
 from .transport_sessions import async_get_sessions
 from .update_policy import overlaps
 
 ISSUE_PANEL_APP_TOO_OLD: Final = "panel_app_too_old"
+ISSUE_PANEL_APP_TOO_NEW: Final = "panel_app_too_new"
 ISSUE_OLD_APP_NEEDS_090: Final = "old_app_needs_090"
 
 
@@ -51,7 +54,7 @@ def _required_app_version() -> str:
 
 
 def app_too_old_issue_id(entry_id: str) -> str:
-    """Return the Repairs issue ID saying one entry's panel needs a newer app."""
+    """Return the Repairs issue ID saying one entry's panel needs an update."""
     return f"{ISSUE_PANEL_APP_TOO_OLD}_{entry_id}"
 
 
@@ -99,14 +102,25 @@ def speaks_this_protocol(health: PanelHealth) -> bool:
     return health.protocol is not None and overlaps(*health.protocol)
 
 
+def app_mismatch(health: PanelHealth) -> str | None:
+    """Name the Repair for an app and Panel Assistant that cannot work together.
+
+    A panel still on the old app id has its own Repair, which says what to
+    install first; two Repairs asking for one install would read as two jobs.
+    """
+    if speaks_this_protocol(health) or runs_old_app(health):
+        return None
+    if health.protocol is not None and health.protocol[0] > PROTOCOL_MAX:
+        return ISSUE_PANEL_APP_TOO_NEW
+    return ISSUE_PANEL_APP_TOO_OLD
+
+
 @callback
 def async_evaluate_app_too_old(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Raise or clear ``panel_app_too_old`` from the latest health read.
+    """Raise or clear the Repair naming the side to update, from the latest health.
 
     A live session means the hello was accepted, so the app speaks this
     protocol. A failed read keeps the last health, so it changes nothing.
-    A panel still on the old app id has its own Repair, which says what to
-    install first; two Repairs asking for one install would read as two jobs.
     """
     issue_id = app_too_old_issue_id(entry.entry_id)
     if async_get_sessions(hass).get(entry.entry_id) is not None:
@@ -116,7 +130,8 @@ def async_evaluate_app_too_old(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if coordinator is None or coordinator.data is None:
         return
     health: PanelHealth = coordinator.data.health
-    if speaks_this_protocol(health) or runs_old_app(health):
+    mismatch = app_mismatch(health)
+    if mismatch is None:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
     ir.async_create_issue(
@@ -126,8 +141,8 @@ def async_evaluate_app_too_old(hass: HomeAssistant, entry: ConfigEntry) -> None:
         is_fixable=False,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=ISSUE_PANEL_APP_TOO_OLD,
-        learn_more_url=help_url("repair", issue=ISSUE_PANEL_APP_TOO_OLD),
+        translation_key=mismatch,
+        learn_more_url=help_url("repair", issue=mismatch),
         translation_placeholders={
             "panel": panel_display_name(hass, entry),
             "version": health.version,

@@ -16,12 +16,12 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
-from homeassistant.util.file import WriteError
 from yarl import URL
 
 from .client import _version_key
 from .const import DOMAIN
 from .release import ReleaseResolutionError, _async_fetch_bounded
+from .store_save import async_save_or_log
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,6 +43,12 @@ def full_notes_url(version: str) -> str:
             v=version, component="panel-app"
         )
     )
+
+
+def discussion_link(version: str) -> str:
+    """Link the update dialog to the release announcement."""
+    url = URL("https://panel-assistant.io/go/discuss").with_query(v=version)
+    return f"[Discuss this release]({url})"
 
 
 def _valid_summaries(document: Any) -> dict[str, str] | None:
@@ -100,13 +106,9 @@ async def _async_summaries(hass: HomeAssistant) -> dict[str, str]:
                 _LOGGER.debug("Release summaries unreadable; keeping the last copy")
             elif summaries != cache["summaries"]:
                 cache["summaries"] = summaries
-                try:
-                    await cache["store"].async_save(
-                        {"schema": 1, "summaries": summaries}
-                    )
-                except WriteError as err:
-                    # A cache: Core 2027.1 (#195133) raises where it used to log.
-                    _LOGGER.warning("Could not save release summaries: %s", err)
+                await async_save_or_log(
+                    cache["store"], {"schema": 1, "summaries": summaries}
+                )
     current: dict[str, str] = cache["summaries"]
     return current
 
@@ -198,7 +200,10 @@ async def async_release_notes(
     else:
         notes = "\n\n".join(f"## {version}\n\n{text}" for version, text in releases)
     link = full_notes_url(offered)
-    if link in notes:
-        return notes
-    more = f"[Full release notes]({link})"
-    return f"{notes}\n\n{more}" if notes else more
+    discussion = discussion_link(offered)
+    parts = [notes] if notes else []
+    if link not in notes:
+        parts.append(f"[Full release notes]({link})")
+    if discussion not in notes:
+        parts.append(discussion)
+    return "\n\n".join(parts)

@@ -7,10 +7,10 @@ import math
 import re
 import unicodedata
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from .client import InvalidResponseError
+from .client_errors import InvalidResponseError
 from .const import (
     MAX_ANDROID_INTEGER,
     MAX_STATUS_CAPABILITIES,
@@ -26,6 +26,7 @@ from .const import (
 from .panel_storage import StorageUsage, parse_storage_usage
 from .release import strict_json_hooks
 from .transport_protocol import _CODE_PATTERN, MAX_FEATURES
+from .vendor_provisioning import META_PORTAL_DEVICES
 from .webview import WebViewStatus, parse_webview
 
 type StatusValue = str | bool | int | float | list[str] | None
@@ -74,10 +75,25 @@ class PanelStatus:
     #: Digest of what a restore of this panel would put back; None when the
     #: app does not report one (apps before Panel Assistant kept its backups).
     backup_fingerprint: str | None = None
+    device_admin_active: bool | None = None
+    device_admin_required: bool | None = None
     device_setup_complete: bool = False
+    vendor_setup_required: bool | None = None
+    #: Android's device codename (``Build.DEVICE``) and package verifier setting
+    #: ("unset" when the panel has none); None when the app does not report them.
+    device_codename: str | None = None
+    package_verifier_enable: str | None = None
     #: Why the panel's ADB recovery is unavailable: the helper's fixed code (app
     #: 1.0.9 on); None when it is ready or the app does not say.
     adb_recovery_unavailable: str | None = None
+
+    @property
+    def meta_portal(self) -> bool:
+        """Whether this is a Meta Portal, for older apps by its maker's name."""
+        return self.device_codename in META_PORTAL_DEVICES or (
+            self.panel_assistant_device is not None
+            and self.panel_assistant_device.manufacturer == "Meta"
+        )
 
     @property
     def certificate_untrusted(self) -> bool:
@@ -97,6 +113,13 @@ class PanelStatus:
             "screen_lock_secure": self.screen_lock_secure,
             "transport_refusal": self.transport_refusal,
             "backup_fingerprint": self.backup_fingerprint,
+            "device_admin": {
+                "active": self.device_admin_active,
+                "required": self.device_admin_required,
+            },
+            "vendor_setup_required": self.vendor_setup_required,
+            "device_codename": self.device_codename,
+            "package_verifier_enable": self.package_verifier_enable,
             "adb_recovery_unavailable": self.adb_recovery_unavailable,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
@@ -456,6 +479,29 @@ _PROXIMITY_FIELDS: dict[str, FieldValidator] = {
 }
 
 
+def running_renderer(status: PanelStatus) -> str:
+    """Panels predating renderer reporting run the system WebView."""
+    return (status.webview.renderer_engine if status.webview else None) or "webview"
+
+
+def can_ring(status: PanelStatus | None) -> bool:
+    """Only the built-in WebView shows the call card. Try if not yet known."""
+    return status is None or (
+        running_renderer(status) == "webview"
+        and (status.renderer is None or status.renderer.get("mode") == "builtin")
+    )
+
+
+def web_viewer_too_old(status: PanelStatus | None) -> bool:
+    """Whether the panel says its WebView cannot open the dashboard at all.
+
+    The app checks this before it loads the page, and only another engine
+    changes the answer.
+    """
+    renderer = status.renderer if status is not None else None
+    return renderer is not None and renderer.get("outcome") == "bridge_unavailable"
+
+
 def home_ui_allows(status: PanelStatus, *, setup: bool = False) -> bool:
     """Accept only a fresh, complete HOME proof for this completion path.
 
@@ -635,13 +681,49 @@ def parse_backup_fingerprint(value: object) -> str | None:
     return None
 
 
-def _device_setup_complete(value: object) -> bool:
-    # Completion needs both explicit JSON booleans from the app.
+def _parse_device_setup(value: object) -> tuple[bool | None, bool | None, bool]:
+    """Parse ``device_setup`` commissioning facts into (active, required, complete).
+
+    Completion needs explicit JSON booleans from the app: vendor setup not
+    required, and device admin matching whether the profile's screen-off route
+    can use it (older apps omit ``admin_required`` and require active).
+    """
+    if not isinstance(value, dict):
+        return None, None, False
+    raw_active = value.get("admin_active")
+    raw_required = value.get("admin_required")
+    raw_vendor = value.get("vendor_setup_required")
+    admin_active = raw_active if isinstance(raw_active, bool) else None
+    admin_required = raw_required if isinstance(raw_required, bool) else None
+    if "admin_required" in value and admin_required is None:
+        return admin_active, None, False
+    if admin_active is None or not isinstance(raw_vendor, bool):
+        return admin_active, admin_required, False
+    expected_admin = True if admin_required is None else admin_required
     return (
-        isinstance(value, dict)
-        and value.get("admin_active") is True
-        and value.get("vendor_setup_required") is False
+        admin_active,
+        admin_required,
+        raw_vendor is False and admin_active is expected_admin,
     )
+
+
+def _setup_facts(value: object) -> dict[str, Any]:
+    """The other ``device_setup`` facts; one that is not usable is unknown."""
+    if not isinstance(value, dict):
+        return {}
+
+    def text(key: str) -> str | None:
+        try:
+            return _short_text(value.get(key))
+        except InvalidResponseError:
+            return None
+
+    required = value.get("vendor_setup_required")
+    return {
+        "vendor_setup_required": required if isinstance(required, bool) else None,
+        "device_codename": text("device"),
+        "package_verifier_enable": text("package_verifier_enable"),
+    }
 
 
 def parse_status_response(body: str) -> PanelStatus:
@@ -663,6 +745,13 @@ def parse_status_response(body: str) -> PanelStatus:
     if install_capability not in (None, "api", "none"):
         raise InvalidResponseError
 
+    admin_active, admin_required, setup_complete = _parse_device_setup(
+        parsed.get("device_setup")
+    )
+
+    renderer = _sanitize_component(
+        parsed, "renderer", _RENDERER_FIELDS, frozenset({"mode", "state"})
+    )
     return PanelStatus(
         warning_count=warning_count,
         capability_count=capability_count,
@@ -676,7 +765,10 @@ def parse_status_response(body: str) -> PanelStatus:
         ),
         **_network_adb(parsed.get("network_adb")),
         backup_fingerprint=parse_backup_fingerprint(parsed.get("backup")),
-        device_setup_complete=_device_setup_complete(parsed.get("device_setup")),
+        device_admin_active=admin_active,
+        device_admin_required=admin_required,
+        device_setup_complete=setup_complete,
+        **_setup_facts(parsed.get("device_setup")),
         zigbee_gateway=_sanitize_component(
             parsed,
             "zigbee_gateway",
@@ -688,9 +780,7 @@ def parse_status_response(body: str) -> PanelStatus:
             parsed, "storage_health", _STORAGE_FIELDS, frozenset({"state"})
         ),
         storage_usage=parse_storage_usage(parsed.get("storage_usage")),
-        renderer=_sanitize_component(
-            parsed, "renderer", _RENDERER_FIELDS, frozenset({"mode", "state"})
-        ),
+        renderer=renderer,
         home_ui=_sanitize_component(
             parsed,
             "home_ui",
@@ -716,7 +806,11 @@ def parse_status_response(body: str) -> PanelStatus:
         proximity=_sanitize_component(
             parsed, "proximity", _PROXIMITY_FIELDS, frozenset({"state"})
         ),
-        webview=parse_webview(parsed["webview"])
+        webview=replace(
+            parse_webview(parsed["webview"]),
+            bridge_unavailable=renderer is not None
+            and renderer.get("outcome") == "bridge_unavailable",
+        )
         if parsed.get("webview") is not None
         else None,
     )

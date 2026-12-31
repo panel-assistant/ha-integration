@@ -10,7 +10,7 @@ import copy
 import json
 import re
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.auth.permissions.const import POLICY_READ
@@ -18,6 +18,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .entity_filter_analyzer import is_entity_id
+from .entity_filter_document_schema import _new
+from .entity_filter_seed_schema import _valid_date
 from .entity_filter_source import SOURCE_IDENTITY_VERSION
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 
@@ -30,6 +32,7 @@ RAW_DASHBOARD_LIMIT = 128
 RAW_GLOBAL_ID_LIMIT = 65_536
 RAW_GLOBAL_BYTE_LIMIT = 67_108_864
 RAW_RETENTION_DAYS = 30
+ACTIVITY_SAVE_INTERVAL = timedelta(hours=6)
 _MAX_COUNTER = 2**53 - 1
 
 
@@ -152,16 +155,6 @@ def _expire_raw(raw: dict[str, Any], now: Any) -> dict[str, Any] | None:
     return updated
 
 
-def _valid_date(value: Any) -> bool:
-    if not isinstance(value, str):
-        return False
-    try:
-        date = dt_util.parse_datetime(value)
-        return date is not None and date.tzinfo is not None
-    except ValueError, TypeError:
-        return False
-
-
 async def async_restore_evidence(documents: EntityFilterDocuments) -> None:
     """Validate/expire diagnostic additions without invalidating manual fields."""
     diagnostic_count = raw_ids = raw_size = 0
@@ -228,6 +221,62 @@ async def async_restore_evidence(documents: EntityFilterDocuments) -> None:
                 diagnostic_count += 1
 
 
+def _findings(raw: dict[str, Any] | None) -> dict[str, bool]:
+    """Return which ids were reported, and whether each was missing.
+
+    The rest of a row describes its latest report: the view, stream, context and
+    time. One page load can send several shapes of report for the same ids.
+    """
+    return {
+        entity_id: row["missing"]
+        for entity_id, row in (raw or {}).get("ids", {}).items()
+    }
+
+
+def _activity(doc: dict[str, Any]) -> dict[str, str]:
+    """Return each time that decides when evidence expires, by id.
+
+    The empty id stands for the dashboard. Its renders count only while it holds
+    no reports, because retained reports keep it whatever its last render was.
+    """
+    raw = doc.get("raw_observations")
+    if raw is None:
+        return {"": doc["diagnostic_activity"]}
+    rows = {entity_id: row["last_seen"] for entity_id, row in raw["ids"].items()}
+    return {"": raw["last_activity"], **rows}
+
+
+def mark_activity(
+    documents: EntityFilterDocuments, dashboard: str, *, changed: bool
+) -> None:
+    """Save new evidence at once, and a repeated time once its saved one is old.
+
+    A panel that keeps reloading reports the same ids every few minutes. How and
+    when they were last reported stays current in memory and joins any other save.
+    No saved time falls a whole interval behind, so a restart moves the 30-day
+    expiry of any id forward by less than that, however long it was idle before.
+    """
+    live = _activity(documents.documents[dashboard])
+    saved = documents.activity_saved.get(dashboard)
+    if changed or saved is None or _behind(saved, live):
+        documents.activity_saved[dashboard] = live
+        documents._raw_dirty.add(dashboard)
+
+
+def _behind(saved: dict[str, str], live: dict[str, str]) -> bool:
+    """Return whether a saved time is an interval old, or ahead of a clock set back."""
+    # One report gives all its ids the same time, so few pairs differ.
+    moved = {(saved.get(key), time) for key, time in live.items()}
+    return any(
+        before is None
+        or not timedelta(0)
+        <= datetime.fromisoformat(time) - datetime.fromisoformat(before)
+        < ACTIVITY_SAVE_INTERVAL
+        for before, time in moved
+        if before != time
+    )
+
+
 async def async_record_observation(
     documents: EntityFilterDocuments,
     user: Any,
@@ -247,8 +296,6 @@ async def async_record_observation(
     When given, ``admitted`` receives the ids this report recorded, the only
     ids a caller may treat as admitted from it.
     """
-    from .entity_filter_documents import _new
-
     async with documents.lock:
         metadata = dashboard_metadata(documents, user, dashboard)
         if metadata is None or (active is not None and not active()):
@@ -264,7 +311,7 @@ async def async_record_observation(
         elif doc["identity"] != metadata["identity"]:
             # Keep manual state until the normal retirement path archives it.
             # Raw evidence cannot affect either incarnation's effective set.
-            documents._retired_contexts.add(dashboard)
+            documents.retirement._retired_contexts.add(dashboard)
         await async_expire_evidence(documents, dt_util.utcnow())
         previous = doc.get("raw_observations")
         all_raw = [
@@ -381,7 +428,11 @@ async def async_record_observation(
         doc["raw_observations"] = raw
         documents.documents[dashboard] = doc
         doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
-        documents._raw_dirty.add(dashboard)
+        mark_activity(
+            documents,
+            dashboard,
+            changed=previous is None or _findings(raw) != _findings(previous),
+        )
         documents.schedule("raw_observation")
         if admitted is not None:
             admitted.extend(accepted_ids)

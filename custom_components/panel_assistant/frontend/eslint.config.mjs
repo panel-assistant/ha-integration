@@ -12,6 +12,10 @@ export default [
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      'no-unused-private-class-members': 'error',
+      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
+    },
   },
   {
     files: ['tests/**/*.{js,mjs}'],

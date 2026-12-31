@@ -29,6 +29,7 @@ from aiohttp import ClientConnectorError
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from homeassistant import config_entries
+from homeassistant.components.backup import CreateBackupStage
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import Event, HomeAssistant, callback
@@ -44,6 +45,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from yarl import URL
 
+from custom_components.panel_assistant import backup as backup_platform
 from custom_components.panel_assistant import (
     device_setup,
     feed_coordinator,
@@ -70,26 +72,27 @@ from custom_components.panel_assistant.app_identity import (
 )
 from custom_components.panel_assistant.build_feed import BuildDownloadError
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
+    normalize_address,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
     UpdateBusyError,
     UpdateRejectedError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
 )
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.panel_backup import async_setup_panel_backups
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
@@ -100,8 +103,8 @@ from custom_components.panel_assistant.provisioning import (
 )
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
-    panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
@@ -110,8 +113,15 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateSnapshot,
 )
 
+from .backup_helpers import (
+    backup_manager,
+    kept_backups,
+    report_backup,
+    report_backup_failed,
+)
 from .http_fakes import FakeResponse, FakeSession
 from .install_adb_fakes import _install_fakes, _preflight_output, _section
+from .patch_bindings import set_everywhere
 from .test_install_adb import signer  # noqa: F401
 from .test_install_adb_grants import (
     _panel_value,
@@ -247,6 +257,11 @@ class _GitHub:
 
     def get(self, url: URL, **_kwargs: Any) -> FakeResponse:
         self.requests.append(str(url))
+        if (
+            url.name in ("renderers.json", "beta.renderers.json")
+            and str(url) not in self._responses
+        ):
+            return _Response(404, b"", url)
         if (
             str(url) == "https://panel-assistant.io/releases/v1.json"
             and str(url) not in self._responses
@@ -447,6 +462,27 @@ async def test_adb_only_panel_offers_the_host_release(
     assert delivered.await_args.args[1].tag == TAG
 
 
+async def test_an_update_goes_ahead_after_a_failed_home_assistant_backup(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
+) -> None:
+    """The backup an update needs does not wait on one that never reported its end."""
+    manager = await backup_manager(hass)
+    store = await async_setup_panel_backups(hass)
+    entity, client = await _entity(hass, monkeypatch, _GitHub(key))
+    report_backup(manager, CreateBackupStage.HOME_ASSISTANT)
+    await backup_platform.async_pre_backup(hass)
+    report_backup_failed(manager)
+
+    install = hass.async_create_task(entity.async_install(None, backup=False))
+    done, _ = await asyncio.wait({install}, timeout=5)
+    store.release()  # whatever the outcome, leave nothing waiting behind
+    await install
+
+    assert done
+    client.async_commit_apk.assert_awaited_once_with("tok-1")
+    assert len(await kept_backups(hass, "entry-id")) == 1
+
+
 async def test_a_stable_update_is_staged_by_home_assistant_not_fetched_by_the_panel(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -522,6 +558,25 @@ async def test_a_retried_commit_checks_the_offer_again(
     _assert_translated(error.value, "update_unavailable")
     client.async_commit_apk.assert_awaited_once_with("tok-1")
     client.async_discard_apk.assert_awaited_once_with("tok-1")
+
+
+async def test_an_offer_withdrawn_during_the_backup_is_not_uploaded(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
+) -> None:
+    """The backup and download can take minutes: the offer is checked after them."""
+    entity, client = await _entity(hass, monkeypatch, _GitHub(key))
+
+    async def backup() -> bytes:
+        entity.coordinator.data = _snapshot("1.0.1", "3000", PACKAGE_ID)
+        return _backup()
+
+    client.async_backup_panel.side_effect = backup
+
+    with pytest.raises(HomeAssistantError) as error:
+        await entity.async_install(None, backup=False)
+
+    _assert_translated(error.value, "update_unavailable")
+    client.async_stage_apk.assert_not_awaited()
 
 
 async def test_accepted_update_projects_restart_when_panel_disappears(
@@ -1237,8 +1292,11 @@ async def _lan_grant_repair_panel(
     monkeypatch.setattr(
         update_errors, "async_request_adb_authorization", request_authorization
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     monkeypatch.setattr(
         update_route, "async_revalidate_install_target", AsyncMock(return_value=pinned)
@@ -1582,7 +1640,8 @@ async def test_shared_release_selects_compatible_stable_and_prerelease_candidate
         replace(artifact, version="0.9.13-rc1", tag="v0.9.13-rc1"),
         replace(artifact, version="0.9.12", tag="v0.9.12"),
     ]
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         release_catalog,
         "async_resolve_update_candidates",
         AsyncMock(

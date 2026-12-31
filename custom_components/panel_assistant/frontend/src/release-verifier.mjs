@@ -1,4 +1,5 @@
-import { MAX_FEED_BYTES, buildTagPackageId, buildTagVersionCode, descriptorIdentityValid,
+import { MAX_RENDERER_BYTES, MAX_GECKO_APK, apkLimit, isRendererAbi, geckoName,
+  MAX_FEED_BYTES, buildTagPackageId, buildTagVersionCode, descriptorIdentityValid,
   isBuildTag, isBuildVersionName, isGithubTag, isStableTag } from './release-identity.mjs';
 import { exactKeys, fullMatch } from './shared.mjs';
 
@@ -11,7 +12,8 @@ aJpQsDUJoX42xsRvA1hkRCpnWdEs1Bwfyv0ztlOxj7MxeFrFxWc3mnUyGhsn6rCT
 O+ygQ2m7FHp3D5t1+wFIendluEzUC+y9MpUHmoyq/lFrVuA8EOiy1U+z7Lr1vBWf
 LQIDAQAB`;
 import {
-  BUILD_FEED_SCHEMAS, INSTALL_DESCRIPTOR_SCHEMAS, PACKAGE_ID, isLaunchComponent,
+  BUILD_FEED_SCHEMAS, INSTALL_DESCRIPTOR_SCHEMAS, LEGACY_LAUNCH_COMPONENT, LEGACY_PACKAGE_ID,
+  PACKAGE_ID, isLaunchComponent,
 } from './app-identity.mjs';
 
 const SIGNER = 'ac6193307fb0b70113aae205d7549406f96e063bc5491b67b1d5694a34b0e339';
@@ -83,21 +85,26 @@ async function releaseKey(injected) {
   return injected;
 }
 
-/** Strict parsing only: returned data is NOT authenticated. For format conformance. */
-export function parseUnauthenticatedDescriptor(body, { tag, apkSha256 }) {
+/** Strict parsing only: returned data is NOT authenticated. For format conformance.
+ * `allowOldApp` also reads the old app's descriptor, for saved jobs only. */
+export function parseUnauthenticatedDescriptor(body, { tag, apkSha256, allowRenderer = false,
+  allowOldApp = false }) {
   try {
     requireValid((isGithubTag(tag) || isBuildTag(tag)) && fullMatch(HASH, apkSha256));
     const text = ascii(bytes(body, 4096));
     const d = JSON.parse(text);
     requireValid(record(d));
-    requireValid(JSON.stringify(Object.keys(d).sort()) === JSON.stringify(FIELDS));
+    const variant = allowRenderer && d.renderer === 'gecko';
+    const fields = variant ? [...FIELDS, 'renderer'].sort() : FIELDS;
+    requireValid(exactKeys(d, fields));
     requireValid(INSTALL_DESCRIPTOR_SCHEMAS.includes(d.schema) && descriptorIdentityValid(d, tag, apkSha256) &&
-      d.apkSha256 === apkSha256 && d.packageId === PACKAGE_ID &&
-      d.signerCertificateSha256 === SIGNER &&
-      isLaunchComponent(d.packageId, d.launchComponent));
-    requireValid(integer(d.apkSize, 64 * 1024 * 1024) &&
+      d.apkSha256 === apkSha256 && d.signerCertificateSha256 === SIGNER &&
+      (isLaunchComponent(d.packageId, d.launchComponent) || (allowOldApp &&
+        d.packageId === LEGACY_PACKAGE_ID && d.launchComponent === LEGACY_LAUNCH_COMPONENT)));
+    requireValid(integer(d.apkSize, apkLimit(d)) &&
       integer(d.versionCode, 2147483647) && integer(d.minSdk, 100));
-    requireValid(supportedAbis(d.supportedAbis));
+    requireValid(variant ? Array.isArray(d.supportedAbis) && d.supportedAbis.length === 1 &&
+      isRendererAbi(d.supportedAbis[0]) : supportedAbis(d.supportedAbis));
     const dbPattern = /^hapaneld-db:v1:ha-paneld\.db:([1-9][0-9]{0,9}):([1-9][0-9]{0,9})$/;
     requireValid(fullMatch(dbPattern, d.databaseCompatibility));
     const db = dbPattern.exec(d.databaseCompatibility);
@@ -106,7 +113,7 @@ export function parseUnauthenticatedDescriptor(body, { tag, apkSha256 }) {
     // All accepted strings are ASCII, integers bounded: JS and Python canonical
     // encodings coincide here. Exact comparison also rejects duplicate keys,
     // escaped spellings, floats/exponents, extra whitespace and missing newline.
-    const canonical = JSON.stringify(Object.fromEntries(FIELDS.map((k) => [k, d[k]]))) + '\n';
+    const canonical = JSON.stringify(Object.fromEntries(fields.map((k) => [k, d[k]]))) + '\n';
     requireValid(text === canonical);
     Object.freeze(d.supportedAbis);
     return Object.freeze(d);
@@ -132,10 +139,51 @@ function feedBuild(entry) {
   return entry;
 }
 
+// Keep the default metadata independently verifiable. Only the signed companion
+// can substitute a single-ABI APK for that exact default release.
+async function rendererDescriptor(companion, descriptor, channel, commit, key) {
+  if (!companion) return descriptor;
+  const { manifest, signature, abi } = companion;
+  requireValid(await crypto.subtle.verify(ALGORITHM, key, signature, manifest));
+  const text = ascii(manifest);
+  const doc = JSON.parse(text);
+  requireValid(exactKeys(doc, FEED_FIELDS) && doc.schema === 'panel-assistant-renderers-v1' &&
+    doc.channel === channel && Array.isArray(doc.builds) && doc.builds.length <= MAX_FEED_BUILDS &&
+    text === `${canonicalJson(doc)}\n`);
+  const seen = new Set();
+  let selected;
+  for (const group of doc.builds) {
+    requireValid(exactKeys(group, ['defaultSha256', 'packageId', 'versionCode', 'versionName', 'commit', 'variants']) &&
+      fullMatch(HASH, group.defaultSha256) && !seen.has(group.defaultSha256) && fullMatch(COMMIT, group.commit) &&
+      group.packageId === PACKAGE_ID && integer(group.versionCode, 2147483647) && isBuildVersionName(group.versionName) &&
+      Array.isArray(group.variants) && group.variants.length === 2);
+    seen.add(group.defaultSha256);
+    const abis = new Set();
+    for (const v of group.variants) {
+      requireValid(exactKeys(v, ['renderer', 'abi', 'apkPath', 'apkSize', 'apkSha256', 'signerCertificateSha256',
+        'minSdk', 'protocolMin', 'protocolMax']) &&
+        v.renderer === 'gecko' && isRendererAbi(v.abi) && !abis.has(v.abi) && integer(v.apkSize, MAX_GECKO_APK) &&
+        fullMatch(HASH, v.apkSha256) && !seen.has(v.apkSha256) && v.signerCertificateSha256 === SIGNER &&
+        integer(v.minSdk, 100) && integer(v.protocolMin, v.protocolMax) && integer(v.protocolMax, 2147483647) &&
+        v.apkPath === (channel === 'release' ? geckoName(descriptor.releaseTag, v.abi) : `apks/${v.apkSha256}.apk`));
+      abis.add(v.abi);
+      seen.add(v.apkSha256);
+      if (group.defaultSha256 !== descriptor.apkSha256 || v.abi !== abi) continue;
+      requireValid(group.packageId === descriptor.packageId && group.versionName === descriptor.versionName &&
+        group.versionCode === descriptor.versionCode && (!commit || group.commit === commit));
+      selected = { ...descriptor, renderer: 'gecko', supportedAbis: [abi], apkSize: v.apkSize,
+        minSdk: v.minSdk, apkSha256: v.apkSha256, apkName: v.apkPath.split('/').pop() };
+    }
+  }
+  requireValid(selected);
+  return parseUnauthenticatedDescriptor(encoder.encode(`${canonicalJson(selected)}\n`),
+    { tag: descriptor.releaseTag, apkSha256: selected.apkSha256, allowRenderer: true });
+}
+
 // The feed is authenticated as exact bytes, then held to its closed canonical
 // shape. The chosen build becomes the same v1 descriptor a GitHub release
 // carries, so everything after this point handles both alike.
-async function verifyFeedBundle(bundle, expectedTag, verificationKey) {
+async function verifyFeedBundle(bundle, expectedTag, verificationKey, companion) {
   requireValid(exactKeys(bundle, ['feed', 'feedSignature', 'tag']) && bundle.tag === expectedTag);
   const code = buildTagVersionCode(expectedTag);
   requireValid(code !== null);
@@ -163,10 +211,11 @@ async function verifyFeedBundle(bundle, expectedTag, verificationKey) {
   };
   // The job store re-reads this exact descriptor later: prove now that it will.
   const canonical = `${JSON.stringify(Object.fromEntries(FIELDS.map((k) => [k, descriptor[k]])))}\n`;
-  return parseUnauthenticatedDescriptor(encoder.encode(canonical), { tag: expectedTag, apkSha256: build.apkSha256 });
+  const base = parseUnauthenticatedDescriptor(encoder.encode(canonical), { tag: expectedTag, apkSha256: build.apkSha256 });
+  return rendererDescriptor(companion, base, document.channel, build.commit, key);
 }
 
-async function verifyGithubBundle(bundle, expectedRcTag, verificationKey) {
+async function verifyGithubBundle(bundle, expectedRcTag, verificationKey, companion) {
   const { tag } = bundle;
   requireValid(isGithubTag(tag) && (expectedRcTag === null ? isStableTag(tag) :
     isGithubTag(expectedRcTag) && tag === expectedRcTag));
@@ -184,7 +233,7 @@ async function verifyGithubBundle(bundle, expectedRcTag, verificationKey) {
   // apkName is already bound to this tag, this app's asset name.
   const authenticated = parseUnauthenticatedDescriptor(descriptor, { tag, apkSha256: hash });
   requireValid(line === `${hash}  ${authenticated.apkName}\n`);
-  return authenticated;
+  return rendererDescriptor(companion, authenticated, 'release', null, key);
 }
 
 /** Authenticate the signed metadata and cross-bind exact tag, checksum and descriptor.
@@ -195,9 +244,13 @@ async function verifyGithubBundle(bundle, expectedRcTag, verificationKey) {
  */
 export async function verifyReleaseBundle(bundle, { expectedRcTag = null } = {}, verificationKey = undefined) {
   try {
+    const { rendererManifest, rendererSignature, rendererAbi, ...base } = bundle;
+    const companion = rendererManifest === undefined && rendererSignature === undefined && rendererAbi === undefined
+      ? null : { manifest: bytes(rendererManifest, MAX_RENDERER_BYTES),
+        signature: bytes(rendererSignature, 256, true), abi: rendererAbi };
     const authenticated = expectedRcTag !== null && isBuildTag(expectedRcTag)
-      ? await verifyFeedBundle(bundle, expectedRcTag, verificationKey)
-      : await verifyGithubBundle(bundle, expectedRcTag, verificationKey);
+      ? await verifyFeedBundle(base, expectedRcTag, verificationKey, companion)
+      : await verifyGithubBundle(base, expectedRcTag, verificationKey, companion);
     return Object.freeze({ kind: 'authenticated-release-metadata', descriptor: authenticated });
   } catch { throw new ReleaseVerificationError(); }
 }

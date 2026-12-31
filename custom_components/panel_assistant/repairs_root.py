@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlowResult
@@ -12,11 +12,16 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .repairs_send import SEND_STEPS, RepairReportFlow
+from .repairs_send import RepairReportFlow
 from .status import PanelStatus
+from .support_page import SUPPORT_STEP
 from .transport_protocol import CAPABILITY_COMMANDS
 from .transport_sessions import async_get_sessions, async_send_command
+
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
 
 ISSUE_PANEL_ROOT_LOST = "panel_root_lost"
 
@@ -31,8 +36,6 @@ def async_reconcile_root_issue(
     hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus
 ) -> None:
     """Only an explicit observation raises or clears the warning."""
-    from .device import panel_display_name
-
     issue_id = root_issue_id(entry.entry_id)
     if status.root_lost_since_boot is True:
         ir.async_create_issue(
@@ -72,15 +75,13 @@ class PanelRootLostFlow(RepairReportFlow):
             return await self.async_step_confirm_restart()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm_restart", *SEND_STEPS],
+            menu_options=["confirm_restart", SUPPORT_STEP],
             description_placeholders=self.menu_placeholders(),
         )
 
     async def async_step_confirm_restart(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        from .device import panel_display_name
-
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
@@ -88,12 +89,10 @@ class PanelRootLostFlow(RepairReportFlow):
         if not claim_panel_operation(self.hass, self._entry_id):
             return self.async_abort(reason="panel_busy")
         try:
-            from .coordinator import HaPaneldDataUpdateCoordinator
-
-            coordinator = getattr(
+            coordinator: HaPaneldDataUpdateCoordinator | None = getattr(
                 getattr(entry, "runtime_data", None), "coordinator", None
             )
-            if not isinstance(coordinator, HaPaneldDataUpdateCoordinator):
+            if coordinator is None:
                 return self.async_abort(reason="root_unreadable")
             session = async_get_sessions(self.hass).get(self._entry_id)
             previous = coordinator.data

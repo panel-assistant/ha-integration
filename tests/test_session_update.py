@@ -15,21 +15,29 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
 from homeassistant.components import persistent_notification
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.components.repairs import repairs_flow_manager
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.translation import async_get_translations
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import async_test_home_assistant
 
 from custom_components.panel_assistant import (
     blob,
+    failure_store,
     feed_coordinator,
     panel_backup,
     session_carrier,
     transport_protocol,
+    update_policy,
+    update_progress,
     update_staging,
 )
 from custom_components.panel_assistant import update as panel_update
@@ -37,16 +45,26 @@ from custom_components.panel_assistant.app_identity import (
     PACKAGE_ID,
 )
 from custom_components.panel_assistant.blob import BlobTransferError, async_get_blobs
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
     UpdateBusyError,
-    normalize_address,
 )
-from custom_components.panel_assistant.const import BACKUP_PATH, DOMAIN
+from custom_components.panel_assistant.const import (
+    BACKUP_PATH,
+    CONF_DEVICE_SETUP_OWED,
+    DOMAIN,
+)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.failure_issues import raise_install_issue
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_BEFORE_UPDATE,
     TRIGGER_CHANGE,
@@ -56,15 +74,21 @@ from custom_components.panel_assistant.panel_backup import (
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
+from custom_components.panel_assistant.panel_storage import StorageUsage
 from custom_components.panel_assistant.repairs_failure import (
-    async_support_report,
-    panel_failure_issue_id,
+    async_failure_events,
+    async_record_update_bundle,
+    async_record_update_failure,
 )
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
 from custom_components.panel_assistant.rest_api_fallback import paired_session_required
-from custom_components.panel_assistant.session_carrier import SessionCarrier
+from custom_components.panel_assistant.runtime import async_get_panel_updates
+from custom_components.panel_assistant.session_carrier import (
+    PanelRestoreRefusedError,
+    SessionCarrier,
+)
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
@@ -75,8 +99,10 @@ from custom_components.panel_assistant.update_errors import _UpdateRefusalError
 from tests.backup_helpers import archive_entries, kept_backups
 from tests.loop_io_guard import LoopIoGuard
 
+from .patch_bindings import set_everywhere
 from .test_apk_submission_storage import _atomic_writer
 from .test_availability import UPDATE_ENTITY, _load, _load_offline
+from .test_embed import LoopClock
 from .test_lan_staged_update import (  # noqa: F401
     APK,
     SIGNER,
@@ -158,6 +184,13 @@ class FakePanel:
         # The HTTP calls the update made, each with whether a session was up.
         self.http_calls: list[tuple[str, bool]] = []
 
+        self.pauses: dict[str, tuple[asyncio.Event, asyncio.Event]] = {}
+
+    def pause(self, op: str) -> tuple[asyncio.Event, asyncio.Event]:
+        """Signal the next request and hold its answer until released."""
+        self.pauses[op] = asyncio.Event(), asyncio.Event()
+        return self.pauses[op]
+
     async def connect(self, build: tuple[str, str, int] = OLD) -> None:
         self.build = build
         if self.http is None:
@@ -218,6 +251,9 @@ class FakePanel:
     async def _handle(self, ws: Any, session: str, event: dict[str, Any]) -> bool:
         op, args = event["op"], event.get("args", {})
         self.ops.append(op)
+        if pause := self.pauses.pop(op, None):
+            pause[0].set()
+            await pause[1].wait()
         if op in self.approve_first:
             await self._reply(ws, session, event, ("pending_approval", None, None))
             await _real_sleep(self.approval_delay)
@@ -380,6 +416,9 @@ async def offline(
         assert not entity.coordinator.reachable
         panel.http_calls = http_calls
         yield entity, panel
+        # Home Assistant never added this entity, so nothing else cancels the app
+        # compile that a finished update starts in the background.
+        entity._cancel_post_update_compile()
         await panel.close()
 
 
@@ -508,6 +547,113 @@ async def test_an_unreachable_panel_updates_over_its_session(
     for name in _HTTP_STAGING_CALLS:
         getattr(HaPaneldClient, name).assert_not_awaited()
     assert all(not session_up for _name, session_up in panel.http_calls)
+
+
+@pytest.mark.parametrize("reloaded", [False, True], ids=["left-alone", "reloaded"])
+async def test_an_entry_reload_during_an_update_does_not_make_it_fail(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,  # noqa: F811
+    key: Any,  # noqa: F811
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    reloaded: bool,
+) -> None:
+    """The panel installs the build it was sent, so the owner sees no failure.
+
+    The entry reloads after the panel took the app and before it restarts into
+    it, as when the owner presses Reload. Only the panel, GitHub and the clock are
+    fake.
+    """
+    github = _GitHub(key, package_id=PACKAGE_ID)
+    monkeypatch.setattr(feed_coordinator, "async_get_clientsession", lambda _h: github)
+    monkeypatch.setattr(update_staging, "async_get_clientsession", lambda _h: github)
+    _block_update_http(hass, monkeypatch)
+    panel = FakePanel(hass, hass_ws_client, hass_client, hass_read_only_access_token)
+
+    async def installing(_args: dict[str, Any]) -> list[Answer]:
+        # The app keeps answering on its old build while Android installs.
+        panel.install = {"running": True, "component": "APK", "message": ""}
+        return [("applied", None, {"status": "started"})]
+
+    panel.answers["install.apk.commit"] = installing
+    clock = LoopClock(hass, monkeypatch)
+
+    async def pass_time(seconds: int) -> None:
+        for _ in range(seconds):
+            await clock.skip(1)
+            # Let the panel's answers cross the real websocket.
+            await _real_sleep(0.02)
+
+    def shown() -> dict[str, Any]:
+        state = hass.states.get(UPDATE_ENTITY)
+        assert state is not None
+        return dict(state.attributes)
+
+    with _http_blocked():
+        entry = await _load_offline(hass, hass_read_only_user.id, DID)
+        await panel.connect()
+        await pass_time(31)
+        await hass.async_block_till_done()
+        assert shown()["installed_version"] == OLD[0]
+        assert shown()["latest_version"] == VERSION
+
+        install = asyncio.create_task(
+            hass.services.async_call(
+                "update", "install", {"entity_id": UPDATE_ENTITY}, blocking=True
+            )
+        )
+        async with asyncio.timeout(60):
+            while "install.apk.commit" not in panel.ops:
+                assert not install.done(), install
+                await pass_time(1)
+            # The update now follows the installation on the panel.
+            sent = len(panel.ops)
+            while "install.status" not in panel.ops[sent:]:
+                assert not install.done(), install
+                await pass_time(1)
+
+        if reloaded:
+            assert await hass.config_entries.async_reload(entry.entry_id)
+            assert entry.state is ConfigEntryState.LOADED
+        # A reload ends the panel's session, so both cases lose and reopen it.
+        await panel.close()
+        await panel.connect()
+        await pass_time(10)
+        assert not install.done()
+
+        # Android replaces the app, which comes back on the new build.
+        await panel.close()
+        panel.install = {"running": False, "component": "", "message": ""}
+        await panel.connect(NEW)
+        await pass_time(45)
+        assert shown()["installed_version"] == VERSION
+
+        # Longer than the whole time an update may take.
+        for _ in range(300):
+            if install.done():
+                break
+            await pass_time(1)
+        assert install.done()
+        issue = ir.async_get(hass).async_get_issue(
+            DOMAIN, panel_failure_issue_id(f"update:{entry.entry_id}")
+        )
+        outcome = {
+            "service_error": install.exception() and str(install.exception()),
+            "repair": issue and issue.translation_key,
+            "webview_step_ran": "webview.observe" in panel.ops,
+        }
+        await panel.close()
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert outcome == {
+        "service_error": None,
+        "repair": None,
+        "webview_step_ran": True,
+    }
 
 
 async def test_session_update_succeeds_when_backup_reclaim_cannot_run(
@@ -829,7 +975,9 @@ async def test_legacy_busy_backup_retry_gates_update(
         assert notice_id not in notices
     else:
         error = await _refused(entity)
-        assert error.translation_key == "update_busy"
+        assert error.translation_key == (
+            "update_busy" if result == "busy" else "panel_backup_failed"
+        )
         assert "install.apk" not in panel.ops
         assert "install.apk.commit" not in panel.ops
         assert panel.fetched is None
@@ -874,7 +1022,7 @@ async def test_busy_backup_retry_cannot_keep_archive_after_retarget_during_inges
         assert release.wait(10)
         return verify(data)
 
-    monkeypatch.setattr(panel_backup, "verify_panel_backup", pause_verification)
+    set_everywhere(monkeypatch, panel_backup, "verify_panel_backup", pause_verification)
     install = asyncio.create_task(_install(entity))
     try:
         async with asyncio.timeout(5):
@@ -1104,6 +1252,30 @@ async def test_a_busy_upload_slot_reads_as_busy(
     assert not async_get_blobs(hass)._transfers
 
 
+async def test_room_lost_while_the_update_is_prepared_asks_the_panel_for_nothing(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Even a refused request makes the panel drop the upload it already holds."""
+    entity, panel = offline
+    room = PropertyMock(return_value=StorageUsage(1, None, None, {}, len(APK)))
+    monkeypatch.setattr(HaPaneldDataUpdateCoordinator, "reported_storage_usage", room)
+    blobs = async_get_blobs(hass)
+    register = blobs.async_download
+
+    async def lose_room(*args: Any) -> Any:
+        registered = await register(*args)
+        room.return_value = StorageUsage(2, None, None, {}, len(APK) - 1)
+        return registered
+
+    monkeypatch.setattr(blobs, "async_download", lose_room)
+
+    error = await _refused(entity)
+
+    assert error.translation_key == "update_no_space"
+    assert "install.apk" not in panel.ops
+    assert not blobs._transfers
+
+
 @pytest.mark.parametrize(
     ("error", "expected"),
     [
@@ -1142,8 +1314,22 @@ async def test_a_refused_stage_maps_like_its_http_status(
             {"ok": False, "error": "blob-unavailable"},
             "it could not download the update from Home Assistant (blob-unavailable)",
         ),
-        ("install.apk", {"ok": False, "error": "a-future-code"}, "a-future-code"),
-        ("install.apk.commit", {"status": "stale-or-missing"}, "stale-or-missing"),
+        (
+            "install.apk",
+            {"ok": False, "error": "a-future-code"},
+            'it answered "a-future-code"',
+        ),
+        (
+            "install.apk",
+            {"ok": False, "error": "not-an-apk"},
+            "it could not read the update file it received (not-an-apk)",
+        ),
+        (
+            "install.apk.commit",
+            {"status": "stale-or-missing"},
+            "it no longer has the downloaded update, so start the update again "
+            "(stale-or-missing)",
+        ),
     ],
 )
 async def test_a_staging_refusal_names_the_panels_reason(
@@ -1211,7 +1397,7 @@ async def test_a_commit_refusal_keeps_its_receipt_unless_not_dispatched(
 
     assert error.translation_key == expected
     if expected == "update_refused_by_panel":
-        assert error.translation_placeholders["reason"] == "stale-or-missing"
+        assert "(stale-or-missing)" in error.translation_placeholders["reason"]
     report = await async_support_report(
         hass, panel_failure_issue_id(f"update:{entity._entry_id}")
     )
@@ -1299,6 +1485,305 @@ async def paired(
     return entity, panel
 
 
+async def _drop(
+    panel: FakePanel, op: str, entity: HaPaneldUpdateEntity
+) -> asyncio.Task[None]:
+    reached, _ = panel.pause(op)
+    update = asyncio.create_task(_install(entity))
+    await asyncio.wait_for(reached.wait(), 5)
+    await panel.close()
+    return update
+
+
+@pytest.mark.parametrize("op", ["backup", "install.apk"])
+async def test_short_drop_repeats_only_the_interrupted_transfer(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch, op: str
+) -> None:
+    entity, panel = paired
+    clock = LoopClock(hass, monkeypatch)
+    changes = []
+    hass.bus.async_listen(ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, changes.append)
+    update = await _drop(panel, op, entity)
+    await clock.skip(6)
+    await panel.connect()
+    await update
+    await hass.async_block_till_done()
+
+    assert entity.installed_version == VERSION
+    assert panel.ops.count("backup") == (2 if op == "backup" else 1)
+    assert panel.ops.count("install.apk") == (2 if op == "install.apk" else 1)
+    assert panel.ops.count("install.apk.commit") == 1
+    assert panel.fetched == APK
+    assert await kept_backups(hass, entity._entry_id)
+    assert not panel.http_calls
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    assert not [e for e in changes if e.data["issue_id"] == issue_id]
+
+
+async def _restart_repairs(hass: HomeAssistant, entry_id: str) -> None:
+    """Rebuild Repairs from the saved report as at startup."""
+    hass.data.pop(failure_store._DATA_KEY)
+    ir.async_delete_issue(hass, DOMAIN, panel_failure_issue_id(f"update:{entry_id}"))
+    await async_restore_update_failure(hass, entry_id)
+
+
+async def test_long_drop_leaves_automatic_updates_free_to_install(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entity, panel = paired
+    entry_id = entity._entry_id
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    with monkeypatch.context() as short:
+        short.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0.05)
+        update = await _drop(panel, "install.apk", entity)
+        with pytest.raises(HomeAssistantError) as error:
+            await update
+    assert error.value.translation_key == "panel_session_required"
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    await _restart_repairs(hass, entry_id)
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert await async_failure_events(hass, issue_id) == []
+    assert not entity.in_progress
+
+    # The next normal pass must really try the declared app again.
+    updates = async_get_panel_updates(hass)
+    assert updates is not None
+    await panel.connect()
+    await entity.coordinator.async_refresh()
+    monkeypatch.setattr(update_policy, "PAIRED_APP", (VERSION, NEW[2]))
+    await updates.async_set_enabled(True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert panel.ops.count("install.apk") == 2
+    assert panel.ops.count("install.apk.commit") == 1
+    assert panel.build == NEW
+
+
+@pytest.mark.parametrize("op", ["backup", "install.apk", "install.apk.commit"])
+async def test_core_restart_during_a_paired_update(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch, op: str
+) -> None:
+    """Only a request that could have installed the app should hold up a new pass."""
+    entity, panel = paired
+    entry_id = entity._entry_id
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    reached, _ = panel.pause(op)
+    updates = async_get_panel_updates(hass)
+    assert updates is not None
+    monkeypatch.setattr(update_policy, "PAIRED_APP", (VERSION, NEW[2]))
+    await updates.async_set_enabled(True)
+    await asyncio.wait_for(reached.wait(), 5)
+
+    async def disconnect(_event: Any) -> None:
+        await panel.close()
+
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, disconnect)
+    await asyncio.wait_for(hass.async_stop(force=True), 5)
+
+    async with async_test_home_assistant(
+        config_dir=hass.config.config_dir
+    ) as restarted:
+        await ir.async_load(restarted)
+        await restarted.config_entries.async_initialize()
+        entry = restarted.config_entries.async_get_entry(entry_id)
+        assert entry is not None
+        await async_restore_update_failure(restarted, entry_id)
+        repair = ir.async_get(restarted).async_get_issue(DOMAIN, issue_id)
+        events = await async_failure_events(restarted, issue_id)
+        await restarted.async_stop(force=True)
+        if op == "install.apk.commit":
+            assert repair is not None
+            assert CONF_DEVICE_SETUP_OWED in entry.data
+            assert any(event.get("apk_submission") for event in events)
+            assert panel.ops.count("install.apk.commit") == 1
+        else:
+            assert repair is None
+            assert CONF_DEVICE_SETUP_OWED not in entry.data
+            assert events == []
+            assert "install.apk.commit" not in panel.ops
+
+
+async def test_backup_and_upload_share_one_reconnect(
+    hass: HomeAssistant, paired: Any
+) -> None:
+    entity, panel = paired
+    update = await _drop(panel, "backup", entity)
+    reached, _ = panel.pause("install.apk")
+    await panel.connect()
+    await asyncio.wait_for(reached.wait(), 5)
+    await panel.close()
+    await panel.connect()
+    with pytest.raises(HomeAssistantError) as error:
+        await asyncio.wait_for(update, 5)
+    assert error.value.translation_key == "panel_session_required"
+    assert panel.ops.count("backup") == 2
+    assert panel.ops.count("install.apk") == 1
+    assert "install.apk.commit" not in panel.ops
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_reconnecting_during_a_busy_backup_keeps_its_target_guard(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entity, panel = paired
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0)
+    reached = asyncio.Event()
+
+    async def busy_once(_args: dict[str, Any]) -> list[Answer]:
+        del panel.answers["backup"]
+        panel.pauses["backup"] = reached, asyncio.Event()
+        return [("refused", "failed", {"error": "busy"})]
+
+    panel.answers["backup"] = busy_once
+    update = asyncio.create_task(_refused(entity))
+    await asyncio.wait_for(reached.wait(), 5)
+    await panel.close()
+    client = entity.coordinator.client
+    original = client.address
+    client.address = normalize_address("192.0.2.11")
+    client.address = original
+    await panel.connect()
+    assert (await update).translation_key == "panel_changed_during_update"
+    assert panel.ops.count("backup") == 2
+    assert "install.apk" not in panel.ops
+    assert "install.apk.commit" not in panel.ops
+
+
+async def test_long_drop_keeps_an_older_unfinished_bundle(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entity, panel = paired
+    entry_id = entity._entry_id
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    await async_record_update_bundle(hass, entry_id, VERSION, None)
+    before = await async_failure_events(hass, issue_id)
+    assert before
+    monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0.05)
+    update = await _drop(panel, "backup", entity)
+    with pytest.raises(HomeAssistantError) as error:
+        await update
+    assert error.value.translation_key == "panel_session_required"
+    await _restart_repairs(hass, entry_id)
+    assert await async_failure_events(hass, issue_id) == before
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+
+@pytest.mark.parametrize("change", ["panel", "release", "room"])
+async def test_reconnect_cannot_bypass_update_checks(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    entity, panel = paired
+    update = await _drop(panel, "install.apk", entity)
+    if change == "panel":
+        entry = hass.config_entries.async_get_entry(entity._entry_id)
+        assert entry is not None
+        hass.config_entries.async_update_entry(entry, unique_id="another-panel")
+    elif change == "release":
+        monkeypatch.setattr(StableReleaseCoordinator, "candidates_for", lambda *_: ())
+    else:
+        monkeypatch.setattr(
+            HaPaneldDataUpdateCoordinator,
+            "reported_storage_usage",
+            PropertyMock(return_value=StorageUsage(1, None, None, {}, len(APK) - 1)),
+        )
+    await panel.connect()
+    with pytest.raises(HomeAssistantError):
+        await update
+    assert panel.ops.count("install.apk") == 1
+    assert "install.apk.commit" not in panel.ops
+
+
+@pytest.mark.parametrize("op", ["install.apk.commit", "install.status"])
+async def test_drop_after_submission_keeps_the_repair_without_resending(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch, op: str
+) -> None:
+    entity, panel = paired
+    monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 0)
+    monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 2)
+    if op == "install.status":
+        panel.answers["install.apk.commit"] = AsyncMock(
+            return_value=[("applied", None, {"status": "started"})]
+        )
+    update = await _drop(panel, op, entity)
+    await panel.connect()
+    with pytest.raises(HomeAssistantError):
+        await update
+    assert panel.ops.count("install.apk") == panel.ops.count("install.apk.commit") == 1
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+
+@pytest.mark.parametrize("fails", [False, True])
+async def test_closing_try_again_leaves_the_update_running(
+    hass: HomeAssistant, paired: Any, fails: bool
+) -> None:
+    entity, panel = paired
+    assert await async_setup_component(hass, "repairs", {})
+    manager = repairs_flow_manager(hass)
+    assert manager is not None
+    entry_id = entity._entry_id
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    await async_record_update_failure(
+        hass, entry_id, "Panel", VERSION, RuntimeError("earlier")
+    )
+    reached, answer = panel.pause("install.apk")
+    if fails:
+        panel.answers["install.apk"] = AsyncMock(
+            return_value=[("refused", "failed", {"error": "disabled"})]
+        )
+    issue = {"issue_id": issue_id}
+    flow = await manager.async_init(DOMAIN, context=issue, data=issue)
+    result = await manager.async_configure(flow["flow_id"], {"next_step_id": "retry"})
+    assert result["type"] == "progress"
+    await asyncio.wait_for(reached.wait(), 5)
+    manager.async_abort(flow["flow_id"])
+    await asyncio.sleep(0)
+    answer.set()
+    await hass.async_block_till_done()
+    repair = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if fails:
+        assert repair is not None
+        assert repair.severity == ir.IssueSeverity.WARNING
+        events = await async_failure_events(hass, issue_id)
+        assert any(e.get("translation_key") == "upload_disabled" for e in events)
+        await _restart_repairs(hass, entry_id)
+        restored = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        assert restored is not None and restored.severity == ir.IssueSeverity.WARNING
+    else:
+        assert panel.build == NEW
+        assert panel.ops.count("install.apk.commit") == 1
+        assert repair is None
+
+
+async def test_failed_update_is_a_warning_even_after_restart(
+    hass: HomeAssistant, paired: Any
+) -> None:
+    entity, panel = paired
+    panel.answers["install.apk"] = AsyncMock(
+        return_value=[("refused", "failed", {"error": "disabled"})]
+    )
+    assert (await _refused(entity)).translation_key == "upload_disabled"
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id).severity == ir.IssueSeverity.WARNING
+    await _restart_repairs(hass, entity._entry_id)
+    assert issues.async_get_issue(DOMAIN, issue_id).severity == ir.IssueSeverity.WARNING
+
+
+async def test_failed_first_install_stays_an_error(hass: HomeAssistant) -> None:
+    issue_id = panel_failure_issue_id("install:panel")
+    raise_install_issue(
+        hass,
+        issue_id,
+        {"kind": "install", "panel": "Panel", "reason": "install_failed"},
+    )
+    assert (
+        ir.async_get(hass).async_get_issue(DOMAIN, issue_id).severity
+        == ir.IssueSeverity.ERROR
+    )
+
+
 @pytest.mark.parametrize("failure", ["digest", "expired"])
 async def test_paired_busy_backup_retry_failure_notifies_to_reconnect(
     hass: HomeAssistant,
@@ -1351,17 +1836,12 @@ async def test_a_paired_update_waits_for_the_panel_session(
     hass: HomeAssistant,
     paired: tuple[HaPaneldUpdateEntity, FakePanel],
     interrupted: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     entity, panel = paired
     stages = ("backup", "install.apk", "install.apk.commit")
     malformed = {"ambiguous": "install.apk.commit", "ambiguous-backup": "backup"}
     interrupted_op = malformed.get(interrupted, interrupted)
-    reached = asyncio.Event()
-
-    async def unanswered(_args: dict[str, Any]) -> list[Answer]:
-        reached.set()
-        await asyncio.Future[None]()
-        return []
 
     async def ambiguous(_args: dict[str, Any]) -> list[Answer]:
         return [("applied", None, {})]
@@ -1376,20 +1856,20 @@ async def test_a_paired_update_waits_for_the_panel_session(
             update_staging, "async_relaunch_stopped_app", new_callable=AsyncMock
         ) as relaunch,
     ):
-        if interrupted == "disconnected":
-            await panel.close()
-            await hass.async_block_till_done()
-            error = await _refused(entity)
-        elif interrupted in malformed:
-            panel.answers[interrupted_op] = ambiguous
-            error = await _refused(entity)
-        else:
-            panel.answers[interrupted_op] = unanswered
-            update = asyncio.create_task(_refused(entity))
-            async with asyncio.timeout(5):
-                await reached.wait()
-            await panel.close()
-            error = await update
+        with monkeypatch.context() as short:
+            short.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0.1)
+            if interrupted == "disconnected":
+                await panel.close()
+                await hass.async_block_till_done()
+                error = await _refused(entity)
+            elif interrupted in malformed:
+                panel.answers[interrupted_op] = ambiguous
+                error = await _refused(entity)
+            else:
+                update = await _drop(panel, interrupted_op, entity)
+                with pytest.raises(HomeAssistantError) as raised:
+                    await update
+                error = raised.value
 
         expected_stages = (
             list(stages[: stages.index(interrupted_op) + 1])
@@ -1651,6 +2131,35 @@ async def test_a_streamed_upload_past_the_cap_is_refused(
     assert isinstance(received.exception(), BlobTransferError)
 
 
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [
+        (
+            {"error": "blob-unavailable"},
+            "it could not download the backup from Home Assistant. "
+            "Try again in a few minutes.",
+        ),
+        (
+            {"error": "blob-mismatch"},
+            "the backup did not arrive complete. Try again.",
+        ),
+        ({"error": "a reason in words"}, "a reason in words"),
+        # Empty, so the sender's own fallback sentence is shown.
+        ({}, ""),
+    ],
+)
+async def test_a_refused_restore_says_why_in_words(
+    hass: HomeAssistant, offline: Any, body: dict[str, Any], reason: str
+) -> None:
+    entity, panel = offline
+    panel.restore_answer = ("refused", "failed", body)
+    with pytest.raises(PanelRestoreRefusedError) as refused:
+        await SessionCarrier(hass, entity._entry_id).async_restore_panel(
+            panel.backup, dry_run=False
+        )
+    assert str(refused.value) == reason
+
+
 async def test_a_busy_panel_refuses_a_restore_as_busy(
     hass: HomeAssistant, offline: Any
 ) -> None:
@@ -1661,3 +2170,55 @@ async def test_a_busy_panel_refuses_a_restore_as_busy(
         await SessionCarrier(hass, entity._entry_id).async_restore_panel(
             panel.backup, dry_run=True
         )
+
+
+def _mark_translations(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Show which words came from the catalogue, and in which language."""
+
+    async def marked(hass_: Any, language: str, *args: Any) -> dict[str, str]:
+        texts = await async_get_translations(hass_, language, *args)
+        return {name: f"[{language}] {text}" for name, text in texts.items()}
+
+    monkeypatch.setattr(update_staging, "async_get_translations", marked, raising=False)
+    hass.config.language = "de"
+
+
+def _backup_notice(hass: HomeAssistant, entity: HaPaneldUpdateEntity) -> Any:
+    notice_id = f"panel_assistant_update_backup_failed_{entity._entry_id}"
+    return persistent_notification._async_get_or_create_notifications(hass)[notice_id]
+
+
+async def test_a_missing_backup_notice_is_in_the_owners_language(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entity, panel = offline
+    _mark_translations(hass, monkeypatch)
+    panel.backup_reference = lambda ref: {**ref, "sha256": "0" * 64}
+
+    await _install(entity)
+
+    notice = _backup_notice(hass, entity)
+    assert notice["title"].startswith("[de] ")
+    assert notice["message"].startswith("[de] ")
+    assert entity._panel_name() in notice["message"]
+
+
+async def test_a_stopped_update_notice_is_in_the_owners_language(
+    hass: HomeAssistant,
+    paired: tuple[HaPaneldUpdateEntity, FakePanel],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entity, panel = paired
+    _mark_translations(hass, monkeypatch)
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0)
+
+    async def busy(_args: dict[str, Any]) -> list[Answer]:
+        return [("refused", "failed", {"error": "busy"})]
+
+    panel.answers["backup"] = busy
+    await _refused(entity)
+
+    notice = _backup_notice(hass, entity)
+    assert notice["title"].startswith("[de] ")
+    assert notice["message"].startswith("[de] ")
+    assert entity._panel_name() in notice["message"]

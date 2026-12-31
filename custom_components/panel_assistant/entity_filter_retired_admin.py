@@ -20,22 +20,23 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
-from .entity_filter_admin import MAX_RESPONSE_BYTES, _integer, _page
-from .entity_filter_documents import (
-    DATA_DOCUMENTS,
-    EntityFilterDocuments,
-    retired_catalogue_snapshot,
-    retired_snapshot,
+from .entity_filter_admin_pages import (
+    _LIMIT,
+    _OFFSET,
+    MAX_RESPONSE_BYTES,
+    _integer,
+    _page,
 )
+from .entity_filter_documents import EntityFilterDocuments
+from .entity_filter_retirement import retired_catalogue_snapshot, retired_snapshot
 from .entity_filter_seed_schema import ManualEditError
+from .entity_filter_store import DATA_DOCUMENTS
 
 _PREFIX = "panel_assistant/entity_filter/document/retired/"
 _DATA_REGISTERED = "entity_filter_retired_admin_registered"
 _DASHBOARD = vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z"))
 _RETIRED_INCARNATION = vol.All(str, vol.Match(r"^[a-f0-9]{32}\Z"))
 _SNAPSHOT = vol.All(str, vol.Match(r"^[a-f0-9]{64}\Z"))
-_OFFSET = vol.All(_integer, vol.Range(min=0))
-_LIMIT = vol.All(_integer, vol.Range(min=1, max=100))
 
 
 def _list_page(rows: list[dict[str, Any]], msg: dict[str, Any]) -> dict[str, Any]:
@@ -115,7 +116,7 @@ async def _handle(
         else:
             try:
                 if action == "remove":
-                    result = await service.async_remove_retired(
+                    result = await service.retirement.async_remove_retired(
                         msg["dashboard"],
                         msg["retired_incarnation"],
                         retired_snapshot=msg["retired_snapshot"],
@@ -124,7 +125,7 @@ async def _handle(
                     )
                     result |= {"stored": True, "serving": False}
                 elif action == "adopt_pins":
-                    result = await service.async_adopt_retired_pins(
+                    result = await service.retirement.async_adopt_retired_pins(
                         msg["dashboard"],
                         msg["retired_incarnation"],
                         retired_snapshot=msg["retired_snapshot"],
@@ -137,9 +138,9 @@ async def _handle(
                 else:
                     async with service.lock:
                         if action == "list":
-                            snapshot = await service.async_list_retired()
+                            snapshot = await service.retirement.async_list_retired()
                         else:
-                            snapshot = await service.async_get_retired(
+                            snapshot = await service.retirement.async_get_retired(
                                 msg["dashboard"], msg["retired_incarnation"]
                             )
                     project = _list_page if action == "list" else _archive_page

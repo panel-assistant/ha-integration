@@ -20,7 +20,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import panel_backup_sweep
-from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_CHANGE,
@@ -174,7 +175,7 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
     hass_read_only_access_token: str,
     first: str,
 ) -> None:
-    from custom_components.panel_assistant.coordinator import PanelSnapshot
+    from custom_components.panel_assistant.runtime import PanelSnapshot
 
     from .test_session_update import NEW, OLD, FakePanel
     from .test_upgrade_repairs import CURRENT, _entry, _panel, _set_up
@@ -431,8 +432,8 @@ async def test_mounted_legacy_restore_observations_out_of_order(
     newer: str,
 ) -> None:
     from custom_components.panel_assistant import transport_sessions
-    from custom_components.panel_assistant.coordinator import PanelSnapshot
     from custom_components.panel_assistant.repairs_restore import restore_issue_id
+    from custom_components.panel_assistant.runtime import PanelSnapshot
     from custom_components.panel_assistant.session_carrier import SessionCarrier
 
     from .test_session_update import FakePanel
@@ -624,7 +625,7 @@ async def test_a_status_fingerprint_over_http_does_not_trigger_a_backup(
     from dataclasses import replace
 
     from custom_components.panel_assistant.client import HaPaneldClient
-    from custom_components.panel_assistant.coordinator import PanelSnapshot
+    from custom_components.panel_assistant.runtime import PanelSnapshot
 
     from .test_upgrade_repairs import CURRENT, _entry, _set_up
 

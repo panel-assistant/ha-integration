@@ -18,6 +18,7 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_jobs import async_get_install_job_manager
 
 from .config_flow_helpers import _connect_found, _start_step
+from .patch_bindings import patch_everywhere
 
 NON_LAN_HOSTS = ("100.100.1.2", "[2001:4860::123]")
 HEALTH = (
@@ -32,11 +33,11 @@ async def no_installation(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
     # The HTTP fixture has no socket; match aiohttp's released-response shape.
     monkeypatch.setattr(AiohttpClientMockResponse, "connection", None, raising=False)
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             new_callable=AsyncMock,
         ) as adb,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             new_callable=AsyncMock,
         ) as authorize,
@@ -102,7 +103,7 @@ async def test_unhealthy_non_lan_custom_endpoint_cannot_offer_installation(
 
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "add_panel"
-    assert result["errors"] == {"base": "invalid_install_address"}
+    assert result["errors"] == {"base": "custom_port_no_panel"}
     assert not hass.config_entries.async_entries(DOMAIN)
     assert [(method, str(url)) for method, url, *_ in aioclient_mock.mock_calls] == [
         ("GET", health_url)
@@ -243,3 +244,16 @@ async def test_configured_panel_outside_install_range_is_never_reinstalled(
 
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "not_answering_outside_install_range"}
+
+
+async def test_an_impossible_host_name_is_refused_as_an_address(
+    hass: HomeAssistant, aioclient_mock, no_installation
+) -> None:
+    """The owner is told the address is wrong, not that something broke."""
+    form = await _start_step(hass, "add_panel")
+    result = await hass.config_entries.flow.async_configure(
+        form["flow_id"], {CONF_ADDRESS: "wall^panel:9999"}
+    )
+
+    assert result["errors"] == {"base": "invalid_address"}
+    assert aioclient_mock.mock_calls == []

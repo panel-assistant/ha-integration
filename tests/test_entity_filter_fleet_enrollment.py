@@ -16,13 +16,11 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
-from custom_components.panel_assistant.entity_filter_documents import DATA_DOCUMENTS
-from custom_components.panel_assistant.entity_filter_runtime import (
-    async_get_filter_runtime,
-)
-from custom_components.panel_assistant.entity_filter_transport import (
+from custom_components.panel_assistant.entity_filter_observations import (
     native_filter_transport_selected,
 )
+from custom_components.panel_assistant.entity_filter_store import DATA_DOCUMENTS
+from custom_components.panel_assistant.runtime import async_get_filter_runtime
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests.test_entity_filter_documents import _config, _save
 from tests.test_management import Panel

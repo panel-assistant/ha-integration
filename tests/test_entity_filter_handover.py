@@ -713,7 +713,7 @@ async def test_final_authorization_rechecks_native_custody_and_permissions(
 ) -> None:
     peer = handover_peer
     before = await _document_and_store(peer)
-    seed = peer.service.async_seed_panel
+    seed = peer.service.seeds.async_seed_panel
     changed = False
 
     async def delayed_seed(*args: Any, **kwargs: Any) -> Any:
@@ -744,7 +744,7 @@ async def test_final_authorization_rechecks_native_custody_and_permissions(
 
     # Delay the real owner's authorization callback without replacing the owner
     # transaction: all session admission, permissions and Store writes remain real.
-    monkeypatch.setattr(peer.service, "async_seed_panel", delayed_seed)
+    monkeypatch.setattr(peer.service.seeds, "async_seed_panel", delayed_seed)
     _unavailable(await peer.finish(peer.start()))
     assert changed
     assert await _document_and_store(peer) == before
@@ -757,7 +757,7 @@ async def test_successor_after_confirmed_seed_cannot_receive_prepared_plan(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     peer = handover_peer
-    seed = peer.service.async_seed_panel
+    seed = peer.service.seeds.async_seed_panel
     replacement = await hass_ws_client(peer.hass, hass_read_only_access_token)
     confirmed = False
 
@@ -770,7 +770,7 @@ async def test_successor_after_confirmed_seed_cannot_receive_prepared_plan(
         await _open(replacement, capabilities=MANAGED)
         return result
 
-    monkeypatch.setattr(peer.service, "async_seed_panel", replace_after_save)
+    monkeypatch.setattr(peer.service.seeds, "async_seed_panel", replace_after_save)
     try:
         _unavailable(await peer.finish(peer.start()))
         assert confirmed
@@ -795,7 +795,7 @@ async def test_native_import_preserves_existing_central_manual_decisions(
         (_ORPHAN, "automatic"),
     ):
         current = await peer.service.async_get_document("lovelace")
-        await peer.service.async_set_manual_mode(
+        await peer.service.manual.async_set_manual_mode(
             "lovelace",
             entity_id,
             mode,
@@ -896,7 +896,7 @@ async def test_final_owner_lock_rechecks_every_planned_entity_without_undoing_se
         return True
 
     current = await peer.service.async_get_document("lovelace")
-    await peer.service.async_set_manual_mode(
+    await peer.service.manual.async_set_manual_mode(
         "lovelace",
         central_id,
         "pinned",

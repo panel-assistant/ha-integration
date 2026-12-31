@@ -101,6 +101,7 @@ class _PanelDevice(FakeDevice):
             assert prefix in (
                 "NOTIFICATIONS",
                 "PERMISSIONS",
+                "SHELLY_LOCKDOWN",
                 "VENDOR",
                 "VENDOR_RESTORE",
             ), command
@@ -182,6 +183,7 @@ async def test_any_panel_is_given_the_app_as_home_and_no_meta_setup(
     assert "am start" in fake.commands[-1]
 
 
+@pytest.mark.parametrize("codename", ["omni", "aloha", "cipher", "terry"])
 async def test_a_portal_gets_the_four_steps_read_back_and_recorded(
     monkeypatch: pytest.MonkeyPatch,
     signer: PythonRSASigner,  # noqa: F811
@@ -189,8 +191,10 @@ async def test_a_portal_gets_the_four_steps_read_back_and_recorded(
     descriptor: InstallDescriptor,  # noqa: F811
     caplog: pytest.LogCaptureFixture,
     tmp_path: Path,
+    codename: str,
 ) -> None:
     _portal(tmp_path)
+    (tmp_path / "prop.ro.product.device").write_text(f"{codename}\n")
     (tmp_path / "feature.android.hardware.microphone").write_text("true\n")
 
     fake = await _launch(monkeypatch, signer, target, descriptor, tmp_path)
@@ -1031,3 +1035,400 @@ async def test_a_german_chooser_with_only_system_homes_is_pressed(
 
     assert _value(tmp_path, "home") == _DASHBOARD
     assert "input tap 817 623" in _calls(tmp_path)
+
+
+async def test_deferred_first_network_setup_on_a_shelly_denies_overlay_and_keeps_home(
+    monkeypatch: pytest.MonkeyPatch,
+    signer: PythonRSASigner,  # noqa: F811
+    target: AdbInstallTarget,  # noqa: F811
+    descriptor: InstallDescriptor,  # noqa: F811
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    """First network install on a Shelly hides its overlay while HOME stays deferred."""
+    _shelly(tmp_path)
+    shelly_home = f"{_SHELLY}/.activities.MainActivity"
+    (tmp_path / "home").write_text(shelly_home + "\n")
+    (tmp_path / "incomplete.setup").touch()
+
+    await _launch(monkeypatch, signer, target, descriptor, tmp_path)
+
+    assert _value(tmp_path, "home") == shelly_home
+    assert not any(
+        call.startswith("cmd package set-home-activity") for call in _calls(tmp_path)
+    )
+    assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "deny"
+    assert _value(tmp_path, "shelly-record") == "stargate_overlay=allow"
+    assert _SHELLY_WARNING not in caplog.text
+    assert _HOME_WARNING not in caplog.text
+
+    # Removal still puts back the original mode recorded before denial.
+    _install_fakes(monkeypatch, [_PanelDevice(tmp_path)])
+    assert await async_restore_vendor_setup(target, signer) == "restored"
+    assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "allow"
+    assert not (tmp_path / "shelly-record").exists()
+
+
+@pytest.mark.parametrize(
+    ("device", "version", "expected"),
+    [
+        ("Jenna", "2.8.6", True),
+        ("jenna", "2.8.6-a461cb29b", True),
+        ("JENNA", "20261208-133308/2.8.6-a461cb29b", True),
+        ("blake", "2.8.7-ae4f77ca9", True),
+        ("Cally", "2.8.10", True),
+        ("maverick", "2.9.0", True),
+        ("dayna", "3.0.0", True),
+        ("SAWD-3A", "2.8.6", True),
+        ("SAWD-4A1XE10US0", "2.8.7", True),
+        ("SAWD-5A", "2.8.6-rc1", True),
+        ("SAWD-6A1XX10EU0", "2.8.6", True),
+        ("Jenna", "2.8.5", False),
+        ("Jenna", "2.8.5-abc", False),
+        ("Jenna", "20261001-000000/2.8.5-abc", False),
+        ("Jenna", "2.5.4", False),
+        ("Jenna", "1.9.9", False),
+        ("Jenna", "", False),
+        ("Jenna", None, False),
+        ("Jenna", "unknown", False),
+        ("Jenna", "2.8", False),
+        ("Jenna", "a/b/2.8.6", False),
+        ("stargate", "2.8.6", False),
+        ("pegasus", "2.8.7", False),
+        ("shelly_wd", "2.8.6", False),
+        ("SAWD-0A1XX10EU1", "2.8.6", False),
+        ("SAWD-2J", "2.8.6", False),
+        ("omni", "2.8.6", False),
+        ("generic", "2.8.6", False),
+        ("", "2.8.6", False),
+        (None, "2.8.6", False),
+    ],
+)
+def test_shelly_keeps_home_screen_decision(
+    device: str | None, version: str | None, expected: bool
+) -> None:
+    assert vendor_provisioning.shelly_keeps_home_screen(device, version) is expected
+
+
+def test_shelly_home_lockdown_command_and_parser(tmp_path: Path) -> None:
+    nonce = "a" * 32
+    (tmp_path / "prop.ro.product.device").write_text("Jenna\n")
+    (tmp_path / f"version.{_SHELLY}").write_text("20261208-133308/2.8.6-a461cb29b\n")
+    raw = _run_on_stand_in_panel(
+        vendor_provisioning.shelly_home_lockdown_command(nonce), tmp_path
+    ).decode()
+    lines = raw.splitlines()
+    assert lines[0] == f"HAPANELD_SHELLY_LOCKDOWN_BEGIN:{nonce}"
+    assert lines[-1] == f"HAPANELD_SHELLY_LOCKDOWN_END:{nonce}:0"
+    assert vendor_provisioning.parse_shelly_home_lockdown(lines[1:-1]) is True
+
+    (tmp_path / f"version.{_SHELLY}").write_text("2.8.5\n")
+    raw_old = _run_on_stand_in_panel(
+        vendor_provisioning.shelly_home_lockdown_command(nonce), tmp_path
+    ).decode()
+    assert (
+        vendor_provisioning.parse_shelly_home_lockdown(raw_old.splitlines()[1:-1])
+        is False
+    )
+
+    with pytest.raises(vendor_provisioning.VendorResponseError):
+        vendor_provisioning.parse_shelly_home_lockdown(["garbage"])
+    with pytest.raises(vendor_provisioning.VendorResponseError):
+        vendor_provisioning.shelly_home_lockdown_command("not-a-nonce")
+
+
+@pytest.mark.parametrize(
+    ("device", "version", "home", "keep_overlay", "should_hide", "expect_probe"),
+    [
+        (
+            "Jenna",
+            "20261208-133308/2.8.6-a461cb29b",
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            True,
+            True,
+        ),
+        (
+            "Jenna",
+            "2.8.7-ae4f77ca9",
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            True,
+            True,
+        ),
+        (
+            "SAWD-4A",
+            "2.8.6",
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            True,
+            True,
+        ),
+        (
+            "Jenna",
+            "2.8.6-a461cb29b",
+            f"{_SHELLY}/.activities.SplashActivity",
+            True,
+            False,
+            False,
+        ),
+        (
+            "Jenna",
+            "2.8.5",
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            False,
+            True,
+        ),
+        (
+            "Jenna",
+            None,
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            False,
+            True,
+        ),
+        (
+            "stargate",
+            "2.8.6",
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            False,
+            False,
+        ),
+        (
+            "pegasus",
+            "2.8.7",
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            False,
+            False,
+        ),
+        (
+            "SAWD-2J",
+            "2.8.6",
+            f"{_SHELLY}/.activities.SplashActivity",
+            False,
+            False,
+            False,
+        ),
+        (
+            "Jenna",
+            "2.8.7-ae4f77ca9",
+            "com.other.launcher/.Home",
+            False,
+            False,
+            False,
+        ),
+    ],
+    ids=[
+        "jenna-286-hidden",
+        "jenna-287-hidden",
+        "sawd4a-286-hidden",
+        "jenna-286-shown-kept",
+        "jenna-285-unchanged",
+        "jenna-unreadable-unchanged",
+        "gen1-stargate-no-probe",
+        "gen1-pegasus-no-probe",
+        "gen1-sawd2j-no-probe",
+        "third-party-home-no-probe",
+    ],
+)
+async def test_deferred_setup_hides_shelly_buttons_without_home_only_on_lockdown(
+    target: AdbInstallTarget,  # noqa: F811
+    descriptor: InstallDescriptor,  # noqa: F811
+    tmp_path: Path,
+    device: str,
+    version: str | None,
+    home: str,
+    keep_overlay: bool,
+    should_hide: bool,
+    expect_probe: bool,
+) -> None:
+    """Deferred setup grant hides Shelly buttons without HOME only on 2.8.6+."""
+    from custom_components.panel_assistant.install_adb import (
+        _async_repair_app_permissions,
+    )
+
+    _shelly(tmp_path)
+    (tmp_path / "prop.ro.product.device").write_text(f"{device}\n")
+    if version is not None:
+        (tmp_path / f"version.{_SHELLY}").write_text(f"{version}\n")
+    (tmp_path / "home").write_text(f"{home}\n")
+    (tmp_path / "refuse.home").touch()
+    fake = _PanelDevice(tmp_path)
+    recorded_overlay: list[str] = []
+
+    chooser = await _async_repair_app_permissions(
+        fake,
+        target,
+        descriptor.package_id,
+        descriptor.launch_component,
+        deferred_setup=True,
+        keep_shelly_overlay=keep_overlay,
+        on_shelly_overlay=recorded_overlay.append,
+    )
+
+    assert chooser == "other_home"
+    assert any("SHELLY_LOCKDOWN" in cmd for cmd in fake.commands) is expect_probe
+    if should_hide:
+        assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "deny"
+        assert _value(tmp_path, "shelly-record") == "stargate_overlay=allow"
+        assert recorded_overlay == ["deny"]
+    else:
+        assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "allow"
+        assert not (tmp_path / "shelly-record").exists()
+        assert recorded_overlay == []
+
+
+async def test_deferred_setup_on_portal_never_runs_shelly_lockdown_probe(
+    target: AdbInstallTarget,  # noqa: F811
+    descriptor: InstallDescriptor,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    from custom_components.panel_assistant.install_adb import (
+        _async_repair_app_permissions,
+    )
+
+    _portal(tmp_path)
+    (tmp_path / "home").write_text("com.vendor.launcher/.Home\n")
+    (tmp_path / "refuse.home").touch()
+    fake = _PanelDevice(tmp_path)
+
+    chooser = await _async_repair_app_permissions(
+        fake,
+        target,
+        descriptor.package_id,
+        descriptor.launch_component,
+        deferred_setup=True,
+    )
+
+    assert chooser == "other_home"
+    assert not any("SHELLY_LOCKDOWN" in cmd for cmd in fake.commands)
+    assert not (tmp_path / "restore-record").exists()
+
+
+async def test_shelly_keeps_home_screen_skips_typed_local_commands(
+    target: AdbInstallTarget,  # noqa: F811
+) -> None:
+    from dataclasses import replace as dc_replace
+
+    from custom_components.panel_assistant.install_adb import (
+        _async_shelly_keeps_home_screen,
+    )
+
+    class UnusedCommands:
+        async def run(self, *_args: Any) -> dict[str, str]:
+            raise AssertionError("typed commands must not be called")
+
+    typed_target = dc_replace(target, local_commands=UnusedCommands())
+    assert await _async_shelly_keeps_home_screen(FakeDevice([]), typed_target) is False
+
+
+async def test_shelly_keeps_home_screen_returns_false_on_vendor_response_error(
+    monkeypatch: pytest.MonkeyPatch,
+    target: AdbInstallTarget,  # noqa: F811
+) -> None:
+    from custom_components.panel_assistant import install_adb
+
+    monkeypatch.setattr(install_adb, "token_hex", lambda _n: NONCES[0])
+    fake = FakeDevice([_single_output("SHELLY_LOCKDOWN", NONCES[0], ["unexpected"], 0)])
+    assert await install_adb._async_shelly_keeps_home_screen(fake, target) is False
+
+
+async def test_shelly_keeps_home_screen_propagates_transport_and_status_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    target: AdbInstallTarget,  # noqa: F811
+) -> None:
+    from adb_shell.exceptions import AdbConnectionError
+
+    from custom_components.panel_assistant import adb_protocol, install_adb
+
+    monkeypatch.setattr(install_adb, "token_hex", lambda _n: NONCES[0])
+
+    nonzero = FakeDevice(
+        [
+            _single_output(
+                "SHELLY_LOCKDOWN",
+                NONCES[0],
+                ["device:Jenna", "stargate_version:2.8.6"],
+                1,
+            )
+        ]
+    )
+    with pytest.raises(adb_protocol._MalformedAdbResponse):
+        await install_adb._async_shelly_keeps_home_screen(nonzero, target)
+
+    malformed = FakeDevice([b"not framed\n"])
+    with pytest.raises(adb_protocol._MalformedAdbResponse):
+        await install_adb._async_shelly_keeps_home_screen(malformed, target)
+
+    for exc_type in (TimeoutError, AdbConnectionError):
+
+        class FailingDevice(FakeDevice):
+            def __init__(self, err: type[Exception]) -> None:
+                super().__init__([])
+                self._err = err
+
+            async def streaming_shell(
+                self, command: str, **kwargs: Any
+            ) -> AsyncIterator[bytes]:
+                raise self._err("dropped")
+                yield b""  # pragma: no cover
+
+        with pytest.raises(exc_type):
+            await install_adb._async_shelly_keeps_home_screen(
+                FailingDevice(exc_type), target
+            )
+
+
+@pytest.mark.parametrize(
+    ("home", "keep_overlay", "should_hide"),
+    [
+        (f"{_SHELLY}/.activities.SplashActivity", False, True),
+        ("android/com.android.internal.app.ResolverActivity", False, True),
+        (f"{_SHELLY}/.activities.SplashActivity", True, False),
+        ("com.other.launcher/.Home", False, False),
+    ],
+    ids=[
+        "shelly-home-hidden",
+        "resolver-home-hidden",
+        "shelly-home-shown",
+        "third-party-home-untouched",
+    ],
+)
+async def test_deferred_first_network_setup_on_shelly_respects_third_party_home(
+    target: AdbInstallTarget,  # noqa: F811
+    descriptor: InstallDescriptor,  # noqa: F811
+    tmp_path: Path,
+    home: str,
+    keep_overlay: bool,
+    should_hide: bool,
+) -> None:
+    """Deferred first network install never hides buttons under third-party HOME."""
+    from custom_components.panel_assistant.install_adb import (
+        _async_repair_app_permissions,
+    )
+
+    _shelly(tmp_path)
+    (tmp_path / "home").write_text(f"{home}\n")
+    (tmp_path / "incomplete.setup").touch()
+    fake = _PanelDevice(tmp_path)
+
+    chooser = await _async_repair_app_permissions(
+        fake,
+        target,
+        descriptor.package_id,
+        descriptor.launch_component,
+        deferred_setup=False,
+        keep_shelly_overlay=keep_overlay,
+    )
+
+    assert chooser == "deferred"
+    assert _value(tmp_path, "home") == home
+    if should_hide:
+        assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "deny"
+        assert _value(tmp_path, "shelly-record") == "stargate_overlay=allow"
+    else:
+        assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "allow"
+        assert not (tmp_path / "shelly-record").exists()

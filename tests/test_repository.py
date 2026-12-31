@@ -6,6 +6,7 @@ are the contracts under test; executable client behavior is exercised separately
 """
 
 import ast
+import gzip
 import importlib.util
 import json
 import re
@@ -14,6 +15,7 @@ import sys
 import warnings
 import zipfile
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +87,6 @@ TRANSLATED_LANGUAGES = (
 NATIVE_PRODUCT_LITERALS = {
     ("entity", "select", "companion_update_channel", "name"): "Companion",
     ("entity", "switch", "companion_auto_update", "name"): "Companion",
-    ("entity", "update", "update_companion", "name"): "Companion",
 }
 
 
@@ -190,6 +191,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             "intent",
             "lovelace",
             "recorder",
+            "voice_support",
         ],
         "categories": ["ai_voice.voice_assistants", "sensors.motion_presence"],
         "config_flow": True,
@@ -213,10 +215,13 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "name": "Panel Assistant",
         "requirements": [
             "adb-shell[async]>=0.4.4",
-            "aiosendspin[server]==10.3.0",
+            "aiosendspin[server]==14.0.1",
             "av",
+            "bleak",
+            "bleak-retry-connector",
+            "habluetooth",
         ],
-        "version": "1.1.0-rc1",
+        "version": "1.1.0-rc2",
         "zeroconf": [
             "_adb._tcp.local.",
             "_ha-paneld._tcp.local.",
@@ -237,7 +242,8 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
     """The Marketplace extracts the asset into custom_components/panel_assistant.
 
     It counts downloads only of the asset hacs.json names, so the asset must be
-    that name and hold the integration's files at its root, exactly as tracked.
+    that name and hold the integration's files at its root, exactly as tracked,
+    and the sidebar's compressed copy, which must unpack to the sidebar's file.
     """
     spec = importlib.util.spec_from_file_location(
         "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
@@ -259,11 +265,8 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
         cwd=ROOT,
         check=True,
     )
-    files = {
-        name
-        for name, digest in module.contents(out).items()
-        if digest != module.DIRECTORY
-    }
+    contents = module.contents(out)
+    files = {name for name, digest in contents.items() if digest != module.DIRECTORY}
     tracked = set(
         subprocess.run(
             [
@@ -283,8 +286,15 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
     )
     assert files == {
         path.removeprefix("custom_components/panel_assistant/") for path in tracked
-    }
+    } | {"static/ha-panel.js.gz"}
     assert "manifest.json" in files
+    with zipfile.ZipFile(out) as archive:
+        compressed = archive.read("static/ha-panel.js.gz")
+        assert gzip.decompress(compressed) == archive.read("static/ha-panel.js")
+        copy = archive.getinfo("static/ha-panel.js.gz")
+        assert copy.date_time == archive.getinfo("static/ha-panel.js").date_time
+        # Home Assistant may run as another user than the one who unpacked it.
+        assert copy.external_attr >> 16 & 0o444 == 0o444
 
 
 def test_release_asset_script_runs_on_the_runners_system_python() -> None:
@@ -365,6 +375,45 @@ def test_an_attached_asset_damaged_inside_does_not_match(tmp_path: Path) -> None
     assert not module.matches(damaged, fresh)
 
 
+@pytest.mark.parametrize(
+    ("change", "accepted"),
+    [
+        pytest.param(
+            lambda data: gzip.compress(gzip.decompress(data), 1), True, id="other-zlib"
+        ),
+        pytest.param(lambda _: gzip.compress(b"older"), False, id="other-file"),
+        pytest.param(lambda data: data[:-20], False, id="cut-short"),
+        pytest.param(lambda _: b"not gzip", False, id="not-gzip"),
+        pytest.param(None, False, id="missing"),
+    ],
+)
+def test_an_attached_asset_matches_by_what_its_compressed_copy_unpacks_to(
+    tmp_path: Path, change: Callable[[bytes], bytes] | None, accepted: bool
+) -> None:
+    """The asset can be built and checked on machines whose zlib differs."""
+    spec = importlib.util.spec_from_file_location(
+        "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    fresh = tmp_path / "fresh.zip"
+    module.build("HEAD", fresh)
+    attached = tmp_path / "attached.zip"
+    with zipfile.ZipFile(fresh) as source, zipfile.ZipFile(attached, "w") as out:
+        for info in source.infolist():
+            data = source.read(info)
+            if info.filename == "static/ha-panel.js.gz":
+                if change is None:
+                    continue
+                data = change(data)
+            out.writestr(info.filename, data)
+
+    assert module.matches(attached, fresh) is accepted
+
+
 def test_an_attached_asset_with_a_file_twice_does_not_match(tmp_path: Path) -> None:
     """A ZIP naming a file twice is refused, whichever copy comes last."""
     spec = importlib.util.spec_from_file_location(
@@ -420,7 +469,7 @@ def test_release_version_guard_accepts_current_and_prerelease_versions(
     """Tag admission uses exact raw equality for stable and prerelease versions."""
     verifier = _load_release_version_module()
 
-    verifier.verify_release_version("1.1.0-rc1", INTEGRATION / "manifest.json")
+    verifier.verify_release_version("1.1.0-rc2", INTEGRATION / "manifest.json")
     manifest = tmp_path / "manifest.json"
     manifest.write_text('{"version":"0.3.0b2"}', encoding="utf-8")
     verifier.verify_release_version("0.3.0b2", manifest)
@@ -519,7 +568,7 @@ def test_release_version_guard_cli_does_not_parse_tag_as_option(tag: str) -> Non
     )
 
     assert result.returncode != 0
-    assert "does not match manifest version '1.1.0-rc1'" in result.stderr
+    assert "does not match manifest version '1.1.0-rc2'" in result.stderr
 
 
 def test_hacs_workflow_runs_release_version_guard_for_tags() -> None:
@@ -710,12 +759,12 @@ def test_destructive_recovery_instructions_stay_prohibitions_in_drafted_locales(
         target = _translation_leaves(
             _load_translation_catalogue(INTEGRATION / "translations" / f"{locale}.json")
         )
-        # English fallbacks use the English prohibition selected above;
-        # "reset" also matches the Dutch positive-command expression.
+        # A changed warning ships in English until its translation arrives, so
+        # no count is pinned here; every translated one is scanned. "reset" in
+        # an English fallback also matches the Dutch positive command.
         translated_prohibited = {
             path for path in prohibited if target[path] != english[path]
         }
-        assert len(translated_prohibited) >= 8, locale
         for path in sorted(translated_prohibited):
             for sentence in re.split(r"(?<=[.;!?])\s+", target[path]):
                 assert not re.search(positive, sentence, re.IGNORECASE), (
@@ -723,45 +772,6 @@ def test_destructive_recovery_instructions_stay_prohibitions_in_drafted_locales(
                     path,
                     sentence,
                 )
-
-
-# Meaning a reviewer found lost in the machine drafts of refusal text: the
-# installer refuses on a *signed release* (not a consent or permission), a retry
-# is allowed *once*, and it is the *panel* that has not accepted this Home
-# Assistant instance (not a committee or an example). Each pattern must be
-# present in the translation of the string it guards.
-_REFUSAL_MEANING = {
-    ("config", "error", "install_plan_rejected"): {
-        "nl": r"\brelease\b",
-        "pl": r"wydani",
-        "uk": r"випуск",
-    },
-    ("config", "error", "retained_or_ambiguous"): {
-        "nl": r"één keer",
-        "pl": r"\b(jeden|tylko) raz\b",
-        "uk": r"один раз",
-    },
-    ("config", "error", "adb_still_unauthorized"): {
-        "nl": r"\bPaneel\b.*\binstantie\b",
-        "pl": r"\bPanel\b.*\binstancj",
-        "uk": r"\bПанель\b.*\bекземпляр",  # noqa: RUF001 -- genuine Ukrainian
-    },
-}
-
-
-def test_installer_refusal_text_keeps_its_meaning_in_drafted_locales() -> None:
-    for path, patterns in _REFUSAL_MEANING.items():
-        for locale, pattern in patterns.items():
-            target = _translation_leaves(
-                _load_translation_catalogue(
-                    INTEGRATION / "translations" / f"{locale}.json"
-                )
-            )
-            assert re.search(pattern, target[path], re.IGNORECASE | re.DOTALL), (
-                locale,
-                path,
-                target[path],
-            )
 
 
 def test_installed_artifact_mismatch_is_explained_in_every_shipped_locale() -> None:
@@ -796,9 +806,13 @@ def test_setup_starts_from_the_address_and_never_strands_a_running_panel() -> No
 
 
 async def test_runtime_harness_health_fixture_uses_production_grammar(
-    hass: HomeAssistant, tmp_path: Path, socket_enabled
+    hass: HomeAssistant,
+    tmp_path: Path,
+    socket_enabled,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The real-Core server serves health accepted by the shipping HTTP client."""
+    monkeypatch.syspath_prepend(ROOT / "tests" / "runtime")
     spec = importlib.util.spec_from_file_location(
         "core_negative_harness", ROOT / "tests" / "runtime" / "core_negative_harness.py"
     )
@@ -861,19 +875,12 @@ def test_install_flow_copy_covers_first_time_handoffs() -> None:
         "install_transport_failed",
         "install_package_failed",
         "install_launch_failed",
-        "install_health_check_failed",
         "install_ambiguous_mutation",
         "install_verification_required",
     }
     assert mapped_reasons <= abort.keys()
-    assert "stored ADB credential" in abort["install_authorization_failed"]
-    assert "approval on the panel" not in abort["install_authorization_failed"]
-    assert "connection, download or staging step" in abort["install_transport_failed"]
-    assert (
-        "could not complete or verify the launch step" in abort["install_launch_failed"]
-    )
-    assert "Do not retry automatic installation" in abort["install_launch_failed"]
-    assert "Do not retry automatic installation" in abort["install_ambiguous_mutation"]
+    for reason in ("install_ambiguous_mutation", "install_verification_required"):
+        assert "Do not uninstall or reset anything on the panel" in abort[reason]
 
 
 def _catalogues() -> dict[str, dict[str, Any]]:

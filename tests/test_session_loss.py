@@ -14,10 +14,8 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-)
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .test_transport import (

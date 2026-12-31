@@ -25,15 +25,15 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import (
     async_setup_device_profiles,
 )
-from custom_components.panel_assistant.panel_backup import (
-    TRIGGER_MANUAL,
-    async_get_panel_backups,
-)
+from custom_components.panel_assistant.panel_backup import TRIGGER_MANUAL
 from custom_components.panel_assistant.profile_convergence import (
     ProfileConvergence,
     async_get_profile_convergence,
 )
-from custom_components.panel_assistant.profile_library import DATA_PROFILES
+from custom_components.panel_assistant.runtime import (
+    DATA_PROFILES,
+    async_get_panel_backups,
+)
 from custom_components.panel_assistant.transport_sessions import (
     SIDEBAR_SESSION,
     SIGNAL_SIDEBAR,

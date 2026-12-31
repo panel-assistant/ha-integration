@@ -31,6 +31,8 @@ from tests.test_entity_filter_documents import (
 )
 from tests.test_entity_filter_documents import service as service
 
+from .patch_bindings import set_everywhere
+
 
 def _row(entity_id: str, **flags: bool) -> dict[str, Any]:
     return {
@@ -147,8 +149,8 @@ async def panel(
             return self.get(entry_id)
 
     sessions = Sessions({entry.entry_id: session})
-    monkeypatch.setattr(
-        transport_sessions, "async_get_sessions", lambda _hass: sessions
+    set_everywhere(
+        monkeypatch, transport_sessions, "async_get_sessions", lambda _hass: sessions
     )
     monkeypatch.setattr(shadow, "async_get_sessions", lambda _hass: sessions)
     panel = Panel()

@@ -18,15 +18,21 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import (
     CONF_DUCK_PLAYERS,
+    CONF_FOLLOW_UP,
+    CONF_TIMER_RING_MINUTES,
     CONF_TRANSPORT_USER_ID,
 )
+from custom_components.panel_assistant.local_https import CONF_LOCAL_HTTPS
 from custom_components.panel_assistant.options_flow import HaPaneldOptionsFlow
 
 STEPS = HaPaneldOptionsFlow
+VOICE_OPTIONS = (CONF_DUCK_PLAYERS, CONF_FOLLOW_UP)
 
 option_values = st.one_of(st.none(), st.booleans(), st.integers(), st.text(max_size=8))
 extra_options = st.dictionaries(
-    st.text(min_size=1, max_size=8).filter(lambda k: k != CONF_DUCK_PLAYERS),
+    st.text(min_size=1, max_size=8).filter(
+        lambda k: k not in (*VOICE_OPTIONS, CONF_TIMER_RING_MINUTES)
+    ),
     option_values,
     max_size=5,
 )
@@ -75,7 +81,7 @@ def test_menu_composition(onboarded, health, user_input):
     options = kw["menu_options"]
     assert kind == "menu"
     assert len(options) == len(set(options))
-    assert {"updates", "voice", "send_report", "support_report"} <= set(options)
+    assert {"updates", "voice", "local_https", "support"} <= set(options)
     assert options[-1] == "remove_app"
     assert ("onboarding" in options) == (not onboarded)
     if not onboarded:
@@ -85,37 +91,47 @@ def test_menu_composition(onboarded, health, user_input):
 
 @given(
     options=extra_options,
-    value=st.booleans(),
+    key=st.sampled_from(VOICE_OPTIONS),
+    chosen=st.fixed_dictionaries(dict.fromkeys(VOICE_OPTIONS, st.booleans())),
+    minutes=st.integers(1, 60),
     initial=st.one_of(st.none(), st.booleans()),
 )
-def test_voice_step_merges_without_mutating(options, value, initial):
-    """Submitting the voice step stores the chosen duck setting beside every
+def test_voice_step_merges_without_mutating(options, key, chosen, minutes, initial):
+    """Submitting the voice step stores the chosen voice settings beside every
     other option and leaves the entry's own options untouched
     (options_flow.async_step_voice)."""
     options = dict(options)
     if initial is not None:
-        options[CONF_DUCK_PLAYERS] = initial
+        options[key] = initial
     before = dict(options)
+    # The number field answers with a float; the option keeps whole minutes.
+    chosen = {**chosen, CONF_TIMER_RING_MINUTES: float(minutes)}
     flow = make_flow(options=options)
-    kind, kw = run(STEPS.async_step_voice(flow, {CONF_DUCK_PLAYERS: value}))
+    kind, kw = run(STEPS.async_step_voice(flow, chosen))
     assert kind == "entry"
-    assert kw["data"] == {**before, CONF_DUCK_PLAYERS: value}
+    assert kw["data"] == {**before, **chosen}
     assert options == before
 
 
-@given(options=extra_options, initial=st.one_of(st.none(), st.booleans()))
-def test_voice_form_default_follows_saved_option(options, initial):
+@given(
+    options=extra_options,
+    saved=st.sampled_from(VOICE_OPTIONS),
+    initial=st.one_of(st.none(), st.booleans()),
+)
+def test_voice_form_default_follows_saved_option(options, saved, initial):
     """The voice form defaults to the saved setting and to on when none was
     saved (options_flow.async_step_voice)."""
     options = dict(options)
     if initial is not None:
-        options[CONF_DUCK_PLAYERS] = initial
+        options[saved] = initial
     flow = make_flow(options=options)
     kind, kw = run(STEPS.async_step_voice(flow, None))
     assert kind == "form"
-    (key,) = kw["data_schema"].schema
-    assert key.schema == CONF_DUCK_PLAYERS
-    assert key.default() == (True if initial is None else initial)
+    assert {key.schema: key.default() for key in kw["data_schema"].schema} == {
+        **dict.fromkeys(VOICE_OPTIONS, True),
+        CONF_TIMER_RING_MINUTES: 15,
+        **({} if initial is None else {saved: initial}),
+    }
 
 
 @given(options=extra_options)
@@ -170,6 +186,58 @@ def test_updates_abort_reason(state, running_prerelease, url):
     assert kind == "abort"
     assert kw["reason"] == expected
     assert kw["description_placeholders"] == {"store_url": url}
+
+
+@given(
+    options=extra_options,
+    use_ssl=st.booleans(),
+    initial=st.booleans(),
+    wanted=st.booleans(),
+)
+def test_local_https_step_aborts_on_core_ssl_and_preserves_entry_options(
+    options, use_ssl, initial, wanted
+):
+    """Core SSL aborts the step; saving echoes a fresh copy of entry options
+    (options_flow.async_step_local_https)."""
+    before = dict(options)
+    flow = make_flow(options=options)
+    flow.hass = SimpleNamespace(
+        config=SimpleNamespace(api=SimpleNamespace(use_ssl=use_ssl))
+    )
+
+    async def _get(_hass):
+        return initial
+
+    async def _set(_hass, _enabled):
+        return None
+
+    with (
+        patch(
+            "custom_components.panel_assistant.options_flow.async_local_https_enabled",
+            _get,
+        ),
+        patch(
+            "custom_components.panel_assistant.options_flow.async_set_local_https_enabled",
+            _set,
+        ),
+    ):
+        if use_ssl:
+            kind, kw = run(STEPS.async_step_local_https(flow, None))
+            assert kind == "abort"
+            assert kw["reason"] == "local_https_core_ssl"
+        else:
+            kind, kw = run(STEPS.async_step_local_https(flow, None))
+            assert kind == "form"
+            assert {key.schema: key.default() for key in kw["data_schema"].schema} == {
+                CONF_LOCAL_HTTPS: initial
+            }
+            kind, kw = run(
+                STEPS.async_step_local_https(flow, {CONF_LOCAL_HTTPS: wanted})
+            )
+            assert kind == "entry"
+            assert kw["data"] == before
+            assert kw["data"] is not options
+            assert options == before
 
 
 @given(done=st.booleans(), has_waiter=st.booleans())

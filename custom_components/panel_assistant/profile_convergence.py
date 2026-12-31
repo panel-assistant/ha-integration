@@ -12,7 +12,7 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 from copy import deepcopy
-from typing import Any, Final, Protocol
+from typing import Any, Final, Literal, Protocol
 
 import yaml  # type: ignore[import-untyped]
 from homeassistant.core import HomeAssistant, callback
@@ -73,8 +73,8 @@ class ProfileIntentLibrary(Protocol):
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> bool | None:
-        """Recover a settled native selection or signal a pending cleared intent."""
+    ) -> bool | Literal["await_library"] | None:
+        """True retries native work. An unknown bundled pin waits for the library."""
 
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
@@ -123,34 +123,15 @@ def _healthy_ref(data: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def _profile_min_core_version(document: str | None) -> str | None:
-    """Return ``requires.min_core_version`` from a profile YAML, if declared."""
+def _profile_fields(document: str | None) -> dict[str, Any]:
+    """Read the profile fields used to check receiver support."""
     if not document:
-        return None
+        return {}
     try:
         parsed = yaml.safe_load(document)
     except yaml.YAMLError:
-        return None
-    if not isinstance(parsed, dict):
-        return None
-    requires = parsed.get("requires")
-    min_core = requires.get("min_core_version") if isinstance(requires, dict) else None
-    return min_core if isinstance(min_core, str) and min_core.strip() else None
-
-
-def _profile_has_binary_proximity_calibration(document: str | None) -> bool:
-    """Return whether a profile YAML declares a binary proximity calibration."""
-    if not document:
-        return False
-    try:
-        parsed = yaml.safe_load(document)
-    except yaml.YAMLError:
-        return False
-    if not isinstance(parsed, dict):
-        return False
-    sensors = parsed.get("sensors")
-    cal = sensors.get("proximity_calibration") if isinstance(sensors, dict) else None
-    return isinstance(cal, dict) and cal.get("mode") == "binary"
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
 
 
 def follow_target_supported(
@@ -171,9 +152,23 @@ def follow_target_supported(
     )
     if source == "supplied" and ref["id"] == "generic" and not has_bundled_ref:
         return False
+    fields = _profile_fields(intent_yaml)
+    hardware = fields.get("hardware")
+    # Auto waits for the reviewed mapping shipped by the app. Let the
+    # panel validate owner assignments, including copies with outputs cleared.
+    if (
+        source == "supplied"
+        and not has_bundled_ref
+        and isinstance(hardware, dict)
+        and "output_gpio_control" in hardware
+    ):
+        return False
+    sensors = fields.get("sensors")
+    cal = sensors.get("proximity_calibration") if isinstance(sensors, dict) else None
     if (
         ref["id"] == "nspanel-pro-gen2"
-        and _profile_has_binary_proximity_calibration(intent_yaml)
+        and isinstance(cal, dict)
+        and cal.get("mode") == "binary"
         and not has_bundled_ref
         and (
             app_version is None
@@ -191,9 +186,11 @@ def follow_target_supported(
         and (app_version_code is None or app_version_code < 93280)
     ):
         return False
-    min_core = _profile_min_core_version(intent_yaml)
+    requires = fields.get("requires")
+    min_core = requires.get("min_core_version") if isinstance(requires, dict) else None
     return not (
-        min_core is not None
+        isinstance(min_core, str)
+        and min_core.strip()
         and app_version is not None
         and is_version_at_least(app_version, min_core) is False
     )
@@ -255,6 +252,35 @@ class ProfileConvergence:
                     session_changed,
                 )
             self.converge(target)
+
+    async def async_send_again(self, entry_id: str) -> None:
+        """Apply a finally refused profile once more because the owner asked."""
+        intent = await self._library.async_follow_intent(entry_id, None)
+        if intent is None or intent["state"] not in TERMINAL_STATES:
+            return
+        # The panel keeps the result of the last sequence it saw. That can be later
+        # than the one stored here, after Home Assistant is restored from a backup.
+        sequence = intent["sequence"] + 1
+        session = async_get_sessions(self._hass).get(entry_id)
+        if session is not None and session.managed_profiles_offer == {
+            "version": MANAGED_PROFILES_VERSION
+        }:
+            data = await self._json(session, "profiles.managed_status", {})
+            receipt = _receipt(data.get("receipt"))
+            if receipt is not None and receipt["sequence"] >= sequence:
+                # A later try that already runs this profile is taken as it is.
+                running = (
+                    receipt["state"] == "applied"
+                    and receipt["assignment_id"] == intent["assignment_id"]
+                    and receipt["intent_id"] == intent["intent_id"]
+                    and receipt.get("ref") == intent["ref"]
+                    and _healthy_ref(data) == intent["ref"]
+                )
+                sequence = receipt["sequence"] + (0 if running else 1)
+        await self._library.async_follow_sequence(
+            entry_id, intent["intent_id"], min(sequence, MAX_SEQUENCE)
+        )
+        self.changed(entry_id)
 
     @callback
     def converge(self, entry_id: str) -> None:
@@ -502,6 +528,8 @@ class ProfileConvergence:
                 waiting = await self._library.async_follow_recover(
                     entry_id, catalog, _receipt(data.get("receipt"))
                 )
+                if waiting == "await_library":
+                    return
                 if waiting:
                     self._retry(entry_id)
                     return

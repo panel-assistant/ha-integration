@@ -1,17 +1,16 @@
 import { inspectCleanTarget } from './clean-inspection.mjs';
 import { buildPosture, parsePosture } from './posture.mjs';
-import { readShell } from './shell-session.mjs';
-import { buildPathState, parsePathState, buildStagedObservation, parseStagedObservation,
+import { readShell, rendererPanel } from './shell-session.mjs';
+import { buildPathState, parsePathState, buildStagedObservation, parseStagedFile, parseStagedObservation,
   buildStagedPreparation, parseStagedPreparation } from './staging-contract.mjs';
 import { uploadApk } from './usb-upload.mjs';
-import { buildInstall, parseInstall, buildLaunch, parseLaunch, buildAppReady,
+import { buildInstall, parseInstall, buildFilesInstall, parseFilesInstall, buildLaunch, parseLaunch, buildAppReady,
   parseAppReady } from './install-contract.mjs';
 import { inspectInstalledApk } from './installed-observation.mjs';
 import { readUsbHealth, readUsbHomeProof } from './usb-health.mjs';
 import { buildPermissionRead, parsePermissionRead, buildPermissionGrant, parsePermissionGrant,
   buildPermissionVerification, parsePermissionVerification } from './permission-contract.mjs';
-import { verifyStagedPrefix } from './staged-prefix.mjs';
-import { buildVendorSetup, parseVendorSetup, buildVendorDisplaySettlement,
+import { META_PORTAL_DEVICES, SHELLY_LAUNCHER, buildVendorSetup, parseVendorSetup, buildVendorDisplaySettlement,
   parseVendorDisplaySettlement } from './vendor-provisioning.mjs';
 import { displaySizing, buildDisplaySizing, parseDisplaySizing } from './display-provisioning.mjs';
 import { buildPrefixCleanup, parsePrefixCleanup, buildSetAsideRemoval,
@@ -20,12 +19,16 @@ import { TransactionError } from './transaction.mjs';
 import { newNonce } from './shared.mjs';
 
 const fail = code => { throw new TransactionError(code); };
+// Fifteen minutes for the owner to reach the panel and tap; a miss is a retry.
+const PANEL_TAP_CHECKS = 300;
+const PANEL_TAP_PAUSE_MS = 3000;
 
 // Internal composition for a single live connection. Caller owns verified file
 // selection, confirmation, receipt creation and device-wide transaction lock.
 // No USB discovery, network ADB activation, HA credentials or entry creation.
 export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
-  ensureCurrent = () => {}, quarantine, onUploadProgress = () => {} }) {
+  ensureCurrent = () => {}, quarantine, onUploadProgress = () => {}, onInstallOnPanel = () => {},
+  pause = () => new Promise(resolve => { setTimeout(resolve, PANEL_TAP_PAUSE_MS); }) }) {
   if (!adb || !usbDevice || typeof authenticate !== 'function' ||
       typeof ensureCurrent !== 'function' || typeof quarantine !== 'function') fail('invalid_request');
   let stopped = false;
@@ -75,20 +78,51 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
     return parseStagedObservation(await readShell(adb, buildStagedObservation(n, receipt.id),
       { timeoutMs: 30000 }), n, receipt.id, release.descriptor);
   };
-  const prefix = async (receipt, release) => {
+  // What this job's own path holds: whole, partial or damaged.
+  const held = async receipt => {
     await prepare(receipt);
     const n = newNonce();
-    return verifyStagedPrefix(await readShell(adb, buildStagedObservation(n, receipt.id),
-      {timeoutMs: 30000}), n, receipt.id, release);
+    return parseStagedFile(await readShell(adb, buildStagedObservation(n, receipt.id),
+      {timeoutMs: 30000}), n, receipt.id);
+  };
+  // This job's staged APK and what was noted beside it, only as just observed.
+  const discard = async (receipt, release) => {
+    const observation = await held(receipt);
+    binding(receipt, release);
+    const n = newNonce();
+    parsePrefixCleanup(await readShell(adb, buildPrefixCleanup(n, receipt.id, observation),
+      {timeoutMs: 30000}), n);
+    binding(receipt, release);
   };
   const recovery = async (receipt, release) => {
     const target = await posture(receipt, release);
     await clean(receipt, release);
     const n = newNonce();
     const present = parsePathState(await readShell(adb, buildPathState(n, receipt.id)), n);
-    if (present) await prefix(receipt, release);
+    if (present) await held(receipt);
     binding(receipt, release);
     return {target, clean: true, absent: !present, removable: present};
+  };
+  // For firmware that refuses every install over ADB: the owner installs the
+  // staged APK from the panel's own Files app, and only the installed app's
+  // bytes, equal to the signed release's, end the wait. The copy goes with the
+  // staged APK once the app is healthy, and here when the hand-over fails.
+  const installOnPanel = async (receipt, release) => {
+    const abandon = async (code, detail) => {
+      await discard(receipt, release);
+      throw Object.assign(new TransactionError(code), { detail });
+    };
+    const n = newNonce();
+    const { opened, detail } = parseFilesInstall(await readShell(adb,
+      buildFilesInstall(n, receipt.id, release.descriptor.apkSha256), { timeoutMs: 180000 }), n);
+    binding(receipt, release);
+    if (!opened) await abandon('adb_install_blocked', detail);
+    onInstallOnPanel();
+    for (let checks = 0; !await inspectInstalledApk(adb, release.descriptor, guard); checks++) {
+      if (checks === PANEL_TAP_CHECKS) await abandon('panel_tap_missing');
+      await pause();
+      guard();
+    }
   };
   // A panel that already runs the app is an answer, not a fault: the session
   // stays open so the installer can give Panel Assistant its route back.
@@ -107,10 +141,11 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
     inspect: protect(async (receipt, release) => {
       const target = await posture(receipt, release);
       let isClean = false, isStaged = false, installed = false, healthy = false;
-      if (receipt.phase === 'staging' && uploadedJob !== receipt.id) {
+      const resumed = ['staging', 'staged'].includes(receipt.phase) && uploadedJob !== receipt.id;
+      if (resumed) {
         // A lost completion receipt does not necessarily mean a partial upload.
-        // Missing files need recovery; present files must pass all fresh clean,
-        // regular-file, size and signed-hash checks below. Never upload again.
+        // A missing or damaged file needs recovery; a present one must pass all fresh
+        // clean, regular-file, size and signed-hash checks below.
         const n = newNonce();
         if (!parsePathState(await readShell(adb, buildPathState(n, receipt.id)), n)) {
           binding(receipt, release);
@@ -120,8 +155,10 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       if (['prepared', 'staging', 'staged'].includes(receipt.phase)) {
         await clean(receipt, release);
         isClean = true;
-        if (receipt.phase !== 'prepared') isStaged = receipt.phase === 'staging' && uploadedJob !== receipt.id
-          ? (await prefix(receipt, release)).complete : await staged(receipt, release);
+        if (resumed) {
+          const file = await held(receipt);
+          isStaged = file.size === release.descriptor.apkSize && file.sha256 === release.descriptor.apkSha256;
+        } else if (receipt.phase !== 'prepared') isStaged = await staged(receipt, release);
       } else {
         installed = await inspectInstalledApk(adb, release.descriptor, guard);
         if (installed && receipt.phase === 'launching') {
@@ -143,15 +180,10 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       if (receipt.phase !== 'cleanup_pending') fail('transaction_invalid');
       await posture(receipt, release);
       await clean(receipt, release);
-      const observation = await prefix(receipt, release);
-      binding(receipt, release);
-      const n = newNonce();
-      parsePrefixCleanup(await readShell(adb, buildPrefixCleanup(n, receipt.id, observation),
-        {timeoutMs: 30000}), n);
-      binding(receipt, release);
+      await discard(receipt, release);
     }),
     // The staged copy of a job set aside at preview, on this same panel. The
-    // caller holds the device lock and has already let that job's record go.
+    // caller holds the device lock and lets that job's record go afterwards.
     removeSetAside: protect(async (jobId, target, release) => {
       await posture({ target }, release);
       const n = newNonce();
@@ -168,6 +200,13 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       if (parsePathState(await readShell(adb, buildPathState(n, receipt.id)), n)) fail('staging_path_exists');
       binding(receipt, release);
       await admission(receipt, release);
+      if (release.descriptor.renderer === 'gecko') {
+        const panel = await rendererPanel(adb, receipt.target);
+        if (panel.available_bytes === null || panel.available_bytes < 2 * release.descriptor.apkSize) {
+          fail('insufficient_storage');
+        }
+        binding(receipt, release);
+      }
       await uploadApk(adb, receipt.id, release, { ensureCurrent: guard, quarantine: stop,
         onProgress: onUploadProgress });
       uploadedJob = receipt.id;
@@ -182,7 +221,8 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       await admission(receipt, release);
       const result = parseInstall(await readShell(adb, buildInstall(n, receipt.id, receipt.target.androidSdk),
         { timeoutMs: 180000 }), n);
-      if (result !== 'installed') fail('install_refused');
+      if (result === 'shell_not_allowed') await installOnPanel(receipt, release);
+      else if (result !== 'installed') fail('install_refused');
       binding(receipt, release);
     }),
     launch: protect(async (receipt, release) => {
@@ -215,7 +255,7 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       }
       const n = newNonce();
       const settlement = parseVendorDisplaySettlement(await readShell(adb,
-        buildVendorDisplaySettlement(n, release.descriptor.packageId), {maximum: 1024, timeoutMs: 30000}), n);
+        buildVendorDisplaySettlement(n, release.descriptor.packageId, release.descriptor.launchComponent), {maximum: 1024, timeoutMs: 30000}), n);
       binding(receipt, release);
       if (settlement === 'skipped') return Object.freeze({displaySizing: displayOutcome, settlement});
       // A native shutdown can unbind accessibility. Repair and read back the
@@ -260,8 +300,12 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       // Every panel runs the vendor setup: it finds a Portal by its codename
       // and a Shelly Wall Display by its launcher, and changes nothing on any
       // other panel. What it read back is reported; an answer that cannot be
-      // read is reported too, and never fails the install.
-      if (homeChooser === 'deferred') return result;
+      // read is reported too, and never fails the install. A Meta Portal keeps
+      // its screensaver and verifier deferred until first setup completes,
+      // while a Shelly's corner overlay is denied immediately without touching
+      // HOME and with its prior mode recorded for removal.
+      if (homeChooser === 'deferred' && (!result.device || META_PORTAL_DEVICES.includes(result.device) ||
+          (result.homeLauncher !== null && result.homeLauncher !== SHELLY_LAUNCHER))) return result;
       n = newNonce();
       const body = await readShell(adb, buildVendorSetup(n), {timeoutMs: 30000, maximum: 16384});
       binding(receipt, release);

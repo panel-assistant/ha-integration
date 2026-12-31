@@ -32,8 +32,9 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .panel_backup import TRIGGER_CHANGE, TRIGGER_SCHEDULED, async_get_panel_backups
+from .panel_backup import TRIGGER_CHANGE, TRIGGER_SCHEDULED
 from .panel_backup_reclaim import async_wake_reclaim
+from .runtime import async_get_panel_backups
 from .session_carrier import SessionCarrier
 
 _LOGGER = logging.getLogger(__name__)
@@ -174,6 +175,11 @@ class _Sweep:
         self._swept_backup = self._for_backup
         try:
             await async_sweep_panel_backups(self._hass)
+        except OSError as err:
+            # The store refuses a save once Home Assistant stops; the next sweep prunes.
+            if not self._stopped:
+                raise
+            _LOGGER.debug("Backup sweep ended as Home Assistant stopped: %s", err)
         finally:
             self.schedule()
 

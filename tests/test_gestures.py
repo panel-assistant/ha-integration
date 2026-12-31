@@ -30,12 +30,10 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.device import panel_display_name
 from custom_components.panel_assistant.gestures import DEFAULTS, TRIGGERS
-from custom_components.panel_assistant.shared_settings import (
-    STORAGE_KEY,
-    async_get_shared_settings,
-)
+from custom_components.panel_assistant.panel_names import panel_display_name
+from custom_components.panel_assistant.runtime import async_get_shared_settings
+from custom_components.panel_assistant.shared_settings import STORAGE_KEY
 from custom_components.panel_assistant.transport_sessions import (
     SIGNAL_SIDEBAR,
 )
@@ -750,6 +748,7 @@ async def test_before_the_first_hello_after_restart(
     chosen = "script:script.goodnight"
     view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
     choices = {o["action"] for group in view["menu"] for o in group["options"]}
+    assert view["older"] == ([] if offered else [panel_display_name(hass, entry)])
     assert (chosen in choices) is offered
     reply = await _admin(
         hass, hass_ws_client, {"type": SET, "trigger": "two_up", "action": chosen}
@@ -788,6 +787,7 @@ async def test_card_with_a_pre_gesture_panel(
 
     async def check_card() -> None:
         view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        assert view["older"] == [panel_display_name(hass, entry)]
         assert not any(group["options"] for group in view["menu"])
         # A card opened before this panel connected can still submit a choice.
         reply = await _admin(

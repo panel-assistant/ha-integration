@@ -15,10 +15,12 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_refresh_update_failure_name,
-    async_restore_update_failure,
 )
 from tests.test_support_report_send import report_field
 
@@ -56,7 +58,12 @@ async def _retry(
     [
         (*case, "normal")
         for case in [
-            ("deferred", "install_unavailable", "eligible", "no permitted route"),
+            (
+                "deferred",
+                "install_unavailable",
+                "eligible",
+                "connection and available storage",
+            ),
             ("deferred", "interrupted", "eligible", "connection and available storage"),
             (
                 "deferred",
@@ -117,14 +124,14 @@ async def _retry(
             "deferred",
             "install_unavailable:no_space",
             "insufficient_storage",
-            "Free some internal storage",
+            "does not have enough free storage",
             "normal",
         ),
         (
             "deferred",
             "operation_failed",
             "eligible",
-            "status could not be read",
+            "could not tell why",
             "unavailable",
         ),
         (
@@ -146,9 +153,17 @@ async def _retry(
             "deferred",
             "install_unavailable:no_space",
             "eligible",
-            "Free some internal storage",
+            "does not have enough free storage",
             "no_install_route",
             id="storage-with-lost-install-route",
+        ),
+        pytest.param(
+            "deferred",
+            "install_unavailable",
+            "eligible",
+            "cannot update WebView on this panel",
+            "no_install_route",
+            id="lost-install-route",
         ),
         pytest.param(
             "deferred",
@@ -228,11 +243,11 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             "custom_components.panel_assistant.repairs_webview.async_get_sessions"
         ) as native,
         patch(
-            "custom_components.panel_assistant.repairs_failure.async_get_sessions"
+            "custom_components.panel_assistant.failure_evidence.async_get_sessions"
         ) as evidence,
         patch("custom_components.panel_assistant.repairs_webview.async_manage", manage),
         patch(
-            "custom_components.panel_assistant.repairs_failure.async_observe_management",
+            "custom_components.panel_assistant.failure_evidence.async_observe_management",
             manage,
         ),
     ):
@@ -251,7 +266,7 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             )
         if evidence_mode == "current_with_receipt":
             assert (
-                "Free some internal storage"
+                "does not have enough free storage"
                 not in menu["description_placeholders"]["webview_guidance"]
             )
         assert (
@@ -261,16 +276,21 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         assert operations.count("webview.install") == (1 if route == "eligible" else 0)
 
         if observed_reason is not None:
+            await client.post(
+                f"/api/repairs/issues/fix/{menu['flow_id']}",
+                json={"next_step_id": "support"},
+            )
             response = await client.post(
                 f"/api/repairs/issues/fix/{menu['flow_id']}",
-                json={"next_step_id": "support_report"},
+                json={"how_to_report": "manual"},
             )
             assert response.status == 200
             report = report_field(await response.json())
             assert f".webview.reason: {observed_reason}" in report
             assert f".webview.transaction_state: {state}" in report
             assert f".webview.transaction_reason: {reason}" in report
-            assert f".webview.transaction_cause: {cause}" in report
+            if cause:
+                assert f".webview.transaction_cause: {cause}" in report
             response = await client.post(
                 f"/api/repairs/issues/fix/{menu['flow_id']}", json={}
             )
@@ -319,9 +339,13 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             result["description_placeholders"]["webview_guidance"]
             == reopened["description_placeholders"]["webview_guidance"]
         )
+        await client.post(
+            f"/api/repairs/issues/fix/{reopened['flow_id']}",
+            json={"next_step_id": "support"},
+        )
         response = await client.post(
             f"/api/repairs/issues/fix/{reopened['flow_id']}",
-            json={"next_step_id": "support_report"},
+            json={"how_to_report": "manual"},
         )
         report = report_field(await response.json())
         latest = f"events[{len(events) - 1}]"
@@ -339,7 +363,7 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             hold = await _retry(hass, client, open_menu)
             assert hold["errors"]["base"] == "retry_update_unavailable"
             assert (
-                "status could not be read"
+                "could not tell why"
                 in hold["description_placeholders"]["webview_guidance"]
             )
             assert operations == before_hold

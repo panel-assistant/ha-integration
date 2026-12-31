@@ -1,7 +1,7 @@
 """Panels other integrations already know: offered in the add-panel form and
 raised under Discovered with no Panel Assistant entry, searched for when
-someone opens Add integration. The background search an owner may turn on is
-in test_known_panel_search."""
+someone opens Add integration. The background search made some time after start
+is in test_known_panel_search."""
 
 import asyncio
 import json
@@ -26,11 +26,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelHealth,
     PanelSetupState,
     normalize_address,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.discovery import _vendor_service_labels
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
@@ -38,6 +38,8 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
+
+from .patch_bindings import patch_everywhere
 
 HEALTH = PanelHealth(
     version="0.9.0",
@@ -403,8 +405,7 @@ async def test_starting_home_assistant_looks_for_no_known_panels(
 ) -> None:
     """Start reads no other integration and contacts none of its devices.
 
-    The panels those integrations know are searched for only when someone opens
-    Add integration; that search then offers them as before.
+    Opening Add integration then searches for the panels they know at once.
     """
     _companion(hass, "Wall screen", "192.168.1.30", "a")
     _host_entry(hass, "fully_kiosk", "Stairs tablet", "192.168.1.11")
@@ -901,6 +902,10 @@ async def test_generated_vendor_service_dispatches_without_a_legacy_service_mapp
         with (
             patch(
                 "custom_components.panel_assistant.discovery.Path",
+                return_value=tmp_path / "discovery.py",
+            ),
+            patch(
+                "custom_components.panel_assistant.profile_discovery_runtime.Path",
                 return_value=tmp_path / "discovery.py",
             ),
             patch(HEALTH_CHECK, AsyncMock(side_effect=CannotConnectError)),
@@ -1420,7 +1425,7 @@ async def test_press_moving_on_to_another_step_when_the_panel_is_added_says_so(
             "custom_components.panel_assistant.config_flow.async_pin_install_target",
             AsyncMock(return_value=PinnedPanelTarget(original=address, pinned=address)),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             side_effect=probe,
         ),

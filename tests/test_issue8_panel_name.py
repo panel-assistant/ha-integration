@@ -19,13 +19,12 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
+from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.foreign_ha import (
-    async_raise_foreign_ha_issue,
-    foreign_ha_issue_id,
-)
+from custom_components.panel_assistant.foreign_ha import async_raise_foreign_ha_issue
 from custom_components.panel_assistant.identity import ISSUE_IDENTITY, accept_health
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 from custom_components.panel_assistant.transport import (
     async_raise_merged_identity_issue,
@@ -34,6 +33,7 @@ from custom_components.panel_assistant.transport import (
 
 from . import test_availability as availability
 from . import test_reinstalled_panel as reinstalled
+from .config_flow_helpers import CURRENT_FORMAT
 from .test_installation_identity import _health as _install_health
 from .test_reinstalled_panel import network  # noqa: F401 - fixture by parameter name
 from .test_transport import WsClientFactory, _hello, _send, _start_fix_flow
@@ -62,7 +62,7 @@ async def test_another_home_assistant_repair_uses_the_rename(
     entry = await availability._load(hass, hass_read_only_user.id)
     _rename(hass, entry)
 
-    assert async_raise_foreign_ha_issue(hass, entry)
+    assert async_raise_foreign_ha_issue(hass, entry, "https://another-ha.example")
 
     issue = _issue(hass, foreign_ha_issue_id(entry.entry_id))
     assert issue.translation_placeholders["panel"] == RENAMED
@@ -196,7 +196,10 @@ async def test_authorize_adb_form_uses_the_rename(hass: HomeAssistant) -> None:
         protocol=(5, 5),
     )
     entry = MockConfigEntry(
-        domain=DOMAIN, title="alpha", data={CONF_ADDRESS: "panel.local"}
+        domain=DOMAIN,
+        title="alpha",
+        data={CONF_ADDRESS: "panel.local"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(

@@ -2,18 +2,22 @@ import { Adb, AdbDaemonTransport } from '@yume-chan/adb';
 import AdbWebCredentialStore from '@yume-chan/adb-credential-web';
 import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from '@yume-chan/adb-daemon-webusb';
 import { boundedUsb } from './usb-bounds.mjs';
+import { readUsbPanelIdentity } from './usb-health.mjs';
 import { inspectSessionTarget } from './session-target.mjs';
 import { openJobStore } from './job-store.mjs';
 import { createUsbTransactionPorts } from './usb-transaction-ports.mjs';
 import { createInstallController } from './install-controller.mjs';
 import { installProgress, errorView } from './install-view.mjs';
 import { frontendMessages, formatFrontendMessage, installerLocale } from './frontend-localization.mjs';
-import { handOverThenOpen, handoffOptions, receiveReleaseHandoff, requestPanelAssistantKey,
-  requestSetupHandover, requestWebViewAdmission } from './release-handoff.mjs';
+import { clearSavedWifi, handOverThenOpen, handoffOptions, receiveReleaseHandoff, requestPanelAssistantKey,
+  requestSavedWifi, requestSetupHandover, requestWebViewAdmission, requestWebViewMirror, saveSavedWifi } from './release-handoff.mjs';
 import { ensureNetworkAdb, panelAssistantKeyAuthenticator } from './panel-assistant-adb.mjs';
-import { readSetupUrl } from './panel-address.mjs';
+import { readSetupAddress } from './panel-address.mjs';
+import { joinPanelWifiNetwork, openPanelWifiSettings, scanPanelWifiNetworks,
+  supportsHiddenWifi, supportsInBrowserWifi, waitForPanelAddress } from './panel-wifi.mjs';
 import { renderJourney } from './wizard-look.mjs';
-import { newNonce } from './shared.mjs';
+import { keepFocus } from './keep-focus.mjs';
+import { newNonce, parseSavedWifi } from './shared.mjs';
 import { provisionUsbWebView } from './webview.mjs';
 
 // A guided wizard for people who have never used a terminal. One step is on
@@ -33,6 +37,12 @@ function bind(node, keys, group = 'installer', property = 'textContent') {
   render();
 }
 function message(id, key, group = 'installer') { bind(element(id), [key], group); }
+function formattedMessage(id, key, values = {}, group = 'installer') {
+  const node = element(id);
+  const render = () => { node.textContent = formatFrontendMessage(frontendMessages(group, language)[key], values); };
+  bindings.set(node, render);
+  render();
+}
 for (const node of document.querySelectorAll('[data-screen-message]')) bind(node, [node.dataset.screenMessage]);
 for (const node of document.querySelectorAll('[data-screen-placeholder]')) bind(node, [node.dataset.screenPlaceholder], 'installer', 'placeholder');
 function translatePage() {
@@ -46,17 +56,27 @@ function translatePage() {
 window.addEventListener('languagechange', translatePage);
 window.addEventListener('popstate', translatePage);
 
-const STEPS = ['preparing', 'connect', 'checking', 'allow', 'confirm', 'progress', 'done', 'error'];
+const STEPS = ['preparing', 'connect', 'checking', 'allow', 'confirm', 'progress', 'wifi', 'done', 'error'];
 // A panel that trusts this computer, or never asks, answers within a moment.
 // Only one still waiting after that is asking its owner to tap Allow.
 const ALLOW_PROMPT_MS = 1500;
 const manager = window.isSecureContext && navigator.usb
   ? new AdbDaemonWebUsbDeviceManager(boundedUsb(navigator.usb)) : undefined;
 const supported = Boolean(manager && navigator.locks && globalThis.indexedDB);
-let release, raw, adb, sessionAdb, store, controller, transactionPorts;
-let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey;
+let release, panelTarget, raw, adb, sessionAdb, store, controller, transactionPorts;
+let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey, chooseRenderer;
+// Why the Home Assistant tab stopped, in words; any other code reads as a failed handoff.
+const HOME_STOPPED = new Map([
+  ['cancelled', ['handoffStopped', 'installer']],
+  ['no_answer', ['handoffStopped', 'installer']],
+  ['timeout', ['handoffNotReady', 'installer']],
+  ['delivery_failed', ['handoffNotReady', 'installer']],
+  ['invalid_response', ['handoffNotReady', 'installer']],
+  ['unavailable', ['unavailable', 'haInstall']],
+]);
+let homeStop;
 let anotherHomeAssistant = false;
-let busy = false, quarantined = false, handoffFailed = false;
+let busy = false, quarantined = false, handoffFailed = false, causeShown = false;
 let receipt = null;
 let deadline;
 let rejectStop;
@@ -65,9 +85,18 @@ void stopPromise.catch(() => {});
 
 // Where each screen sits in the whole journey. Version was chosen in Home
 // Assistant; Set up continues on the panel's own wizard. An error stays put.
-const JOURNEY_STOP = Object.freeze({ preparing: 1, connect: 1, checking: 1, allow: 1, confirm: 2, progress: 2, done: 3 });
+const JOURNEY_STOP = Object.freeze({ preparing: 1, connect: 1, checking: 1, allow: 1, confirm: 2, progress: 2, wifi: 3, done: 3 });
+keepFocus(document);
+let place = null; // the step that last had the focus
+document.addEventListener?.('focusin', event => { place = event.target.closest('.step'); });
 function show(step) {
   for (const name of STEPS) element(`step-${name}`).hidden = name !== step;
+  // The control just used went with its step: a keyboard or screen-reader user goes on from the new step's heading.
+  if (place?.hidden && (document.activeElement === document.body || place.contains(document.activeElement))) {
+    const heading = element(`step-${step}`).querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus();
+  }
   if (Object.hasOwn(JOURNEY_STOP, step)) { journeyStop = JOURNEY_STOP[step]; renderJourney(element('journey'), journeyStop, document, language); }
 }
 
@@ -126,12 +155,14 @@ function quarantine(key = 'installErrorConnection', group = 'errors') {
   const firstStop = !quarantined;
   if (firstStop) {
     quarantined = true;
+    causeShown = key !== 'installErrorGeneric';
     clearTimeout(deadline);
     handoff?.cancel();
     rejectStop(new Error('session_closed'));
   }
   if (firstStop || (terminalHandoff && !handoffFailed)) {
-    if (terminalHandoff) { key = 'handoffFailure'; group = 'installer'; }
+    if (terminalHandoff) [key, group] = HOME_STOPPED.get(homeStop) ?? ['handoffFailure', 'installer'];
+    if (terminalHandoff && homeStop) support('cause', homeStop);
     support('stopped', null, { messageKey: key, group });
     message('error-text', key, group);
     handoffFailed = terminalHandoff;
@@ -179,7 +210,8 @@ function noteFailure(error) {
     support('cause', String(error?.code ?? error?.message ?? error));
     // Which check refused, when the step names it (the permission parsers do).
     if (typeof error.detail === 'string') support('failedCheck', error.detail);
-    message('error-text', errorView(code), 'errors');
+    // A stop that already named its cause (the cable came out) is what happened.
+    if (!causeShown) message('error-text', errorView(code), 'errors');
   }
   throw error;
 }
@@ -198,7 +230,7 @@ function releaseReady(verified) {
 // Starting again stays in this window: the Home Assistant tab hands a reloaded
 // window the same verified release, and the saved job resumes where it stopped.
 element('retry').addEventListener('click', () => {
-  if (hasLiveOpener()) window.location.reload();
+  if (hasLiveOpener() && !homeStop) window.location.reload();
   else quarantine('handoffFailure', 'installer');
 });
 let leaving = false;
@@ -246,7 +278,20 @@ connect.addEventListener('click', async () => {
       ensureCurrent();
       const target = await inspectSessionTarget(sessionAdb, release.descriptor, raw, ensureCurrent);
       ensureCurrent();
+      panelTarget = target;
       support('panel', target);
+      if (chooseRenderer) {
+        clearTimeout(deadline);
+        const identity = await readUsbPanelIdentity(sessionAdb, { ensureCurrent, quarantine }).catch(() => null);
+        ensureCurrent();
+        release = await chooseRenderer(sessionAdb, target, identity).catch(error => {
+          if (error?.message === 'handoff_invalid') quarantine('handoffFailure', 'installer');
+          throw error;
+        });
+        ensureCurrent();
+        support('release', release.descriptor);
+        deadline = setTimeout(() => quarantine('connectionTimeout', 'installer'), 45000);
+      }
       const ports = createUsbTransactionPorts({
         adb: sessionAdb, usbDevice: raw, ensureCurrent,
         authenticate: async () => {
@@ -260,6 +305,7 @@ connect.addEventListener('click', async () => {
         },
         // The step reports its own cause next; until then say nothing more specific.
         quarantine: () => quarantine('installErrorGeneric'),
+        onInstallOnPanel() { progress('stepInstallOnPanel', 60); },
         onUploadProgress(sent, total) {
           if (sent >= total) {
             progress('stepFinishingCopy', 50);
@@ -326,6 +372,510 @@ function webViewOutcomeKey(outcome) {
   return outcome === 'installed' ? 'stepWebViewUpdated' : 'stepWebViewKept';
 }
 
+function wifiSignalBars(rssi) {
+  if (rssi >= -55) return '▂▄▆█';
+  if (rssi >= -67) return '▂▄▆';
+  if (rssi >= -78) return '▂▄';
+  return '▂';
+}
+
+// In-browser Wi-Fi onboarding for Android 11+ panels over the open USB session.
+// Passwords stay only in memory during the attempt (and in Home Assistant's
+// admin-only storage once a join succeeds) — never in support details, logs,
+// saved job progress, receipts or world-readable storage on the panel.
+async function connectPanelWifiForm(initialResult, androidSdk) {
+  const formAbort = new AbortController();
+  const stopForm = () => formAbort.abort();
+  void stopPromise.catch(stopForm);
+  const formPane = element('wifi-form-pane');
+  const panelPane = element('wifi-panel-pane');
+  const form = element('wifi-form');
+  const savedBar = element('wifi-saved-bar');
+  const savedText = element('wifi-saved-text');
+  const forgetBtn = element('wifi-forget');
+  const networkSelect = element('wifi-network');
+  const refreshBtn = element('wifi-refresh');
+  const manualFields = element('wifi-manual-fields');
+  const ssidInput = element('wifi-ssid');
+  const securitySelect = element('wifi-security');
+  const passwordRow = element('wifi-password-row');
+  const passwordInput = element('wifi-password');
+  const toggleBtn = element('wifi-toggle-password');
+  const errorEl = element('wifi-error');
+  const statusEl = element('wifi-form-status');
+  const connectBtn = element('wifi-connect');
+  const usePanelBtn = element('wifi-use-panel');
+  const skipBtn = element('wifi-form-skip');
+  const controls = [forgetBtn, networkSelect, refreshBtn, ssidInput, securitySelect, passwordInput, toggleBtn, connectBtn];
+
+  let networks = [];
+  let savedWifi = null;
+  let savedSupported = false;
+  let busyForm = false;
+  let otherOption = null;
+
+  const setDisabled = value => {
+    for (const control of controls) control.disabled = value;
+  };
+  const showError = (key, values = {}) => {
+    formattedMessage('wifi-error', key, values);
+    errorEl.hidden = false;
+  };
+  const clearError = () => {
+    bindings.delete(errorEl);
+    errorEl.textContent = '';
+    errorEl.hidden = true;
+  };
+  const showStatus = (key, values = {}) => {
+    formattedMessage('wifi-form-status', key, values);
+    statusEl.hidden = false;
+  };
+  const clearStatus = () => {
+    bindings.delete(statusEl);
+    statusEl.textContent = '';
+    statusEl.hidden = true;
+  };
+  const renderSavedBar = () => {
+    if (savedWifi) {
+      formattedMessage('wifi-saved-text', 'wifiSavedBanner', { ssid: savedWifi.ssid });
+      savedBar.hidden = false;
+    } else {
+      bindings.delete(savedText);
+      savedText.textContent = '';
+      savedBar.hidden = true;
+    }
+  };
+  const currentChoice = () => {
+    const val = networkSelect.value;
+    if (typeof val === 'string' && val.startsWith('net:')) {
+      const picked = networks[Number(val.slice(4))];
+      if (picked) return { ssid: picked.ssid, security: picked.security, hidden: false };
+    }
+    return { ssid: (ssidInput.value ?? '').trim(), security: securitySelect.value || 'wpa2', hidden: true };
+  };
+  const matchesSavedWifi = choice => Boolean(
+    savedWifi && choice.ssid === savedWifi.ssid && choice.security === savedWifi.security,
+  );
+  const syncFields = ({ prefillSaved = false } = {}) => {
+    const isManual = networkSelect.value === '__other__';
+    manualFields.hidden = !isManual;
+    const choice = currentChoice();
+    const needsPassword = choice.security === 'wpa2' || choice.security === 'wpa3';
+    passwordRow.hidden = !needsPassword;
+    if (!needsPassword) {
+      passwordInput.value = '';
+    } else if (prefillSaved && matchesSavedWifi(choice)) {
+      passwordInput.value = savedWifi.password;
+    }
+  };
+  const selectionSnapshot = () => {
+    if (networkSelect.value === '__other__') {
+      return { manual: true, ssid: (ssidInput.value ?? '').trim(), security: securitySelect.value || 'wpa2' };
+    }
+    const picked = typeof networkSelect.value === 'string' && networkSelect.value.startsWith('net:')
+      ? networks[Number(networkSelect.value.slice(4))] : null;
+    return picked ? { manual: false, ssid: picked.ssid, security: picked.security } : null;
+  };
+  const populateNetworks = ({ preferSaved = false, preserve = null } = {}) => {
+    if (otherOption) bindings.delete(otherOption);
+    const items = networks.map((net, index) => {
+      const option = document.createElement('option');
+      option.value = `net:${index}`;
+      const lock = net.security === 'open' || net.security === 'owe' ? '' : ' 🔒';
+      option.textContent = `${net.ssid}  ${wifiSignalBars(net.rssi)}${lock}`;
+      return option;
+    });
+    otherOption = document.createElement('option');
+    otherOption.value = '__other__';
+    bind(otherOption, ['wifiOtherNetwork']);
+    items.push(otherOption);
+    networkSelect.replaceChildren(...items);
+    if (preserve) {
+      if (preserve.manual && (preserve.ssid || passwordInput.value)) {
+        networkSelect.value = '__other__';
+        syncFields({ prefillSaved: false });
+        return;
+      }
+      if (!preserve.manual) {
+        const keptIndex = networks.findIndex(net => net.ssid === preserve.ssid && net.security === preserve.security);
+        if (keptIndex >= 0) {
+          networkSelect.value = `net:${keptIndex}`;
+          syncFields({ prefillSaved: false });
+          return;
+        }
+      }
+      passwordInput.value = '';
+    }
+    if (preferSaved && savedWifi) {
+      const exactIndex = networks.findIndex(net => matchesSavedWifi(net));
+      if (exactIndex >= 0) {
+        networkSelect.value = `net:${exactIndex}`;
+        syncFields({ prefillSaved: true });
+        return;
+      }
+      const sameSsidIndex = networks.findIndex(net => net.ssid === savedWifi.ssid);
+      if (sameSsidIndex >= 0) {
+        networkSelect.value = `net:${sameSsidIndex}`;
+        syncFields({ prefillSaved: false });
+        return;
+      }
+      if (!preserve) {
+        networkSelect.value = '__other__';
+        ssidInput.value = savedWifi.ssid;
+        securitySelect.value = savedWifi.security === 'owe' ? 'open' : savedWifi.security;
+        syncFields({ prefillSaved: true });
+        return;
+      }
+    }
+    if (networks.length > 0) {
+      networkSelect.value = 'net:0';
+      syncFields({ prefillSaved: !preserve });
+    } else {
+      networkSelect.value = '__other__';
+      syncFields({ prefillSaved: false });
+    }
+  };
+
+  panelPane.hidden = true;
+  formPane.hidden = false;
+  clearError();
+  renderSavedBar();
+  showStatus('wifiScanning');
+  setDisabled(true);
+  show('wifi');
+
+  let resolveDone;
+  const donePromise = new Promise(resolve => { resolveDone = resolve; });
+  const finishForm = result => {
+    formAbort.abort();
+    resolveDone(result);
+  };
+
+  const onNetworkChange = () => {
+    clearError();
+    const choice = currentChoice();
+    if (matchesSavedWifi(choice)) {
+      passwordInput.value = savedWifi.password;
+    } else {
+      passwordInput.value = '';
+    }
+    syncFields();
+  };
+  const onSecurityChange = () => {
+    clearError();
+    syncFields();
+  };
+  const onTogglePassword = () => {
+    const showing = passwordInput.type === 'text';
+    passwordInput.type = showing ? 'password' : 'text';
+    bind(toggleBtn, [showing ? 'wifiShowPassword' : 'wifiHidePassword']);
+  };
+  const onRefresh = async () => {
+    if (busyForm || quarantined || formAbort.signal.aborted) return;
+    busyForm = true;
+    clearError();
+    showStatus('wifiScanning');
+    setDisabled(true);
+    try {
+      const scan = await scanPanelWifiNetworks(sessionAdb, newNonce, {
+        signal: formAbort.signal,
+        androidSdk,
+        port: transactionPorts.appPort(),
+        ensureCurrent,
+        quarantine,
+      });
+      if (formAbort.signal.aborted) return;
+      ensureCurrent();
+      if (!scan.ok) { finishForm({ fallback: true }); return; }
+      const previous = selectionSnapshot();
+      networks = scan.networks;
+      support('wifiSettings', `scan:${networks.length}`);
+      populateNetworks({ preferSaved: Boolean(savedWifi), preserve: previous });
+      if (networks.length === 0) showStatus('wifiNoNetworksFound');
+      else clearStatus();
+    } catch (error) {
+      if (!quarantined && !formAbort.signal.aborted) fail(error);
+    } finally {
+      busyForm = false;
+      if (!formAbort.signal.aborted) setDisabled(false);
+    }
+  };
+  const onForget = async () => {
+    if (busyForm || quarantined || formAbort.signal.aborted || !savedWifi) return;
+    busyForm = true;
+    forgetBtn.disabled = true;
+    try {
+      const ok = await clearSavedWifi({ options: handoffSettings });
+      if (formAbort.signal.aborted) return;
+      if (ok) {
+        passwordInput.value = '';
+        savedWifi = null;
+        renderSavedBar();
+        support('wifiSettings', 'saved_cleared');
+      }
+    } finally {
+      busyForm = false;
+      if (!formAbort.signal.aborted) forgetBtn.disabled = false;
+    }
+  };
+  const onUsePanel = () => finishForm({ fallback: true });
+  const onSkip = () => finishForm({ skipped: true });
+  const onSubmit = async event => {
+    event?.preventDefault?.();
+    if (busyForm || quarantined || formAbort.signal.aborted) return;
+    clearError();
+    const choice = currentChoice();
+    if (!choice.ssid) {
+      showError('wifiErrorNameRequired');
+      ssidInput.focus?.();
+      return;
+    }
+    if (choice.security === 'unsupported') {
+      showError('wifiErrorUnsupported');
+      return;
+    }
+    const password = choice.security === 'open' || choice.security === 'owe' ? '' : (passwordInput.value ?? '');
+    if (!parseSavedWifi({ ssid: choice.ssid, security: choice.security, password })) {
+      showError(choice.security === 'open' || choice.security === 'owe'
+        ? 'wifiErrorNameRequired' : 'wifiErrorPasswordLength');
+      passwordInput.focus?.();
+      return;
+    }
+    // Android 12+ supports `-h` so manual entry joins both hidden and visible
+    // networks; Android 11 joins manually typed broadcast networks without `-h`.
+    const hidden = choice.hidden && supportsHiddenWifi(androidSdk);
+    busyForm = true;
+    setDisabled(true);
+    showStatus('wifiConnecting', { ssid: choice.ssid });
+    try {
+      const joined = await joinPanelWifiNetwork(sessionAdb, newNonce, transactionPorts.appPort(), {
+        ssid: choice.ssid,
+        security: choice.security,
+        password,
+        hidden,
+        androidSdk,
+        ensureCurrent,
+        quarantine,
+        signal: formAbort.signal,
+        isActive: () => !quarantined && !handoffFailed,
+        onPhase: phase => {
+          if (formAbort.signal.aborted) return;
+          if (phase === 'waiting_address') showStatus('wifiWaitingAddress');
+        },
+      });
+      if (formAbort.signal.aborted) return;
+      ensureCurrent();
+      if (joined.status === 'ready') {
+        usePanelBtn.disabled = true;
+        skipBtn.disabled = true;
+        let persisted = false;
+        const changed = !savedWifi || savedWifi.ssid !== choice.ssid ||
+          savedWifi.security !== choice.security || savedWifi.password !== password;
+        if (joined.wifiVerified === true && savedSupported && changed) {
+          persisted = await Promise.race([
+            stopPromise,
+            saveSavedWifi({ options: handoffSettings, ssid: choice.ssid, security: choice.security, password }),
+          ]);
+          if (formAbort.signal.aborted) return;
+        }
+        support('wifiSettings', joined.wifiVerified === true
+          ? (persisted ? 'joined_and_saved' : 'joined')
+          : 'connected_other_network');
+        finishForm({ addressResult: joined.addressResult });
+        return;
+      }
+      if (joined.status === 'address_not_found') {
+        support('wifiSettings', 'joined_no_ipv4');
+        finishForm({ addressResult: joined.addressResult });
+        return;
+      }
+      if (joined.status === 'wrong_password') {
+        support('wifiSettings', 'wrong_password');
+        passwordInput.value = '';
+        clearStatus();
+        showError('wifiErrorWrongPassword', { ssid: choice.ssid });
+        passwordInput.focus?.();
+        return;
+      }
+      if (joined.status === 'unsupported_security') {
+        support('wifiSettings', 'unsupported_security');
+        clearStatus();
+        showError('wifiErrorUnsupported');
+        return;
+      }
+      if (joined.status === 'unsupported') {
+        finishForm({ fallback: true });
+        return;
+      }
+      if (joined.status === 'failed') {
+        support('wifiSettings', 'join_failed');
+        clearStatus();
+        showError('wifiErrorJoinFailed', { ssid: choice.ssid });
+      }
+    } catch (error) {
+      if (!quarantined && !formAbort.signal.aborted) fail(error);
+    } finally {
+      busyForm = false;
+      if (!formAbort.signal.aborted) setDisabled(false);
+    }
+  };
+
+  networkSelect.addEventListener('change', onNetworkChange);
+  securitySelect.addEventListener('change', onSecurityChange);
+  toggleBtn.addEventListener('click', onTogglePassword);
+  refreshBtn.addEventListener('click', onRefresh);
+  forgetBtn.addEventListener('click', onForget);
+  usePanelBtn.addEventListener('click', onUsePanel);
+  skipBtn.addEventListener('click', onSkip);
+  form.addEventListener('submit', onSubmit);
+
+  try {
+    const initialLoad = await Promise.race([
+      stopPromise,
+      donePromise,
+      Promise.all([
+        requestSavedWifi({ options: handoffSettings }),
+        scanPanelWifiNetworks(sessionAdb, newNonce, {
+          signal: formAbort.signal,
+          androidSdk,
+          port: transactionPorts.appPort(),
+          ensureCurrent,
+          quarantine,
+        }),
+      ]).then(([savedResult, scan]) => ({ initialReady: true, savedResult, scan })),
+    ]);
+    ensureCurrent();
+    if (!initialLoad?.initialReady) return initialLoad;
+    const { savedResult, scan } = initialLoad;
+    if (!scan.ok) return { fallback: true };
+    savedSupported = savedResult.supported;
+    savedWifi = savedResult.saved;
+    networks = scan.networks;
+    support('wifiSettings', `scan:${networks.length}${savedWifi ? ':saved_loaded' : ''}`);
+    renderSavedBar();
+    populateNetworks({ preferSaved: Boolean(savedWifi) });
+    if (networks.length === 0) showStatus('wifiNoNetworksFound');
+    else clearStatus();
+    setDisabled(false);
+    return await Promise.race([stopPromise, donePromise]);
+  } finally {
+    formAbort.abort();
+    passwordInput.value = '';
+    passwordInput.type = 'password';
+    bind(toggleBtn, ['wifiShowPassword']);
+    ssidInput.value = '';
+    clearError();
+    clearStatus();
+    bindings.delete(savedText);
+    savedText.textContent = '';
+    savedBar.hidden = true;
+    if (otherOption) bindings.delete(otherOption);
+    setDisabled(false);
+    usePanelBtn.disabled = false;
+    skipBtn.disabled = false;
+    formPane.hidden = true;
+    networkSelect.removeEventListener?.('change', onNetworkChange);
+    securitySelect.removeEventListener?.('change', onSecurityChange);
+    toggleBtn.removeEventListener?.('click', onTogglePassword);
+    refreshBtn.removeEventListener?.('click', onRefresh);
+    forgetBtn.removeEventListener?.('click', onForget);
+    usePanelBtn.removeEventListener?.('click', onUsePanel);
+    skipBtn.removeEventListener?.('click', onSkip);
+    form.removeEventListener?.('submit', onSubmit);
+  }
+}
+
+// Open Android's Wi-Fi settings on the panel over the open USB session, walk
+// the owner through connecting there, and poll until the panel gets a private
+// LAN address or the owner chooses to skip.
+async function connectPanelWifiOnPanel(initialResult) {
+  const abort = new AbortController();
+  const stopWifi = () => abort.abort();
+  void stopPromise.catch(stopWifi);
+  const initialOpen = await Promise.race([
+    stopPromise,
+    openPanelWifiSettings(sessionAdb, newNonce, { signal: abort.signal }),
+  ]);
+  ensureCurrent();
+  support('wifiSettings', initialOpen.opened ? initialOpen.action : 'unavailable');
+  message('wifi-text', initialOpen.opened ? 'wifiOpenedBody' : 'wifiManualBody');
+  element('wifi-form-pane').hidden = true;
+  element('wifi-panel-pane').hidden = false;
+  show('wifi');
+  const openBtn = element('wifi-open');
+  const skipBtn = element('wifi-skip');
+  let reopening = false;
+  const onOpen = async () => {
+    if (reopening || quarantined || abort.signal.aborted) return;
+    reopening = true;
+    try {
+      const outcome = await openPanelWifiSettings(sessionAdb, newNonce, { signal: abort.signal });
+      if (abort.signal.aborted) return;
+      ensureCurrent();
+      support('wifiSettings', outcome.opened ? outcome.action : 'unavailable');
+      message('wifi-text', outcome.opened ? 'wifiOpenedBody' : 'wifiManualBody');
+    } catch (error) {
+      if (!quarantined && !abort.signal.aborted) fail(error);
+    } finally {
+      reopening = false;
+    }
+  };
+  let skipped = false;
+  let latest = initialResult;
+  const onSkip = () => { skipped = true; abort.abort(); };
+  openBtn.addEventListener('click', onOpen);
+  skipBtn.addEventListener('click', onSkip);
+  try {
+    const found = await Promise.race([
+      stopPromise,
+      waitForPanelAddress(sessionAdb, newNonce, transactionPorts.appPort(), {
+        signal: abort.signal,
+        isActive: () => !quarantined && !handoffFailed,
+        onProbe: result => {
+          if (result?.status === 'address_not_found' || result?.status === 'no_network') latest = result;
+        },
+      }),
+    ]);
+    ensureCurrent();
+    show('progress');
+    progress('stepOpening', 100);
+    if (found) return found;
+    if (skipped) support('wifiSettings', 'skipped');
+    return latest;
+  } finally {
+    abort.abort();
+    element('wifi-panel-pane').hidden = true;
+    openBtn.removeEventListener?.('click', onOpen);
+    skipBtn.removeEventListener?.('click', onSkip);
+  }
+}
+
+async function connectPanelWifi(initialResult) {
+  // This step waits on the owner or a silent panel, so no USB command may be due that would notice Home
+  // Assistant's tab closing. A closed tab sends nothing: only looking finds it.
+  const watch = setInterval(() => { if (!hasLiveOpener()) quarantine('handoffFailure', 'installer'); }, 1000);
+  try {
+    if (supportsInBrowserWifi(panelTarget?.androidSdk)) {
+      const outcome = await connectPanelWifiForm(initialResult, panelTarget.androidSdk);
+      ensureCurrent();
+      if (outcome?.addressResult) {
+        show('progress');
+        progress('stepOpening', 100);
+        return outcome.addressResult;
+      }
+      if (outcome?.skipped) {
+        support('wifiSettings', 'skipped');
+        show('progress');
+        progress('stepOpening', 100);
+        return initialResult;
+      }
+    }
+    return await connectPanelWifiOnPanel(initialResult);
+  } finally {
+    clearInterval(watch);
+  }
+}
+
 // The controller runs the whole install, permissions included, under the one
 // consent; this screen only shows its progress and then hands over to the
 // panel's own setup.
@@ -338,24 +888,36 @@ async function installAll() {
   ensureCurrent();
   support('permissions', installed.permissions);
 
-  progress('stepWebView', 95);
-  const webView = await provisionUsbWebView(sessionAdb, `pa-usb-${installed.receipt.id}`,
-    {
-      ensureCurrent,
-      quarantine,
-      port: transactionPorts.appPort(),
-      admit: (observation, identity) => requestWebViewAdmission({
-        options: handoffSettings, observation, identity,
-      }),
-    });
-  support('webview', webView);
-  progress(webViewOutcomeKey(webView), 97);
+  if (release.descriptor.renderer !== 'gecko') {
+    progress('stepWebView', 95);
+    const webView = await provisionUsbWebView(sessionAdb, `pa-usb-${installed.receipt.id}`,
+      {
+        ensureCurrent,
+        quarantine,
+        port: transactionPorts.appPort(),
+        admit: (observation, identity) => requestWebViewAdmission({
+          options: handoffSettings, observation, identity,
+        }),
+        mirror: (observation, identity) => requestWebViewMirror({
+          options: handoffSettings, observation, identity,
+        }),
+      });
+    support('webview', webView);
+    progress(webViewOutcomeKey(webView), 97);
+  }
 
   progress('stepOpening', 100);
-  const url = await readSetupUrl(sessionAdb, newNonce, transactionPorts.appPort());
-  support('setupAddress', url, url ? null : { messageKey: 'setupMissing', group: 'support' });
+  let addressResult = await readSetupAddress(sessionAdb, newNonce, transactionPorts.appPort());
+  if (addressResult.status === 'no_network') {
+    addressResult = await connectPanelWifi(addressResult);
+    ensureCurrent();
+  }
+  const missingKey = addressResult.status === 'no_network' ? 'setupNoNetwork'
+    : addressResult.status === 'probe_failed' ? 'setupProbeFailed' : 'setupMissing';
+  support('setupAddress', addressResult.url,
+    addressResult.url ? null : { messageKey: missingKey, group: 'support' });
   let display = null;
-  await handOverThenOpen(url, {
+  await handOverThenOpen(addressResult.url, {
     handover: async address => {
       const outcome = await requestSetupHandover({ options: handoffSettings, address,
         onDisplay: value => { display = value; },
@@ -374,7 +936,7 @@ async function installAll() {
         support('networkAdb', await ensureNetworkAdb(sessionAdb, { beforeRestart: () => { finished = true; } }));
       }
     },
-    open: finish,
+    open: url => finish(url, addressResult.status),
   });
 }
 
@@ -403,13 +965,13 @@ async function reconnect() {
   show('done');
 }
 
-function finish(url) {
+function finish(url, addressStatus = 'address_not_found') {
   if (handoffFailed) return;
   finished = true;
   show('done');
   const link = element('open-setup');
   if (!url) {
-    message('done-text', 'doneManual');
+    message('done-text', addressStatus === 'no_network' ? 'doneNoWifi' : 'doneManual');
     return;
   }
   message('done-text', 'doneOpening');
@@ -439,10 +1001,11 @@ if (!supported) {
     handoffSettings = options;
     busy = true;
     const slow = setTimeout(() => { message('preparing-text', 'preparingSlow'); }, 15000);
-    handoff = receiveReleaseHandoff({ options });
-    void handoff.completion.then(({ release: verified, authenticate }) => {
+    handoff = receiveReleaseHandoff({ options, onStop(code) { homeStop = code; } });
+    void handoff.completion.then(({ release: verified, authenticate, chooseRenderer: choose }) => {
       if (quarantined) return;
       incomingAuthenticate = authenticate;
+      chooseRenderer = choose;
       panelAssistantKey = requestPanelAssistantKey({ options });
       releaseReady(verified);
     }, () => {

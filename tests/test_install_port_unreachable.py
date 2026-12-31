@@ -18,19 +18,24 @@ from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from homeassistant import loader
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import (
+    async_test_home_assistant,
+    flush_store,
+)
 
 from custom_components.panel_assistant import install_executor
 from custom_components.panel_assistant.adb_credentials import AdbCredential
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     NoAnswerError,
-    PanelAddress,
 )
 from custom_components.panel_assistant.const import DEFAULT_TIMEOUT_SECONDS, DOMAIN
 from custom_components.panel_assistant.install_artifacts import (
@@ -275,6 +280,51 @@ async def test_an_install_that_cannot_reach_port_8888_says_so(
         f"component.{DOMAIN}.issues.installer_failure_health_unreachable.title"
     ]
     assert "port 8888" in title
+
+
+def _help_topics(issue: ir.IssueEntry) -> dict[str, list[str]]:
+    """The help topic behind each link the open Repair shows its owner."""
+    placeholders = issue.translation_placeholders or {}
+    links = {
+        "Learn more on the Repair": issue.learn_more_url,
+        "help in step 3": placeholders["repair_url"],
+        "Learn more in the steps": placeholders["learn_more_url"],
+    }
+    return {
+        name: parse_qs(urlsplit(link or "").query)["issue"]
+        for name, link in links.items()
+    }
+
+
+@pytest.mark.usefixtures("pins")
+async def test_the_port_8888_repair_keeps_its_help_links_across_a_restart(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The open Repair still leads to its instructions after a restart."""
+    await _install_without_port_8888(hass, monkeypatch)
+    (raised,) = _install_issues(hass)
+    health_check = ["installer_failure_health_check_failed"]
+    expected = dict.fromkeys(_help_topics(raised), health_check)
+    assert _help_topics(raised) == expected
+    await flush_store(ir.async_get(hass)._store)
+    await hass.async_stop(force=True)
+
+    async with async_test_home_assistant() as restarted:
+        try:
+            await ir.async_get(restarted).async_load()
+            # Control: Home Assistant itself brings the links back unchanged.
+            (reloaded,) = _install_issues(restarted)
+            assert _help_topics(reloaded) == expected
+
+            restarted.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
+            assert await async_setup_component(restarted, DOMAIN, {})
+            await restarted.async_block_till_done()
+
+            (kept,) = _install_issues(restarted)
+            assert kept.translation_key == "installer_failure_health_unreachable"
+            assert _help_topics(kept) == expected
+        finally:
+            await restarted.async_stop(force=True)
 
 
 class _AnswersOnceThenSilent(FakeSession):

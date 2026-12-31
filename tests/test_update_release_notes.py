@@ -16,7 +16,11 @@ from custom_components.panel_assistant.update import UpdateEntityFeature
 from .test_feed_update import _entity as _feed_entity
 from .test_update import _entity
 
-LINK = "https://panel-assistant.io/go/release-notes?v=0.9.10&component=panel-app"
+DISCUSS = "[Discuss this release](https://panel-assistant.io/go/discuss?v=0.9.10)"
+LINKS = (
+    "[Full release notes](https://panel-assistant.io/go/release-notes?v=0.9.10&component=panel-app)"
+    f"\n\n{DISCUSS}"
+)
 
 
 def _site(monkeypatch: pytest.MonkeyPatch, **kwargs) -> AsyncMock:
@@ -39,10 +43,9 @@ async def test_the_offered_release_summary_is_shown_with_a_link_to_the_full_note
     entity, _ = _entity(hass)
     other, _ = _entity(hass, entry_id="other-entry-id")
 
+    assert entity.release_summary == DISCUSS
     assert entity.supported_features & UpdateEntityFeature.RELEASE_NOTES
-    assert await entity.async_release_notes() == (
-        f"Faster panels.\n\n[Full release notes]({LINK})"
-    )
+    assert await entity.async_release_notes() == (f"Faster panels.\n\n{LINKS}")
     # Every panel shares one read of the summaries.
     assert await other.async_release_notes() == await entity.async_release_notes()
     assert fetch.await_count == 1
@@ -51,7 +54,7 @@ async def test_the_offered_release_summary_is_shown_with_a_link_to_the_full_note
 async def test_a_summary_that_already_links_the_full_notes_is_shown_as_published(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    text = f"Faster panels.\n\n[Full release notes]({LINK})"
+    text = f"Faster panels.\n\n{LINKS}"
     _site(monkeypatch, return_value=_summaries(**{"v0.9.10": text}))
     entity, _ = _entity(hass)
     assert await entity.async_release_notes() == text
@@ -70,7 +73,7 @@ async def test_without_a_usable_summary_the_dialog_still_links_the_full_notes(
 ) -> None:
     _site(monkeypatch, **site)
     entity, _ = _entity(hass)
-    assert await entity.async_release_notes() == f"[Full release notes]({LINK})"
+    assert await entity.async_release_notes() == LINKS
 
 
 async def test_a_panel_with_nothing_to_offer_shows_no_notes(
@@ -78,6 +81,7 @@ async def test_a_panel_with_nothing_to_offer_shows_no_notes(
 ) -> None:
     fetch = _site(monkeypatch, return_value=_summaries())
     entity, _ = _entity(hass, install_capability="none")
+    assert entity.release_summary is None
     assert await entity.async_release_notes() is None
     assert fetch.await_count == 0
 
@@ -93,9 +97,7 @@ async def test_summaries_that_cannot_be_kept_on_disk_still_show(
     monkeypatch.setattr(Store, "async_save", failed)
     _site(monkeypatch, return_value=_summaries(**{"v0.9.10": "Faster panels."}))
     entity, _ = _entity(hass)
-    assert await entity.async_release_notes() == (
-        f"Faster panels.\n\n[Full release notes]({LINK})"
-    )
+    assert await entity.async_release_notes() == (f"Faster panels.\n\n{LINKS}")
 
 
 async def test_the_last_summaries_read_still_show_after_a_restart_without_the_website(
@@ -110,9 +112,7 @@ async def test_the_last_summaries_read_still_show_after_a_restart_without_the_we
     hass.data.pop(release_summaries._CACHE)
     _site(monkeypatch, side_effect=ReleaseDownloadError("offline"))
     restarted, _ = _entity(hass)
-    assert await restarted.async_release_notes() == (
-        f"Faster panels.\n\n[Full release notes]({LINK})"
-    )
+    assert await restarted.async_release_notes() == (f"Faster panels.\n\n{LINKS}")
 
 
 async def test_a_panel_that_skipped_releases_sees_each_one_newest_first(
@@ -132,9 +132,7 @@ async def test_a_panel_that_skipped_releases_sees_each_one_newest_first(
     )
     entity, _ = _entity(hass, version="0.9.8")
     assert await entity.async_release_notes() == (
-        "## 0.9.10\n\nFaster panels.\n\n"
-        "## 0.9.9\n\nQuieter logs.\n\n"
-        f"[Full release notes]({LINK})"
+        f"## 0.9.10\n\nFaster panels.\n\n## 0.9.9\n\nQuieter logs.\n\n{LINKS}"
     )
 
 
@@ -151,7 +149,7 @@ async def test_an_update_waiting_for_a_tap_says_so_above_what_changed(
     # The dialog shows release notes instead of the summary when an entity has them.
     assert await entity.async_release_notes() == (
         "<ha-alert>Tap Install on the panel to finish the update.</ha-alert>\n\n"
-        f"Faster panels.\n\n[Full release notes]({LINK})"
+        f"Faster panels.\n\n{LINKS}"
     )
 
 
@@ -193,5 +191,6 @@ async def test_a_test_build_of_a_released_version_shows_that_release(
     _site(monkeypatch, return_value=_summaries(**{"v0.9.7-rc4": "Calmer screens."}))
     entity, _ = _feed_entity(hass)
     assert await entity.async_release_notes() == (
-        f"Calmer screens.\n\n[Full release notes]({link})"
+        f"Calmer screens.\n\n[Full release notes]({link})\n\n"
+        "[Discuss this release](https://panel-assistant.io/go/discuss?v=0.9.7-rc4)"
     )

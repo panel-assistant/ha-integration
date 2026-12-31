@@ -15,7 +15,7 @@ dependencies = []
 [project.optional-dependencies]
 test = [
   "adb-shell[async]==0.4.4",
-  "aiosendspin[server]==10.3.0",
+  "aiosendspin[server]==14.0.1",
   "hypothesis==6.170.36",
   "mypy==2.3.0",
   "pytest==9.0.3",
@@ -40,7 +40,8 @@ target-version = "py314"
 line-length = 88
 
 [tool.ruff.lint]
-select = ["ASYNC", "B", "E", "F", "I", "RUF", "SIM", "UP"]
+# TC004: a name imported for type checking only, but used at run time.
+select = ["ASYNC", "B", "E", "F", "I", "RUF", "SIM", "TC004", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]

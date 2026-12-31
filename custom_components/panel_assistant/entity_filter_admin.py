@@ -26,19 +26,25 @@ from homeassistant.components.websocket_api.messages import (
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
+from .entity_filter_admin_pages import (
+    _LIMIT,
+    _OFFSET,
+    MAX_RESPONSE_BYTES,
+    _integer,
+    _page,
+)
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
 from .entity_filter_discovery import discovery_summary
-from .entity_filter_documents import (
-    DATA_DOCUMENTS,
-    EntityFilterDocuments,
-    inactive_exclusion_snapshot,
-)
+from .entity_filter_documents import EntityFilterDocuments
 from .entity_filter_finding_sets import FINDING_SETS, finding_sets
+from .entity_filter_manual import inactive_exclusion_snapshot
+from .entity_filter_retired_admin import async_setup_entity_filter_retired_admin
 from .entity_filter_seed_schema import ManualEditError
+from .entity_filter_store import DATA_DOCUMENTS
 from .entity_filter_volume import async_entity_volume
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
+from .subscription_end import send_ended
 
-MAX_RESPONSE_BYTES = 262_144
 _DATA_REGISTERED = "entity_filter_admin_registered"
 _DATA_SUBSCRIPTIONS = "entity_filter_admin_subscriptions"
 _AUTH_TIMEOUT = 10
@@ -132,16 +138,6 @@ _FINDING_FIELDS = (
 )
 
 
-def _integer(value: Any) -> int:
-    if type(value) is not int:
-        raise vol.Invalid("Expected an integer")
-    return value
-
-
-_OFFSET = vol.All(_integer, vol.Range(min=0))
-_LIMIT = vol.All(_integer, vol.Range(min=1, max=100))
-
-
 def _registration(
     document: dict[str, Any],
     registry: dict[str, dict[str, Any]] | None,
@@ -176,6 +172,7 @@ def _metadata(
     result["coverage"] = {"status": "unqualified"}
     result["panel_status"] = {"status": "unavailable"}
     result["edit_revision"] = document.get("edit_revision", 0)
+    result["add_only"] = "add_only" in document
     result["analysis_available"] = bool(
         document["analysis_available"] and unavailable is None
     )
@@ -219,15 +216,6 @@ def _unavailable(service: EntityFilterDocuments, dashboard: str) -> str | None:
         or service.unavailable.get("adapter")
         or service.unavailable.get("index")
     )
-
-
-def _page(items: list[Any], offset: int, limit: int) -> dict[str, Any]:
-    end = offset + limit
-    return {
-        "items": items[offset:end],
-        "total": len(items),
-        "next_offset": end if end < len(items) else None,
-    }
 
 
 def _project(
@@ -383,7 +371,7 @@ async def _read(
                             document,
                             _unavailable(service, key),
                             _registration(
-                                document, registry, service._retired_contexts
+                                document, registry, service.retirement._retired_contexts
                             ),
                             copy.deepcopy(service.config_reads.get(key)),
                         )
@@ -406,19 +394,19 @@ async def _read(
                     clear_observed_confirmation = {}
                     if document is not None:
                         clear_observed_confirmation = (
-                            service.clear_observed_confirmation(document)
+                            service.manual.clear_observed_confirmation(document)
                         )
                         registration = _registration(
-                            document, registry, service._retired_contexts
+                            document, registry, service.retirement._retired_contexts
                         )
-                        document["findings"] = service.finding_rows(document)
+                        document["findings"] = service.manual.finding_rows(document)
                         ids = _ordered_ids(document, msg, volume)
                         page_ids = ids[msg["offset"] : msg["offset"] + msg["limit"]]
                         static = set(document["static"])
                         confirmation_ids = static.intersection(page_ids)
                         if static:
                             confirmation_ids.add(min(static))
-                        confirmations = service.manual_exclusion_confirmations(
+                        confirmations = service.manual.manual_exclusion_confirmations(
                             document, sorted(confirmation_ids)
                         )
                         if static:
@@ -533,6 +521,8 @@ class _DocumentSubscription:
     def _disconnected(self) -> None:
         # Core8 iterates the live mapping; Core11 deletes this key after calling
         # us. Only deliberate owner termination may remove its mapping entry.
+        if not self.closed:
+            send_ended(self.connection, self.msg_id)
         self.close(remove_subscription=False)
 
     @callback
@@ -698,7 +688,7 @@ async def ws_set_mode(
         hass,
         connection,
         msg,
-        lambda service, authorized: service.async_set_manual_mode(
+        lambda service, authorized: service.manual.async_set_manual_mode(
             msg["dashboard"],
             msg["entity_id"],
             msg["mode"],
@@ -747,7 +737,7 @@ async def ws_set_modes(
         hass,
         connection,
         msg,
-        lambda service, authorized: service.async_set_manual_modes(
+        lambda service, authorized: service.manual.async_set_manual_modes(
             msg["dashboard"],
             msg["entity_ids"],
             msg["mode"],
@@ -785,7 +775,7 @@ async def ws_activate_exclusion(
         hass,
         connection,
         msg,
-        lambda service, authorized: service.async_set_manual_mode(
+        lambda service, authorized: service.manual.async_set_manual_mode(
             msg["dashboard"],
             msg["entity_id"],
             "excluded",
@@ -861,6 +851,37 @@ async def _manual_edit(
 @require_admin
 @websocket_command(
     {
+        vol.Required("type"): _PREFIX + "set_add_only",
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
+        vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
+        vol.Required("edit_revision"): vol.All(
+            _integer, vol.Range(min=0, max=2**53 - 1)
+        ),
+        vol.Required("add_only"): bool,
+    }
+)
+@async_response
+async def ws_set_add_only(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Store whether one dashboard's set only grows."""
+    await _manual_edit(
+        hass,
+        connection,
+        msg,
+        lambda service, authorized: service.manual.async_set_add_only(
+            msg["dashboard"],
+            msg["add_only"],
+            incarnation=msg["incarnation"],
+            edit_revision=msg["edit_revision"],
+            authorize=authorized,
+        ),
+    )
+
+
+@require_admin
+@websocket_command(
+    {
         vol.Required("type"): _PREFIX + "clear_observed",
         vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
@@ -902,7 +923,7 @@ async def ws_clear_observed(
             error = "analysis_unavailable"
         else:
             try:
-                result = await service.async_clear_observed(
+                result = await service.manual.async_clear_observed(
                     msg["dashboard"],
                     incarnation=msg["incarnation"],
                     edit_revision=msg["edit_revision"],
@@ -1006,7 +1027,7 @@ async def _set_finding(
             error = "analysis_unavailable"
         else:
             try:
-                result = await service.async_set_finding_action(
+                result = await service.manual.async_set_finding_action(
                     msg["dashboard"],
                     msg.get("finding_id"),
                     msg["action"],
@@ -1083,8 +1104,6 @@ async def ws_get(
 
 async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     """Register authoritative administrator commands once after documents exist."""
-    from .entity_filter_retired_admin import async_setup_entity_filter_retired_admin
-
     data = hass.data.setdefault(DOMAIN, {})
     if data.get(_DATA_REGISTERED):
         return
@@ -1094,6 +1113,7 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_modes)
     websocket_api.async_register_command(hass, ws_activate_exclusion)
     websocket_api.async_register_command(hass, ws_clear_observed)
+    websocket_api.async_register_command(hass, ws_set_add_only)
     websocket_api.async_register_command(hass, ws_set_finding)
     websocket_api.async_register_command(hass, ws_set_finding_set)
     websocket_api.async_register_command(hass, ws_subscribe)

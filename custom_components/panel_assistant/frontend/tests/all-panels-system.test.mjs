@@ -76,7 +76,7 @@ test('the System card shows the All panels values, the notes and the panels that
     assert.equal($('#system-following').textContent, '✓ 7 panels use these settings.');
     // Two panels keep their own value, one of them for two settings.
     assert.equal($('#system-own').textContent, '2 panels choose their own value for a setting.');
-    assert.equal($('#system-older').textContent, `${EVIL} runs an app that cannot follow these yet.`);
+    assert.equal($('#system-older').textContent, `${EVIL} needs an app update to follow these settings.`);
     assert.equal($('#system-more').textContent, 'Show 3 advanced settings');
     assert.equal($('#label-system-adb').textContent, 'Keep ADB ');
     assert.equal($('#tail-system-adb').textContent, 'off');

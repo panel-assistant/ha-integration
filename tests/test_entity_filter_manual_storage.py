@@ -13,8 +13,11 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
+
+from .patch_bindings import set_everywhere
 
 
 async def _authorized() -> bool:
@@ -24,7 +27,7 @@ async def _authorized() -> bool:
 async def _edit(
     service: Any, document: dict[str, Any], entity_id: str = "light.second"
 ) -> dict[str, Any]:
-    return await service.async_set_manual_mode(
+    return await service.manual.async_set_manual_mode(
         "lovelace",
         entity_id,
         "pinned",
@@ -65,11 +68,11 @@ async def test_manual_real_store_failure_preserves_disk_and_live_document(
                     super().__init__(*args, **kwargs)
                     self.make_read_only()
 
-            patch.setattr(documents, "_ManualStore", ReadOnlyManualStore)
+            set_everywhere(patch, documents, "_ManualStore", ReadOnlyManualStore)
         else:
             hass.set_state(getattr(CoreState, fault))
         try:
-            with pytest.raises(documents.ManualEditError) as refused:
+            with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
                 await _edit(service, original)
             assert refused.value.code == "storage_error"
             assert await service.async_get_document("lovelace") == original
@@ -128,7 +131,7 @@ async def test_cancelled_manual_edit_keeps_lock_until_disk_and_live_agree(
             release.set()
             with pytest.raises(asyncio.CancelledError):
                 await asyncio.wait_for(first, 2)
-            with pytest.raises(documents.ManualEditError) as refused:
+            with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
                 await asyncio.wait_for(competing, 2)
             assert refused.value.code == "conflict"
             live = await service.async_get_document("lovelace")

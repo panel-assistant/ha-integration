@@ -8,8 +8,6 @@ fixture turns into an error.
 from dataclasses import fields, is_dataclass
 from typing import Any
 
-from homeassistant.helpers.typing import UndefinedType
-
 
 def device_info_fields(info: Any) -> dict[str, Any]:
     """The fields a device info sets, as a plain dict."""
@@ -18,5 +16,5 @@ def device_info_fields(info: Any) -> dict[str, Any]:
     return {
         field.name: value
         for field in fields(info)
-        if not isinstance(value := getattr(info, field.name), UndefinedType)
+        if (value := getattr(info, field.name)) is not field.default
     }

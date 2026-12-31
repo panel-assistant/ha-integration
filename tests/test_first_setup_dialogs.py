@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import Event, HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import (
     EVENT_DATA_ENTRY_FLOW_PROGRESS_UPDATE,
     FlowResultType,
@@ -32,6 +32,7 @@ from custom_components.panel_assistant.install_jobs import (
     async_get_install_job_manager,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .install_executor_harness import Harness, seed_phase
 from .test_install_unfinished import (  # noqa: F401 - shared autouse fixtures
     FLOW,
@@ -55,6 +56,7 @@ def _progress_updates(hass: HomeAssistant) -> dict[str, list[float]]:
     """Record every progress-ring update Home Assistant sends, by flow."""
     seen: dict[str, list[float]] = {}
 
+    @callback  # A worker thread could record an update after the close.
     def _record(event: Event) -> None:
         seen.setdefault(event.data["flow_id"], []).append(event.data["progress"])
 
@@ -221,7 +223,10 @@ async def test_closing_while_the_install_starts_leaves_no_progress_watch(
 def unbound_entry(hass: HomeAssistant) -> MockConfigEntry:
     """A panel installed but not yet signed in to Home Assistant."""
     entry = MockConfigEntry(
-        domain=DOMAIN, title="alpha", data={CONF_ADDRESS: "192.168.1.23"}
+        domain=DOMAIN,
+        title="alpha",
+        data={CONF_ADDRESS: "192.168.1.23"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     return entry

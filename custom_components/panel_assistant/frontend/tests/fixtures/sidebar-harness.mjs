@@ -14,6 +14,12 @@ class Element {
   append(...children) { this.children.push(...children); }
   appendChild(child) { this.children.push(child); return child; }
   replaceChildren(...children) { this.children = [...children]; }
+  removeChild(child) { this.children = this.children.filter(item => item !== child); return child; }
+  insertBefore(child, before) {
+    this.removeChild(child);
+    this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, child);
+    return child;
+  }
   cloneNode() {
     const copy = new Element(this.tagName);
     copy.attributes = new Map(this.attributes);
@@ -31,6 +37,7 @@ class Element {
   showModal() { this.open = true; }
   close() { this.open = false; }
   focus() {}
+  scrollIntoView() {}
   select() { this.selected = true; }
   // Delegated handlers ask the event target for `tag[data-name]`; rows have no parent links, so only the
   // element itself can match.
@@ -93,7 +100,9 @@ export async function retry() {
 
 const { ENGLISH_MESSAGES: { sidebar: SIDEBAR_MESSAGES } } = await import('../../src/frontend-localization.mjs');
 export { SIDEBAR_MESSAGES };
-export const { RELAY_TYPE, UPDATES_TYPE, RETRY_MS, parsePanels, embedToken, versionText, openingText, PanelAssistantSidebar } = await import('../../src/sidebar-panel.mjs');
+export const { UPDATES_TYPE, RETRY_MS, embedToken, versionText, openingText, PanelAssistantSidebar } = await import('../../src/sidebar-panel.mjs');
+export const { RELAY_TYPE } = await import('../../src/frame-relay.mjs');
+export const { parsePanels } = await import('../../src/panel-list.mjs');
 
 export const tick = () => new Promise(resolve => setImmediate(resolve));
 export const TOKEN = 'a'.repeat(43);
@@ -176,3 +185,8 @@ export function fromWindow(source, data, origin = 'null') {
 export function served(frame, page) {
   fromWindow(frame.contentWindow, { type: 'panel-assistant-ready', page });
 }
+
+// The owner opens another tab of All panels and comes back to Settings.
+export const leaveSettings = async $ => {
+  for (const tab of ['logs', 'settings']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
+};

@@ -10,15 +10,18 @@ on whether the install already had panels.
 from __future__ import annotations
 
 import asyncio
+import contextvars
+from collections.abc import Callable
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, PropertyMock
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.const import CONF_ADDRESS, STATE_UNAVAILABLE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -33,24 +36,35 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.panel_assistant import panel_updates as module
 from custom_components.panel_assistant import update_policy
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.client import normalize_address
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_store import (
+    _DATA_KEY,
+    _failure_store,
+    async_unproven_app_builds,
+)
+from custom_components.panel_assistant.install_retry import RetrySafetyHold
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.panel_storage import StorageUsage
 from custom_components.panel_assistant.panel_updates import (
-    DATA_PANEL_UPDATES,
     RETRY_AFTER,
     STORAGE_KEY,
     PanelUpdates,
     async_setup_panel_updates,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
-    _DATA_KEY,
-    RetrySafetyHold,
-    _failure_store,
     async_clear_failure,
+    async_clear_update_failure_if_installed,
     async_record_apk_submission,
+    async_record_update_bundle,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import DATA_PANEL_UPDATES
+from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
 from .test_update_candidate_selection import (
@@ -58,6 +72,7 @@ from .test_update_candidate_selection import (
     _panel,
     _public_pool,
     _restart_for_install,
+    answering,
     key,
     real_release_reader,
     trust,
@@ -83,6 +98,8 @@ class _Panel(UpdateEntity):
         self.installs: list[str] = []
         self.pins: list[Any] = []
         self.asked = 0
+        # A new read of the panel, and whether it answers.
+        self.read: Callable[[], bool] = lambda: True
         # The offered build's versionCode.
         self.code = 900
         self.sha256 = "0" * 64
@@ -108,6 +125,9 @@ class _Panel(UpdateEntity):
         if latest == self.installed_version:
             return None
         return str(latest), _artifact(str(latest), self.code, self.sha256)
+
+    async def async_read_panel(self) -> bool:
+        return self.read()
 
     async def async_install(self, version: str | None, backup: bool, **_: Any) -> None:
         self.log.append(f"start {self.entry_id}")
@@ -250,7 +270,7 @@ async def test_a_failure_is_left_to_its_repair_and_not_retried_in_a_loop(
         panel_failure_issue_id("update:b"),
         is_fixable=True,
         severity=ir.IssueSeverity.ERROR,
-        translation_key="installer_failure",
+        translation_key="installer_failure_transport_failed",
     )
     # More state writes do not retry the same target.
     for panel in (porch, attic):
@@ -271,6 +291,54 @@ async def test_a_failure_is_left_to_its_repair_and_not_retried_in_a_loop(
     porch.async_write_ha_state()
     await hass.async_block_till_done()
     assert porch.installs == ["1.1.0"]
+
+
+async def test_clearing_a_repair_from_before_a_restart_resumes_the_panel(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Its retry was lost in the restart, so only the Repair going resumes it."""
+    _choice(hass_storage, True)
+    issue_id = panel_failure_issue_id("update:b")
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="installer_failure",
+    )
+    porch = _Panel("b", "Porch", "1.0.0", "1.1.0")
+    await _fleet(hass, porch)
+    assert porch.installs == []
+
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    await hass.async_block_till_done()
+    assert porch.installs == ["1.1.0"]
+
+
+async def test_each_panel_is_read_before_it_is_sent_the_release(
+    hass: HomeAssistant, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
+) -> None:
+    _choice(hass_storage, True)
+    attic = _Panel("a", "Attic", "1.0.0", "1.1.0")
+    cellar = _Panel("c", "Cellar", "1.0.0", "1.1.0")
+    porch = _Panel("p", "Porch", "1.0.0", "1.1.0")
+
+    def runs_it_already() -> bool:
+        attic._attr_installed_version = "1.1.0"
+        return True
+
+    attic.read = runs_it_already
+    cellar.read = lambda: False
+    await _fleet(hass, attic, cellar, porch)
+    assert (attic.installs, cellar.installs) == ([], [])
+    assert porch.installs == ["1.1.0"]
+
+    cellar.read = lambda: True
+    freezer.tick(RETRY_AFTER + 1)
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert (attic.installs, cellar.installs) == ([], ["1.1.0"])
 
 
 async def test_a_failed_target_is_tried_again_after_a_reconnect(
@@ -339,6 +407,26 @@ async def test_the_install_is_pinned_to_the_release_chosen(
     assert stable_retry_artifact.get() is None
 
 
+async def test_a_panel_that_reconnects_is_asked_only_after_its_connection_is_answered(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """The app drops what reaches it before that answer, so the read would fail."""
+    _choice(hass_storage, True)
+    porch = _Panel("b", "Porch", "1.0.0", "1.1.0")
+    porch.offline = True
+    await _fleet(hass, porch)
+    answered = False
+    porch.read = lambda: answered
+
+    # Opening the connection shows the panel available before it is answered.
+    porch.offline = False
+    porch.async_write_ha_state()
+    answered = True
+
+    await hass.async_block_till_done()
+    assert porch.installs == ["1.1.0"]
+
+
 async def test_owner_turns_it_on_and_off(
     hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
 ) -> None:
@@ -372,6 +460,31 @@ async def test_the_entity_offers_a_newer_release_for_automatic_install(
     offer = entity.auto_install_offer()
     assert offer is not None and offer[0] == "1.1.0"
     assert offer[1] == entity._offer.host_release()
+
+
+async def test_the_entity_reads_the_panel_before_an_automatic_install(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
+) -> None:
+    """An update can have shown the release since the last poll that succeeded."""
+    github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    offer = entity.auto_install_offer()
+    assert offer is not None
+    client = answering(entity)
+    assert await entity.async_read_panel()
+    assert entity.auto_install_offer() == offer
+
+    client.async_get_health.side_effect = CannotConnectError
+    assert not await entity.async_read_panel()
+
+    client.async_get_health.side_effect = None
+    client.async_get_health.return_value = replace(
+        entity.coordinator.data.health, version="1.1.0", version_code=900
+    )
+    assert await entity.async_read_panel()
+    assert entity.auto_install_offer() is None
 
 
 async def test_the_entity_leaves_a_webview_only_offer_for_the_owner(
@@ -509,6 +622,25 @@ async def test_a_returning_panel_catches_up_to_the_declared_build(
     offer = entity.auto_install_offer()
     assert offer is not None and offer[0] == "1.1.0"
     _restart_for_install(entity, client, "1.1.0", 900)
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.release_summaries._async_summaries",
+        AsyncMock(return_value={}),
+    )
+
+    async def staging(apk: bytes) -> Any:
+        # The dialog runs outside the task that pinned the catch-up release.
+        assert entity.latest_version == "1.1.0"
+        notes = await asyncio.create_task(
+            entity.async_release_notes(), context=contextvars.Context()
+        )
+        assert (
+            "[Discuss this release](https://panel-assistant.io/go/discuss?v=1.1.0)"
+            in notes
+        )
+        assert "1.2.0" not in notes
+        return client.async_stage_apk.return_value
+
+    client.async_stage_apk.side_effect = staging
     token = stable_retry_artifact.set((entity._entry_id, offer[1]))
     try:
         await entity.async_install(None, False)
@@ -577,6 +709,7 @@ async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
+    answering(entity)
     calls: list[tuple[Any, ...]] = []
 
     async def record(call: Any) -> None:
@@ -590,7 +723,7 @@ async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
 
     monkeypatch.setattr(update_policy, "PAIRED_APP", ("1.1.0", 900))
     entity._handle_offer_refresh()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert (entity.state, entity.latest_version) == state
     assert len(calls) == 1
     domain, service, pin = calls[0]
@@ -613,6 +746,7 @@ async def test_a_renamed_offline_panel_is_updated_when_it_comes_back(
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
+    answering(entity)
     # Added by Core's entity platform and registry, not by hand.
     del entity.async_write_ha_state
     entity.hass = None
@@ -672,6 +806,7 @@ async def _online_panel_whose_install_failed(
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
+    answering(entity)
     # Added by Core's entity platform and registry, not by hand.
     del entity.async_write_ha_state
     entity.hass = None
@@ -698,6 +833,57 @@ async def _online_panel_whose_install_failed(
     assert len(installs) == 1
     assert not updates._repair_open(entity._entry_id)
     return entity, updates, installs
+
+
+async def test_a_failed_automatic_update_shows_the_newest_release_again(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+) -> None:
+    """The declared build is on show only while it is being installed."""
+    _choice(hass_storage, False)
+    github, _ = _public_pool(
+        key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.2.0", 901, (5, 5))]
+    )
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    client = answering(entity)
+    # Added by Core's entity platform and registry, not by hand.
+    del entity.async_write_ha_state
+    entity.hass = None
+    entity.entity_id = None
+    # No polls: only the update itself writes the state.
+    for coordinator in (entity.coordinator, entity._update_coordinator):
+        coordinator.update_interval = None
+    entity._offer.release.update_interval = None
+
+    def shown() -> tuple[Any, Any]:
+        attributes = hass.states.get(entity.entity_id).attributes
+        return attributes["in_progress"], attributes["latest_version"]
+
+    installing: list[tuple[Any, Any]] = []
+
+    async def refuse(_apk: bytes) -> Any:
+        installing.append(shown())
+        raise CannotConnectError
+
+    client.async_stage_apk.side_effect = refuse
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    setup_test_component_platform(hass, "update", [entity])
+    assert await async_setup_component(hass, "update", {"update": {"platform": "test"}})
+    await hass.async_block_till_done()
+    assert shown() == (False, "1.2.0")
+
+    await updates.async_set_enabled(True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert installing == [(True, "1.1.0")]
+    assert shown() == (False, "1.2.0")
+    await entity.async_remove()
 
 
 async def _rename(hass: HomeAssistant, entity: Any, new_entity_id: str) -> None:
@@ -821,7 +1007,7 @@ class _Write:
 
     Below Store's write lock, where a real disk write runs. An OSError raised
     here reaches the caller, as one from creating the storage folder does; a
-    WriteError would not, since Store logs and absorbs it.
+    WriteError does only from Core 2027.1 on.
     """
 
     def __init__(self, updates: PanelUpdates, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1221,6 +1407,148 @@ async def test_the_others_continue_once_the_unproven_build_is_dealt_with(
     assert (garage.installs, porch.installs) == ([installed], [installed])
 
 
+async def _comes_back_on_a_newer_build(hass: HomeAssistant, attic: _SentPanel) -> None:
+    """The owner installs a newer release there, and the panel comes back on it."""
+    attic._attr_installed_version = attic._attr_latest_version = "1.2.0"
+    newer = ReleaseArtifact("v1.2.0", "1.2.0", "a.apk", "https://x.invalid", "2" * 64)
+    await async_record_apk_submission(hass, "a", "1.2.0", newer)
+    await async_record_update_bundle(
+        hass, "a", "1.2.0", artifact_record(newer), app_verified=True
+    )
+    await async_clear_update_failure_if_installed(
+        hass,
+        "a",
+        "1.2.0",
+        950,
+        verified_success=True,
+        app_completed=True,
+        webview_completed=True,
+        installed_package=PACKAGE_ID,
+        verified_successor=True,
+        verified_stable_code=950,
+        installed_artifact=newer,
+    )
+    await hass.async_block_till_done()
+
+
+async def test_a_newer_build_proven_on_the_held_panel_lets_the_others_have_the_older(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A decision, not a consequence: no panel has shown it runs the older build."""
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    assert (garage.installs, porch.installs) == ([], [])
+    await _comes_back_on_a_newer_build(hass, attic)
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
+
+
+@pytest.mark.parametrize("sent", [False, True], ids=["not-downloaded", "unanswered"])
+async def test_a_newer_update_still_failed_keeps_its_repair_but_not_the_older_hold(
+    hass: HomeAssistant, hass_storage: dict[str, Any], sent: bool
+) -> None:
+    """The panel runs 1.2.0: that settles 1.1.0, and says nothing about 1.3.0."""
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    if sent:
+        newest = ReleaseArtifact("v1.3.0", "1.3.0", "a.apk", "https://x", "3" * 64)
+        await async_record_apk_submission(hass, "a", "1.3.0", newest)
+    await async_record_update_failure(
+        hass, "a", "Attic", "1.3.0", HomeAssistantError("The update failed")
+    )
+    assert (garage.installs, porch.installs) == ([], [])
+    await _comes_back_on_a_newer_build(hass, attic)
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
+
+    issue_id = panel_failure_issue_id("update:a")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert "1.3.0" in await async_support_report(hass, issue_id)
+    held = (await async_unproven_app_builds(hass, ["a"])).get("a", set())
+    assert {build.version for build in held} == ({"1.3.0"} if sent else set())
+
+    # The panel is read on 1.3.0 at last, which ends all of it.
+    await async_clear_update_failure_if_installed(
+        hass,
+        "a",
+        "1.3.0",
+        990,
+        installed_package=PACKAGE_ID,
+        verified_stable_code=990,
+        app_completed=True,
+        webview_completed=True,
+    )
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert not (await async_unproven_app_builds(hass, ["a"])).get("a")
+
+
+@pytest.mark.parametrize(
+    "earlier", ["refused", "webview-unfinished", "names-no-build", "refused-twin"]
+)
+async def test_a_repair_kept_for_a_newer_update_stays_until_the_panel_runs_that(
+    hass: HomeAssistant, hass_storage: dict[str, Any], earlier: str
+) -> None:
+    """What the running build settled cannot end the newer update's Repair later."""
+    await _three(hass, hass_storage, "unproven")
+    sent, newest, twin = (
+        ReleaseArtifact(f"v{name}", name, "a.apk", "https://x", digit * 64)
+        for name, digit in (("1.2.0", "2"), ("1.3.0", "3"), ("1.2.0", "4"))
+    )
+    # The same release built again: only its hash tells it from the one that runs.
+    before = twin if earlier == "refused-twin" else sent
+    if earlier.startswith("refused"):
+        error: Exception = PanelInstallFailureError("Attic", "no_space", "No space")
+    else:
+        error = HomeAssistantError("The WebView update is unfinished")
+    failures = [
+        ("1.2.0", before, error, not earlier.startswith("refused")),
+        ("1.3.0", newest, HomeAssistantError("The download failed"), False),
+    ]
+    if earlier == "names-no-build":
+        failures = [failures[1], (None, None, HomeAssistantError("It stopped"), False)]
+    for name, artifact, failure, app_verified in failures:
+        await async_record_update_failure(
+            hass,
+            "a",
+            "Attic",
+            name,
+            failure,
+            artifact=artifact_record(artifact) if artifact else None,
+            app_verified=app_verified,
+            observed_before=None if name else ("1.0.0", 800),
+        )
+    await async_record_apk_submission(hass, "a", "1.2.0", sent)
+
+    async def runs(version: str, code: int, installed: Any = None) -> bool:
+        """Read the panel; whether its update Repair is still there."""
+        if installed is not None:
+            await async_record_update_bundle(
+                hass, "a", version, artifact_record(installed), app_verified=True
+            )
+        await async_clear_update_failure_if_installed(
+            hass,
+            "a",
+            version,
+            code,
+            installed_package=PACKAGE_ID,
+            installed_artifact=installed,
+            verified_stable_code=code,
+            app_completed=True,
+            webview_completed=True,
+        )
+        issue_id = panel_failure_issue_id("update:a")
+        return ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+    # The install proves the file it sent, and later polls only a version.
+    assert await runs("1.2.0", 950, installed=sent)
+    saved = []
+    for _ in range(3):
+        issue_id = panel_failure_issue_id("update:a")
+        assert "1.3.0" in await async_support_report(hass, issue_id)
+        assert not await async_unproven_app_builds(hass, ["a"])
+        saved.append((await _failure_store(hass).load())[issue_id])
+        assert await runs("1.2.0", 950)
+    # Only the first reading had anything to settle, so only it was saved.
+    assert saved[0] is saved[1] is saved[2]
+    assert not await runs("1.3.0", 990)
+
+
 async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_others_again(
     hass: HomeAssistant, hass_storage: dict[str, Any], freezer: Any
 ) -> None:
@@ -1242,6 +1570,36 @@ async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_other
         panel.async_write_ha_state()
     await hass.async_block_till_done()
     assert (garage.installs, porch.installs) == ([], [])
+
+
+async def test_a_build_sent_again_after_the_owner_cleared_it_holds_the_others_in_flight(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    updates, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    await updates.async_set_enabled(False)
+    issue_id = panel_failure_issue_id("update:a")
+    await async_clear_failure(hass, issue_id)
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    # The owner installs it again by hand, and the panel is still installing it.
+    attic.outcome, attic.gate = "in-flight", asyncio.Event()
+    again = hass.async_create_task(
+        hass.services.async_call(
+            "update", "install", {"entity_id": attic.entity_id}, blocking=True
+        )
+    )
+    await asyncio.sleep(0.05)
+    assert attic.installs == ["1.1.0", "1.1.0"]
+    attic._attr_in_progress = True
+    await updates.async_set_enabled(True)
+    await asyncio.sleep(0.05)
+    assert (garage.installs, porch.installs) == ([], [])
+
+    attic.gate.set()
+    await again
+    updates.poke()
+    await hass.async_block_till_done()
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
 
 
 async def test_same_version_with_a_different_signed_apk_is_not_held(
@@ -1392,7 +1750,7 @@ async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
             panel_failure_issue_id("update:a"),
             is_fixable=True,
             severity=ir.IssueSeverity.ERROR,
-            translation_key="installer_failure",
+            translation_key="installer_failure_transport_failed",
         )
         # The owner starts the install by hand: the automatic pass skips a
         # panel whose Repair stands.
@@ -1422,3 +1780,45 @@ async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
         ir.async_delete_issue(hass, DOMAIN, panel_failure_issue_id("update:a"))
     await hass.async_block_till_done()
     assert [panel.installs for panel in panels] == [["1.1.0"]] * 3
+
+
+async def test_automatic_updates_wait_for_room_and_then_go_ahead(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+) -> None:
+    report = PropertyMock(return_value=StorageUsage(1, None, None, {}, 1))
+    monkeypatch.setattr(HaPaneldDataUpdateCoordinator, "reported_storage_usage", report)
+    _choice(hass_storage, True)
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    answering(entity)
+    pins: list[Any] = []
+
+    async def record(_call: Any) -> None:
+        pins.append(stable_retry_artifact.get())
+
+    hass.services.async_register("update", "install", record)
+    updates.add(entity._entry_id, entity)
+    await hass.async_block_till_done()
+    entity._handle_coordinator_update()
+    await hass.async_block_till_done()
+    assert pins == []
+
+    # A panel that just restarted has not measured yet: that is not room.
+    report.return_value = None
+    entity._handle_coordinator_update()
+    await hass.async_block_till_done()
+    assert pins == []
+
+    report.return_value = StorageUsage(1, None, None, {}, 10**9)
+    entity._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [pin[1].version for pin in pins] == ["1.1.0"]

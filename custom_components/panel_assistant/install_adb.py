@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import stat
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
@@ -68,7 +69,9 @@ from .adb_protocol import (
     _boot_port_command,
     _bounded_uid,
     _cleanup_command,
+    _compile_app_command,
     _decode_lines,
+    _files_install_command,
     _identity_root_command,
     _install_command,
     _launch_command,
@@ -78,6 +81,8 @@ from .adb_protocol import (
     _parse_artifact_observation,
     _parse_boot_port,
     _parse_cleanup,
+    _parse_compile_app,
+    _parse_files_install,
     _parse_identity_root,
     _parse_install_outcome,
     _parse_installed_apk_path,
@@ -106,7 +111,8 @@ from .app_identity import (
     PACKAGE_ID,
     RELEASE_DEVICE_ADMIN_RECEIVER,
 )
-from .client import HandBackRefusedError, PanelAddress
+from .client import PanelAddress
+from .client_errors import HandBackRefusedError
 from .display_provisioning import (
     DisplayResponseError,
     DisplayResult,
@@ -120,7 +126,9 @@ from .home_chooser import HOME_QUERY as _HOME_QUERY
 from .install_network import is_allowed_install_address
 from .previous_home import transfer_previous_home
 from .release import (
-    _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES as _MAX_APK_BYTES,
+)
+from .release import (
     _SHA256_PATTERN,
     InstallDescriptor,
     install_descriptor_valid,
@@ -133,9 +141,11 @@ from .vendor_provisioning import (
     ShellySetup,
     VendorResponseError,
     VendorSetup,
+    parse_shelly_home_lockdown,
     parse_vendor_display_settlement,
     parse_vendor_restore,
     parse_vendor_setup,
+    shelly_home_lockdown_command,
     vendor_display_settlement_command,
     vendor_restore_command,
     vendor_setup_command,
@@ -145,6 +155,14 @@ _LOGGER = logging.getLogger(__name__)
 
 
 _REMOTE_PREFIX = "/data/local/tmp/ha-paneld-install-"
+# One fixed name for every update of an installed app, so a lost connection can
+# leave at most one APK behind. Clean installs have a slot of their own.
+_UPDATE_SLOT_ID = hashlib.sha256(
+    b"ha-paneld-device-local-update-slot-v1\0"
+).hexdigest()[:32]
+# Each host's slot has one owner at a time: an update, or the clean-up of what an
+# interrupted one left.
+_UPDATE_SLOTS: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
 _INSTALL_READ_TIMEOUT_SECONDS = 30.0
@@ -167,10 +185,19 @@ _SLOW_TRANSFER_BYTES_PER_SECOND = 100 * 1024
 _INSTALL_TIMEOUT_SECONDS = 180.0
 
 
+_COMPILE_TIMEOUT_SECONDS = 180.0
+
+
 _LAUNCH_TIMEOUT_SECONDS = 30.0
 
 
 _CLEANUP_TIMEOUT_SECONDS = 30.0
+
+
+# The longest a clean-up may own the update slot. An update waits a little longer,
+# so one still waiting then is behind another update.
+_SLOT_CLEANUP_TIMEOUT_SECONDS = 10.0
+_SLOT_WAIT_TIMEOUT_SECONDS = 15.0
 
 
 _UPDATE_TIMEOUT_SECONDS = (
@@ -192,11 +219,6 @@ _JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}\Z", flags=re.ASCII)
 _FIRMWARE_PATTERN = re.compile(r"[0-9A-Za-z][0-9A-Za-z ._+-]{0,79}", flags=re.ASCII)
 
 
-_APK_NAME_PATTERN = re.compile(
-    r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z", re.ASCII
-)
-
-
 class DefiniteCleanupReason(StrEnum):
     """States which allow deletion of the one job-owned staging path."""
 
@@ -212,6 +234,8 @@ class AppLaunch:
     outcome: LaunchOutcome
     #: ``home_chooser.CHOOSER_OUTCOMES``, or None when the grant was unread.
     home_chooser: str | None
+    #: The app that is the panel's home screen instead of this one, by package.
+    home_launcher: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,10 +400,8 @@ def _validate_target(target: AdbInstallTarget) -> None:
 
 
 def _validate_descriptor(descriptor: InstallDescriptor) -> None:
-    if (
-        not install_descriptor_valid(descriptor)
-        or _APK_NAME_PATTERN.fullmatch(descriptor.apk_name) is None
-    ):
+    # The contract also binds the file name, whichever engine the build brings.
+    if not install_descriptor_valid(descriptor):
         raise InstallAdbError(InstallAdbErrorCode.INVALID_REQUEST)
 
 
@@ -711,23 +733,28 @@ async def async_preflight_install(
     admit_installed_target: bool = False,
     authorize: bool = True,
 ) -> AdbPreflight:
-    """Re-prove clean admission without mutating the panel.
+    """Re-prove clean admission, changing nothing the owner has on the panel.
 
     `admit_installed_target` reports a panel already holding exactly this
     package as `target_installed` instead of refusing it. The caller then owns
-    what happens next, and may not stage or install on that panel.
+    what happens next, and may not stage or install on that panel. The APK an
+    interrupted update left on such a panel is removed here.
     """
     _validate_request(target, descriptor)
     device: AdbDeviceAsync | None = None
     try:
         async with asyncio.timeout(_PREFLIGHT_TIMEOUT_SECONDS):
             device = await _async_connect(target, signer, authorize=authorize)
-            return await _async_preflight_on_device(
+            preflight = await _async_preflight_on_device(
                 device,
                 target,
                 descriptor,
                 admit_installed_target=admit_installed_target,
             )
+        # Outside that limit, so a slow clean-up cannot undo a good answer.
+        if preflight.target_installed:
+            await _async_clear_update_slot(device, target)
+        return preflight
     except InstallAdbError:
         raise
     except (
@@ -897,15 +924,7 @@ async def _async_clear_interrupted_stage(
             if connection is None:
                 connection = await _async_connect(target, signer)
             await _async_require_identity_root(connection, target, root_mode)
-            nonce = token_hex(16)
-            _parse_cleanup(
-                await _async_shell(
-                    connection,
-                    _cleanup_command(nonce, remote_path),
-                    read_timeout=_READ_TIMEOUT_SECONDS,
-                ),
-                nonce,
-            )
+            await _async_empty_slot(connection, remote_path)
     except (
         InstallAdbError,
         TimeoutError,
@@ -917,6 +936,42 @@ async def _async_clear_interrupted_stage(
     finally:
         if device is None:
             await _async_close(connection)
+
+
+async def _async_clear_update_slot(
+    device: AdbDeviceAsync, target: AdbInstallTarget
+) -> None:
+    """Remove the APK an update left when its connection was lost.
+
+    The caller has proved the panel on this connection. Best effort: the next
+    connection tries again, and the next update clears the slot itself.
+    """
+    slot = _UPDATE_SLOTS[target.address.host]
+    if target.local_shell is not None or slot.locked():
+        return
+    try:
+        async with asyncio.timeout(_SLOT_CLEANUP_TIMEOUT_SECONDS), slot:
+            await _async_empty_slot(device, _remote_path(_UPDATE_SLOT_ID))
+    except (
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ):
+        _LOGGER.debug("Could not clear the update slot on %s", target.address.host)
+
+
+async def _async_empty_slot(device: AdbDeviceAsync, remote_path: str) -> None:
+    """Remove a staged APK. A package manager that has it open still reads it all."""
+    nonce = token_hex(16)
+    _parse_cleanup(
+        await _async_shell(
+            device,
+            _cleanup_command(nonce, remote_path),
+            read_timeout=_READ_TIMEOUT_SECONDS,
+        ),
+        nonce,
+    )
 
 
 async def async_stage_apk(
@@ -963,16 +1018,8 @@ async def async_stage_apk(
                     "Removing a staged APK an earlier install left on %s",
                     target.address.host,
                 )
-                nonce = token_hex(16)
                 try:
-                    _parse_cleanup(
-                        await _async_shell(
-                            device,
-                            _cleanup_command(nonce, remote_path),
-                            read_timeout=_READ_TIMEOUT_SECONDS,
-                        ),
-                        nonce,
-                    )
+                    await _async_empty_slot(device, remote_path)
                 except _MalformedAdbResponse:
                     raise InstallAdbError(
                         InstallAdbErrorCode.STAGING_PATH_OCCUPIED
@@ -1078,6 +1125,54 @@ async def async_install_staged_apk(
         await _async_close(device)
 
 
+async def async_open_files_install(
+    target: AdbInstallTarget,
+    signer: PythonRSASigner,
+    descriptor: InstallDescriptor,
+    job_id: str,
+    *,
+    expected_root_mode: AdbRootMode,
+) -> bool:
+    """Open the panel's Files app beside a copy of the staged APK.
+
+    False when the panel could not get that far, so its owner has nothing to
+    tap. Nothing is installed here: only the owner's tap on the panel does it.
+    """
+    _validate_request(target, descriptor)
+    _validate_expected_root_mode(expected_root_mode)
+    remote_path = _remote_path(job_id)
+    device: AdbDeviceAsync | None = None
+    try:
+        async with asyncio.timeout(_INSTALL_TIMEOUT_SECONDS):
+            device = await _async_connect(target, signer)
+            await _async_require_identity_root(device, target, expected_root_mode)
+            nonce = token_hex(16)
+            opened, lines = _parse_files_install(
+                await _async_shell(
+                    device,
+                    _files_install_command(nonce, remote_path, descriptor.apk_sha256),
+                    read_timeout=_INSTALL_TIMEOUT_SECONDS,
+                    transport_timeout=_INSTALL_TIMEOUT_SECONDS,
+                ),
+                nonce,
+            )
+    except (
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ) as err:
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from err
+    finally:
+        await _async_close(device)
+    if not opened:
+        _LOGGER.warning(
+            "The panel's Files app could not take over the install: %s",
+            " / ".join(lines)[:500],
+        )
+    return opened
+
+
 async def async_update_installed_apk(
     target: AdbInstallTarget,
     signer: PythonRSASigner,
@@ -1090,7 +1185,7 @@ async def async_update_installed_apk(
     """Replace one already installed app using a fresh, pinned ADB target.
 
     This is deliberately separate from clean installation. A verified APK is
-    pushed to a random owned path, then both panel identity and exclusive
+    pushed to the one update slot, then both panel identity and exclusive
     ownership of the target package are re-proved before package mutation.
     Android's package manager enforces signer and version checks for ``-r``;
     this integration never supplies its downgrade override. The admission
@@ -1100,7 +1195,9 @@ async def async_update_installed_apk(
     if not isinstance(local_apk, Path):
         raise InstallAdbError(InstallAdbErrorCode.INVALID_REQUEST)
     file_descriptor = await _async_open_verified_apk(local_apk, descriptor)
-    remote_path = _remote_path(token_hex(16))
+    slot = _UPDATE_SLOTS[target.address.host]
+    slot_owned = False
+    remote_path = _remote_path(_UPDATE_SLOT_ID)
     device: AdbDeviceAsync | None = None
     stage_started = False
     install_started = False
@@ -1108,6 +1205,11 @@ async def async_update_installed_apk(
     on_refusal: Callable[[], Awaitable[None]] | None = None
     admitted_root_mode: AdbRootMode | None = None
     try:
+        try:
+            async with asyncio.timeout(_SLOT_WAIT_TIMEOUT_SECONDS):
+                slot_owned = await slot.acquire()
+        except TimeoutError:
+            raise InstallAdbError(InstallAdbErrorCode.STAGING_PATH_OCCUPIED) from None
         async with asyncio.timeout(
             _UPDATE_TIMEOUT_SECONDS
             - _STAGE_TIMEOUT_SECONDS
@@ -1127,17 +1229,12 @@ async def async_update_installed_apk(
                 ),
                 nonce,
             )
-            nonce = token_hex(16)
-            occupied = _parse_path_state(
-                await _async_shell(
-                    device,
-                    _path_state_command(nonce, remote_path),
-                    read_timeout=_READ_TIMEOUT_SECONDS,
-                ),
-                nonce,
-            )
-            if occupied:
-                raise InstallAdbError(InstallAdbErrorCode.STAGING_PATH_OCCUPIED)
+            try:
+                await _async_empty_slot(device, remote_path)
+            except _MalformedAdbResponse:
+                raise InstallAdbError(
+                    InstallAdbErrorCode.STAGING_PATH_OCCUPIED
+                ) from None
             _validate_filesync_maxdata(device)
             if before_stage is not None:
                 before_stage()
@@ -1178,15 +1275,11 @@ async def async_update_installed_apk(
                 ),
                 nonce,
             )
-            nonce = token_hex(16)
-            _parse_cleanup(
-                await _async_shell(
-                    device,
-                    _cleanup_command(nonce, remote_path),
-                    read_timeout=_READ_TIMEOUT_SECONDS,
-                ),
-                nonce,
-            )
+            if outcome is InstallOutcome.SHELL_NOT_ALLOWED:
+                # Nothing was installed. The app's own update route is the one
+                # that works on such a panel, so an update hands nothing over.
+                outcome = InstallOutcome.REFUSED
+            await _async_empty_slot(device, remote_path)
             return outcome
     except InstallAdbError:
         raise
@@ -1209,8 +1302,8 @@ async def async_update_installed_apk(
         raise InstallAdbError(code) from err
     finally:
         try:
-            # Before package mutation, the random path is ours to remove. Once
-            # pm install starts, an unknown outcome may still be reading it.
+            # Once pm install starts, an unknown outcome may still be reading
+            # the slot; the next connection to this panel clears it.
             if stage_started and not install_started and device is not None:
                 assert admitted_root_mode is not None
                 await _async_clear_interrupted_stage(
@@ -1218,6 +1311,8 @@ async def async_update_installed_apk(
                 )
             await _async_close(device)
         finally:
+            if slot_owned:
+                slot.release()
             os.close(file_descriptor)
             # A staging cleanup failure does not undo a proved refusal.
             if outcome is InstallOutcome.REFUSED and on_refusal is not None:
@@ -1231,8 +1326,12 @@ async def _async_repair_app_permissions(
     launch_component: str,
     *,
     deferred_setup: bool = False,
+    press_home: bool = True,
     report_denials: DenialReporter | None = None,
     before_write: Callable[[], None] | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
+    on_home_launcher: Callable[[str | None], None] | None = None,
 ) -> str | None:
     """Repair grants, retaining the caller's authority for HOME acquisition.
 
@@ -1249,6 +1348,8 @@ async def _async_repair_app_permissions(
             deferred_setup,
             report_denials,
             before_write,
+            keep_shelly_overlay=keep_shelly_overlay,
+            on_shelly_overlay=on_shelly_overlay,
         )
     nonce = token_hex(16)
     _parse_package_present(
@@ -1284,7 +1385,11 @@ async def _async_repair_app_permissions(
         await _async_shell(
             device,
             _permission_grant_command(
-                nonce, package_id, launch_component, deferred_setup=deferred_setup
+                nonce,
+                package_id,
+                launch_component,
+                deferred_setup=deferred_setup,
+                press_home=press_home,
             ),
             # Pressing a HOME chooser's Always waits on the panel's UI dump.
             read_timeout=_INSTALL_READ_TIMEOUT_SECONDS,
@@ -1292,6 +1397,8 @@ async def _async_repair_app_permissions(
         nonce,
         launch_component,
     )
+    if on_home_launcher is not None:
+        on_home_launcher(grant.home_launcher)
     return await _async_finish_grant(
         device,
         target,
@@ -1301,6 +1408,8 @@ async def _async_repair_app_permissions(
         notifications=notifications,
         report_denials=report_denials,
         before_write=before_write,
+        keep_shelly_overlay=keep_shelly_overlay,
+        on_shelly_overlay=on_shelly_overlay,
     )
 
 
@@ -1321,6 +1430,9 @@ async def _async_repair_typed(
     deferred_setup: bool,
     report_denials: DenialReporter | None,
     before_write: Callable[[], None] | None,
+    *,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> str | None:
     """REPAIR then HOME, read back as the one grant the shell program prints."""
     launch = typed.launch_index(package_id, launch_component)
@@ -1355,6 +1467,8 @@ async def _async_repair_typed(
         notifications=notifications,
         report_denials=report_denials,
         before_write=before_write,
+        keep_shelly_overlay=keep_shelly_overlay,
+        on_shelly_overlay=on_shelly_overlay,
     )
 
 
@@ -1368,6 +1482,8 @@ async def _async_finish_grant(
     notifications: str,
     report_denials: DenialReporter | None,
     before_write: Callable[[], None] | None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> str | None:
     """Report a grant readback and finish vendor setup, on either route.
 
@@ -1383,12 +1499,36 @@ async def _async_finish_grant(
         )
     if (
         grant.vendor_setup
-        and grant.chooser != "deferred"
-        and (not deferred_setup or grant.home)
+        and not (keep_shelly_overlay and grant.vendor_shelly)
+        and (
+            (
+                not deferred_setup
+                and (
+                    grant.chooser != "deferred"
+                    or (
+                        grant.vendor_shelly
+                        and grant.home_launcher in (None, SHELLY_LAUNCHER)
+                    )
+                )
+            )
+            or (
+                deferred_setup
+                and grant.chooser != "deferred"
+                and (
+                    grant.home
+                    or (
+                        grant.shelly_home_candidate
+                        and await _async_shelly_keeps_home_screen(device, target)
+                    )
+                )
+            )
+        )
     ):
         if before_write is not None:
             before_write()
-        await _async_vendor_setup(device, target)
+        observed = await _async_vendor_setup(device, target)
+        if on_shelly_overlay is not None and isinstance(observed, ShellySetup):
+            on_shelly_overlay(observed.launcher_overlay)
     if not grant.granted:
         _LOGGER.warning(
             "The panel did not grant %s every permission it needs "
@@ -1418,6 +1558,30 @@ async def _async_finish_grant(
             )
         )
     return grant.chooser
+
+
+async def _async_shelly_keeps_home_screen(
+    device: AdbDeviceAsync, target: AdbInstallTarget | None = None
+) -> bool:
+    """Whether ADB reads a Shelly Wall Display whose firmware keeps HOME."""
+    if target is not None and target.local_commands is not None:
+        return False
+    nonce = token_hex(16)
+    lines, status = _parse_single_section(
+        await _async_shell(
+            device,
+            shelly_home_lockdown_command(nonce),
+            read_timeout=_READ_TIMEOUT_SECONDS,
+        ),
+        prefix="SHELLY_LOCKDOWN",
+        nonce=nonce,
+    )
+    if status != 0:
+        raise _MalformedAdbResponse
+    try:
+        return parse_shelly_home_lockdown(lines)
+    except VendorResponseError:
+        return False
 
 
 async def _async_vendor_setup(
@@ -1554,7 +1718,9 @@ async def async_settle_vendor_display(
             lines, status = _parse_single_section(
                 await _async_shell(
                     device,
-                    vendor_display_settlement_command(nonce, descriptor.package_id),
+                    vendor_display_settlement_command(
+                        nonce, descriptor.package_id, descriptor.launch_component
+                    ),
                     read_timeout=_INSTALL_READ_TIMEOUT_SECONDS,
                     transport_timeout=_INSTALL_READ_TIMEOUT_SECONDS,
                 ),
@@ -1613,6 +1779,8 @@ async def async_repair_installed_app_permissions(
     *,
     expected_root_mode: AdbRootMode,
     report_denials: DenialReporter | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> None:
     """Repair an installed app's grants without relaunching or replacing it."""
     _validate_request(target, descriptor)
@@ -1628,7 +1796,53 @@ async def async_repair_installed_app_permissions(
                 descriptor.package_id,
                 descriptor.launch_component,
                 report_denials=report_denials,
+                keep_shelly_overlay=keep_shelly_overlay,
+                on_shelly_overlay=on_shelly_overlay,
             )
+    except InstallAdbError:
+        raise
+    except (
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ):
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from None
+    finally:
+        await _async_close(device)
+
+
+async def async_compile_installed_app(
+    target: AdbInstallTarget,
+    signer: PythonRSASigner,
+    descriptor: InstallDescriptor,
+    *,
+    expected_root_mode: AdbRootMode,
+    may_start: Callable[[], bool] | None = None,
+) -> bool:
+    """Compile the installed app once over an authorized rootless ADB route.
+
+    Runs only when the live ADB posture is ``ROOTLESS`` and no local helper
+    route is attached; rooted and helper-backed panels compile themselves.
+    """
+    _validate_request(target, descriptor)
+    _validate_expected_root_mode(expected_root_mode)
+    if expected_root_mode is not AdbRootMode.ROOTLESS or target.local_shell is not None:
+        return False
+    device: AdbDeviceAsync | None = None
+    try:
+        async with asyncio.timeout(_COMPILE_TIMEOUT_SECONDS + _READ_TIMEOUT_SECONDS):
+            device = await _async_connect(target, signer, authorize=False)
+            await _async_require_identity_root(device, target, AdbRootMode.ROOTLESS)
+            if may_start is not None and not may_start():
+                return False
+            nonce = token_hex(16)
+            body = await _async_shell(
+                device,
+                _compile_app_command(nonce, descriptor.package_id),
+                read_timeout=_COMPILE_TIMEOUT_SECONDS,
+            )
+            return _parse_compile_app(body, nonce)
     except InstallAdbError:
         raise
     except (
@@ -1650,6 +1864,8 @@ async def async_launch_installed_app(
     expected_root_mode: AdbRootMode,
     previous_home_job_id: str | None = None,
     report_denials: DenialReporter | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> LaunchOutcome:
     """Launch the descriptor's one fixed package component exactly once."""
     launch = await async_start_installed_app(
@@ -1659,6 +1875,8 @@ async def async_launch_installed_app(
         expected_root_mode=expected_root_mode,
         previous_home_job_id=previous_home_job_id,
         report_denials=report_denials,
+        keep_shelly_overlay=keep_shelly_overlay,
+        on_shelly_overlay=on_shelly_overlay,
     )
     return launch.outcome
 
@@ -1692,6 +1910,8 @@ async def async_start_installed_app(
     expected_root_mode: AdbRootMode,
     previous_home_job_id: str | None = None,
     report_denials: DenialReporter | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> AppLaunch:
     """Launch once, reporting what the HOME claim before the start did."""
     _validate_request(target, descriptor)
@@ -1716,12 +1936,16 @@ async def async_start_installed_app(
                     != f"HAPANELD_PREVIOUS_HOME:{nonce}:0\n".encode()
                 ):
                     raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
+            home_launchers: list[str | None] = []
             home_chooser = await _async_repair_app_permissions(
                 device,
                 target,
                 descriptor.package_id,
                 descriptor.launch_component,
                 report_denials=report_denials,
+                keep_shelly_overlay=keep_shelly_overlay,
+                on_shelly_overlay=on_shelly_overlay,
+                on_home_launcher=home_launchers.append,
             )
             # The app's own session runs its helper, which keeps this itself.
             if (
@@ -1742,7 +1966,11 @@ async def async_start_installed_app(
                 ),
                 nonce,
             )
-            return AppLaunch(outcome, home_chooser)
+            return AppLaunch(
+                outcome,
+                home_chooser,
+                home_launchers[0] if home_launchers else None,
+            )
     except InstallAdbError:
         raise
     except (
@@ -1833,7 +2061,8 @@ class MoveObservation:
     successor_installed: bool
     #: The package HOME resolves to now, or None when nothing single answers.
     home: str | None
-    #: The vendor's own firmware number (``ro.build.display.id``), or None
+    #: The vendor's own firmware number (the Shelly app's version on a Shelly,
+    #: whose ``ro.build.display.id`` does not change; else that), or None
     #: when the panel reports none a help page could match.
     firmware: str | None = None
     shelly_installed: bool = False
@@ -1927,7 +2156,13 @@ def _move_command(nonce: str, step: MoveStep, home_target: str | None = None) ->
                 if step is MoveStep.HAND_BACK_HOME
                 else f'echo "home:$({_HOME_QUERY})"'
             ),
-            'echo "firmware:$(getprop ro.build.display.id 2>/dev/null)"',
+            # The loop above ended on the Shelly app. Where it is installed, only
+            # its version will do: Android's build ID never changes there.
+            f'case "$packages" in "package:{SHELLY_LAUNCHER}") '
+            f'hp_fw="$(dumpsys package {SHELLY_LAUNCHER} 2>/dev/null '
+            "| sed -n 's/^ *versionName=//p' | head -n 1)\" ;; "
+            '*) hp_fw="$(getprop ro.build.display.id 2>/dev/null)" ;; esac; '
+            'echo "firmware:$hp_fw"',
             f"echo HAPANELD_MOVE_END:{nonce}:0",
         )
     )
@@ -1960,7 +2195,7 @@ def _parse_move(body: bytes, nonce: str) -> MoveObservation:
         successor_installed=PACKAGE_ID in installed,
         # The system chooser and an empty answer are not a HOME.
         home=package if slash and package and package != "android" else None,
-        firmware=_firmware(firmwares[0]) if firmwares else None,
+        firmware=firmware_number(firmwares[0]) if firmwares else None,
     )
 
 
@@ -1985,11 +2220,11 @@ def _fields_to_move(fields: dict[str, str], *, handback: bool) -> MoveObservatio
         # The system chooser and an empty answer are not a HOME.
         home=package if component and slash and package != "android" else None,
         # The helper answers ``unknown`` for a value it could not read.
-        firmware=None if firmware == "unknown" else _firmware(firmware),
+        firmware=None if firmware == "unknown" else firmware_number(firmware),
     )
 
 
-def _firmware(value: str) -> str | None:
+def firmware_number(value: str) -> str | None:
     """Keep a firmware number a help page could match, and nothing else."""
     value = value.strip()
     return value if _FIRMWARE_PATTERN.fullmatch(value) else None
@@ -2048,7 +2283,7 @@ async def async_move_step(
             )
             mutation_started = step is not MoveStep.OBSERVE
             nonce = token_hex(16)
-            return _parse_move(
+            observed = _parse_move(
                 await _async_shell(
                     device,
                     _move_command(nonce, step, home_target),
@@ -2057,6 +2292,11 @@ async def async_move_step(
                 ),
                 nonce,
             )
+        if not (observed.legacy_installed or observed.successor_installed):
+            # Often the last connection this panel gets, whether it removed the
+            # app or, after a lost answer, found it already gone.
+            await _async_clear_update_slot(device, target)
+        return observed
     except InstallAdbError:
         raise
     except (

@@ -16,8 +16,17 @@ export const APP_LABELS = Object.freeze({
 // Every HOME candidate, one component per line among Android's other lines.
 export const HOME_CANDIDATES_QUERY = 'cmd package query-activities --brief ' +
   '-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null';
+// The dashboard activity's own English label, which Android 8.1 was seen to put
+// in the chooser's title instead of the app's.
+export const ACTIVITY_LABEL = 'Home Assistant Dashboard';
 export const CHOOSER_DUMP = '/data/local/tmp/panel-assistant-home-chooser.xml';
 export const CHOOSER_OUTCOMES = Object.freeze(['deferred', 'retained', 'kept', 'set', 'tapped', 'other_app', 'no_button', 'other_home']);
+
+/** The package HOME_QUERY named, unless it is this app or no app (Android's chooser). */
+export function otherHomeLauncher(component) {
+  const match = /^([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)\/./.exec(component);
+  return match && match[1].length <= 255 && match[1] !== PACKAGE_ID ? match[1] : null;
+}
 
 const QUIET = '>/dev/null 2>&1';
 const ALWAYS = 'resource-id="android:id/button_always"';
@@ -25,7 +34,7 @@ const ALWAYS = 'resource-id="android:id/button_always"';
 export function buildHomeClaim(launchComponent, claimAllowed = null) {
   const homes = homeComponentsFor(launchComponent).map(name => `'${name}'`).join('|');
   const dashboard = homeComponentFor(launchComponent);
-  const labels = APP_LABELS[launchComponent.split('/')[0]].map(label => `*'${label}'*`).join('|');
+  const labels = [...APP_LABELS[launchComponent.split('/')[0]], ACTIVITY_LABEL].map(label => `*'${label}'*`).join('|');
   const dump = CHOOSER_DUMP;
   // The window cannot say which package Always selects (every node is
   // package="android", and another app may carry this app's label), so the

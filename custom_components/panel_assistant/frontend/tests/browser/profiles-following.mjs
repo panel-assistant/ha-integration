@@ -50,7 +50,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.url==='/ha-panel.js'){res.writeHead(200,{'Content-Type':'text/javascript'});res.end(await readFile(bundle));}
     else if(req.url.includes('codemirror')){res.writeHead(404);res.end();}
     else{res.writeHead(200,{'Content-Type':'text/html'});res.end(pageHtml);}
-  }catch(error){res.writeHead(500);res.end(String(error));}
+  }catch(error){console.error(error);res.writeHead(500);res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const results=[];
@@ -121,10 +121,10 @@ try {
         assert.match(kitchen.note,/Profile transfer refused/,'the panel\'s own reason stays readable');
         assert.equal(kitchen.again,true,'a failed update offers Send again');
         await page.evaluate(()=>{state.panels[0].convergence.state='rolled_back';state.panels[0].convergence.error='Driver unavailable';state.discovery={state:'error',errors:['Cannot subscribe']};});
-        await refresh(page,'Kitchen','Profile rolled back; last working profile retained');
+        await refresh(page,'Kitchen','Profile rolled back; choose another one');
         kitchen=await row(page,'Kitchen');
-        assert.match(kitchen.note,/Kept its last working profile · Driver unavailable/);
-        assert.equal(kitchen.again,true);
+        assert.match(kitchen.note,/^Driver unavailable/);
+        assert.equal(kitchen.again,false,'sending a rolled back profile again cannot help');
         await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-discovery').textContent.includes('Cannot subscribe'));
         assert.equal(await page.locator('#pr-discovery').isVisible(),true);
         // An earlier version of the shared profile opens read-only and cannot be saved or tried on.

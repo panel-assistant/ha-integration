@@ -27,14 +27,13 @@ async def test_install_progress_tells_owner_to_answer_security_check(
     gate = asyncio.Event()
     worker = hass.async_create_task(gate.wait())
 
-    async def _wait(_job_id: str, *, until_webview: bool = False) -> Any:
+    async def _wait(_job_id: str, *, while_step: str | None = None) -> Any:
         await asyncio.shield(worker)
         return receipt
 
     executor = _executor_for()
     executor.async_ensure_job.return_value = worker
     executor.async_wait.side_effect = _wait
-    executor.is_updating_webview.return_value = False
     flow = HaPaneldConfigFlow()
     flow.hass = hass
     flow.flow_id = "flow-security-check"
@@ -78,10 +77,10 @@ def test_every_installer_failure_retry_progress_is_covered() -> None:
 
 
 @pytest.mark.parametrize("issue_key", _RETRYING_ISSUES)
-async def test_repair_retry_progress_tells_owner_to_answer_security_check(
+async def test_repair_retry_progress_explains_panel_prompts(
     hass: HomeAssistant, issue_key: str
 ) -> None:
-    """A Repair retry re-runs the ADB install, so it carries the same hint."""
+    """Retry can wait for Play Protect or, on a fresh install, a tap in Files."""
     gate = asyncio.Event()
     retry = hass.async_create_task(gate.wait())
     flow = InstallerFailureFlow()
@@ -106,3 +105,10 @@ async def test_repair_retry_progress_tells_owner_to_answer_security_check(
     assert '"Send app for a security check?"' in text
     assert "tap one of its buttons on the panel" in text
     assert "retry waits until you do" in text
+    # Update failures use a different retry path. A held retry can belong
+    # to a fresh install, even if the hold replaced the original Repair.
+    if not issue_key.startswith(
+        ("installer_failure_update", "installer_failure_adb_authorization")
+    ):
+        assert "Files app" in text
+        assert "**Download**, **panel-assistant-setup.apk**, then **Install**" in text

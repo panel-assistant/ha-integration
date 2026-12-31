@@ -11,10 +11,10 @@ from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.entity_filter_runtime import (
-    async_get_filter_runtime,
     async_select_filter_runtime,
 )
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
+from custom_components.panel_assistant.runtime import async_get_filter_runtime
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests import test_entity_filter_first_set as first
 from tests import test_entity_filter_first_set_mixed_owner as mixed

@@ -30,6 +30,15 @@ pytestmark = [
 ]
 
 
+def _without_times(document: dict[str, Any]) -> dict[str, Any]:
+    """Drop the activity times a repeated report saves only at intervals."""
+    plain = deepcopy(document)
+    del plain["diagnostic_activity"], plain["raw_observations"]["last_activity"]
+    for row in plain["raw_observations"]["ids"].values():
+        del row["last_seen"]
+    return plain
+
+
 async def test_partial_and_duplicate_receipts_cannot_serve_the_complete_cohort(
     mixed_load: consumption.MixedLoad,
     runtime_owner: tuple[Any, PublicationClock],
@@ -113,7 +122,7 @@ async def test_partial_and_duplicate_receipts_cannot_serve_the_complete_cohort(
         await still_held(f"partial receipt {ordinal}")
         await panel.service.async_refresh()
         saved, disk = await _document_and_store(panel)
-        assert saved == disk
+        assert _without_times(saved) == _without_times(disk)
         assert set(saved["raw_observations"]["ids"]) == {target}
         assert saved["raw_observations"]["dropped"] == {
             "client": 0,

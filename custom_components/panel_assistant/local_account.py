@@ -18,14 +18,17 @@ from homeassistant.config_entries import STORAGE_VERSION_MINOR, ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
-from homeassistant.util.hass_dict import HassKey
 
-from .client import is_valid_discovery_id
 from .const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     DOMAIN,
 )
+from .identity_records import _panel_did
+from .local_account_transport import async_bind_local_account
+from .removed_panels import async_load_removed_panels, async_remember_removed_panel
+from .runtime import DATA_LOCAL_ACCOUNTS
+from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,7 +38,6 @@ _MAX_BINDINGS = 1024
 _MAX_DOCUMENT_BYTES = 1024 * 1024
 _MAX_AUTH_BYTES = 16 * 1024 * 1024
 _AUTH_TIMEOUT = 4.0
-_DATA = HassKey["LocalAccounts"](_STORAGE_KEY)
 
 
 @dataclass(frozen=True, slots=True)
@@ -317,8 +319,6 @@ class LocalAccounts:
                     await self._discard(entry_id, row, removal_recorded=True)
 
     async def _async_record_removal(self, did: str) -> bool:
-        from .removed_panels import async_load_removed_panels
-
         removed = await async_load_removed_panels(self.hass)
         return await removed.async_add(did, managed=True)
 
@@ -439,8 +439,6 @@ class LocalAccounts:
                 self._restore_custody(self._user_id)
 
     def _restore_custody(self, user_id: str) -> set[str]:
-        from .local_account_transport import async_bind_local_account
-
         active = set()
         for entry_id, row in self._bindings.items():
             entry = self.hass.config_entries.async_get_entry(entry_id)
@@ -729,9 +727,6 @@ class LocalAccounts:
 
     async def async_remove_panel(self, entry: ConfigEntry) -> bool:
         """Save the panel's recovery record before revoking its exact grant."""
-        from .removed_panels import async_remember_removed_panel
-        from .transport import _panel_did
-
         async with self._lock:
             entry_id = entry.entry_id
             row = self._bindings.get(entry_id)
@@ -752,6 +747,10 @@ class LocalAccounts:
             if managed and not saved:
                 return False
             if row is None:
+                # The list of sign-ins cannot be read, but the entry names its own.
+                grant = entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID)
+                if grant and (token := self.hass.auth.async_get_refresh_token(grant)):
+                    self.hass.auth.async_remove_refresh_token(token)
                 return not managed or self._available
             return await self._discard(
                 entry_id, row, removal_recorded=True, reconcile_removed_siblings=True
@@ -769,6 +768,14 @@ class LocalAccounts:
                 row.refresh_id != refresh_id or row.status == "active"
             ):
                 return False
+            return await self._discard(entry_id, row)
+
+    async def async_discard_former(self, entry_id: str, did: str) -> bool:
+        """Revoke the sign-in of the panel whose entry the panel `did` now has."""
+        async with self._lock:
+            row = self._bindings.get(entry_id)
+            if row is None or row.did == did:
+                return True
             return await self._discard(entry_id, row)
 
     async def async_discard_setup_offer(
@@ -873,13 +880,7 @@ async def async_local_accounts(
     hass: HomeAssistant, *, recover: bool = True
 ) -> LocalAccounts:
     """Return the loaded singleton for this Home Assistant instance."""
-    if (accounts := hass.data.get(_DATA)) is None:
-        accounts = hass.data[_DATA] = LocalAccounts(hass)
+    if (accounts := hass.data.get(DATA_LOCAL_ACCOUNTS)) is None:
+        accounts = hass.data[DATA_LOCAL_ACCOUNTS] = LocalAccounts(hass)
     await accounts.async_load(recover=recover)
     return accounts
-
-
-def get_local_accounts(hass: HomeAssistant) -> LocalAccounts | None:
-    """Return the service after loading if it is available to synchronous callers."""
-    accounts = hass.data.get(_DATA)
-    return accounts if accounts is not None and accounts._loaded else None

@@ -182,6 +182,8 @@ def receipts(draw: st.DrawFn) -> InstallJobReceipt:
         health_checked_at=health,
         result_code=code,
         consumed_entry_id=entry,
+        home_launcher=draw(st.sampled_from([None, "cloud.shelly.stargate"])),
+        display_settled=draw(st.booleans()),
     )
 
 
@@ -244,7 +246,15 @@ def test_missing_or_extra_keys_are_refused(
     Promised by the exact key-set check in ``_parse_receipt``.
     """
     document = _serialize_receipt(receipt)
-    required = sorted(set(document) - {"home_claim_deferred", "installed_by_job"})
+    required = sorted(
+        set(document)
+        - {
+            "display_settled",
+            "home_claim_deferred",
+            "home_launcher",
+            "installed_by_job",
+        }
+    )
     missing = dict(document)
     del missing[data.draw(st.sampled_from(required))]
     with pytest.raises(InstallJobStoreError):

@@ -27,7 +27,6 @@ FIRST = (
     "humidity",
     "relay1",
     "relay2",
-    "update_companion",
 )
 
 
@@ -106,7 +105,7 @@ async def test_an_unsupported_channel_loses_its_entity(
         hass_ws_client,
         hass_read_only_access_token,
         _hello_with(
-            ("illuminance", "humidity", "update_companion"),
+            ("illuminance", "humidity"),
             ["temperature", "relay2"],
         ),
     )
@@ -130,25 +129,59 @@ async def test_an_unsupported_channel_loses_its_entity(
     assert hass.states.get(humidity).state != STATE_UNAVAILABLE
 
 
-async def test_an_unsupported_companion_update_loses_its_native_entity(
+@pytest.mark.parametrize("stated", ["described", "unsupported", "omitted"])
+@pytest.mark.parametrize("owner", ["self", "other"])
+async def test_any_hello_retires_this_panels_companion_update(
     hass: HomeAssistant,
-    described: MockConfigEntry,
+    hass_read_only_user: Any,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    stated: str,
+    owner: str,
 ) -> None:
-    """A panel without the Companion app keeps no native Companion update."""
-    companion = _entity_id(hass, "update", "ha_companion_update")
-    assert companion is not None
+    """An older app may still describe it: the entity goes and none is added."""
+    entry = await _setup(hass, hass_read_only_user.id)
+    other = MockConfigEntry(domain=DOMAIN, title="other")
+    other.add_to_hass(hass)
+    registry = er.async_get(hass)
+    companion = registry.async_get_or_create(
+        "update",
+        DOMAIN,
+        f"{DID}_ha_companion_update",
+        config_entry=entry if owner == "self" else other,
+    )
+    app_update_id = registry.async_get_entity_id(
+        "update", DOMAIN, update_unique_id(entry.entry_id)
+    )
+    assert app_update_id is not None
+    app_update = registry.async_get(app_update_id)
+    app_state = hass.states.get(app_update_id)
+    assert app_state is not None
 
+    channels = ("illuminance", "update_paneld")
+    if stated == "described":
+        channels += ("update_companion",)
+    # Reports every described channel, so the old app's report is still accepted.
     await _say_hello(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        _hello_with(("illuminance",), ["update_companion"]),
+        _hello_with(
+            channels, ["update_companion"] if stated == "unsupported" else None
+        ),
     )
 
-    assert _entity_id(hass, "update", "ha_companion_update") is None
-    assert hass.states.get(companion) is None
+    assert registry.async_get(companion.entity_id) == (
+        None if owner == "self" else companion
+    )
+    assert hass.states.get(companion.entity_id) is None
+    assert [
+        item.unique_id
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if item.domain == "update"
+    ] == [update_unique_id(entry.entry_id)]
+    assert registry.async_get(app_update_id) == app_update
+    assert hass.states.get(app_update_id).state == app_state.state
 
 
 async def test_current_android_retires_old_auto_update_controls_on_upgrade(
@@ -165,7 +198,7 @@ async def test_current_android_retires_old_auto_update_controls_on_upgrade(
         "companion_update_channel",
         "webview_auto_update",
     }
-    retained = {"relay1", "update_paneld", "update_companion"}
+    retained = {"relay1", "update_paneld"}
     entry = await _setup(hass, hass_read_only_user.id)
     old_descriptors = _panel_descriptors(*sorted(retired | retained))
     assert {
@@ -205,7 +238,7 @@ async def test_current_android_retires_old_auto_update_controls_on_upgrade(
     }
 
     message = _producer_hello()
-    assert retired <= set(message["unsupported"])
+    assert retired | {"update_companion"} <= set(message["unsupported"])
     assert retired.isdisjoint(
         descriptor["channel"] for descriptor in message["channels"]
     )

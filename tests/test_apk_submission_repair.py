@@ -27,31 +27,39 @@ from custom_components.panel_assistant.adb_protocol import (
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelInstallStatus,
-    UpdateApprovalRequiredError,
     normalize_address,
     parse_panel_install_status,
     parse_update_start_response,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    UpdateApprovalRequiredError,
 )
 from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
+from custom_components.panel_assistant.failure_store import (
+    _DATA_KEY,
+    async_setup_update_pending,
+)
 from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE
 from custom_components.panel_assistant.identity import (
-    CONF_INSTALL_IDENTITY,
-    CONF_LEGACY_DID,
     accept_health,
     adopt_moved_identity,
 )
+from custom_components.panel_assistant.identity_records import (
+    CONF_INSTALL_IDENTITY,
+    CONF_LEGACY_DID,
+)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
-    _DATA_KEY,
     async_failure_events,
-    async_restore_update_failure,
-    async_setup_update_pending,
-    async_support_report,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot

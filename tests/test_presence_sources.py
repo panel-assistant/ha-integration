@@ -105,11 +105,14 @@ async def _push(hass: HomeAssistant, panel: Panel) -> dict[str, Any]:
             return presence
 
 
-async def _settled(hass: HomeAssistant, done: Callable[[], bool]) -> None:
-    """Let background work, including a recorder read, finish (at most 2 s)."""
-    for _ in range(200):
+async def _settled(hass: HomeAssistant, done: Callable[[], bool] | None = None) -> None:
+    """Let background work, including a recorder read, finish.
+
+    At most 2 s for ``done``; without it, 30 rounds, for work that must not come.
+    """
+    for _ in range(200 if done else 30):
         await hass.async_block_till_done()
-        if done():
+        if done and done():
             return
         # A thread's sleep: the frozen clock stops the loop's own.
         await hass.async_add_executor_job(time.sleep, 0.01)
@@ -323,6 +326,37 @@ async def test_a_registry_change_reads_only_the_new_sensor(
     assert presence.stats.last_read["entities"] == 1
 
 
+async def test_moving_the_panel_sends_the_new_areas_sources_on_the_same_session(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    """Auto sleep follows the panel's device: its request names no Area."""
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    hall = _hall(hass)
+    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, hall, "door"))
+    hass.states.async_set(DOOR_MOTION, "off", {"device_class": "motion"})
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    )
+    assert (await _push(hass, panel))["area"]["name"] == "Kitchen"
+
+    await panel.client.send_json_auto_id(
+        {"type": "panel_assistant/area", "session": panel.token, "area_id": hall}
+    )
+    while (answer := await _receive(panel.client))["type"] != "result":
+        _queued(panel).append(answer)
+    assert answer["success"], answer
+
+    freezer.tick(timedelta(seconds=3))
+    moved = await _push(hass, panel)
+    assert moved["area"] == {"id": hall, "name": "Hall"}
+    assert [source["entity_id"] for source in moved["sources"]] == [DOOR_MOTION]
+
+
 def _child_device(
     hass: HomeAssistant, parent: dr.DeviceEntry, name: str
 ) -> dr.DeviceEntry:
@@ -407,6 +441,41 @@ async def test_a_panel_sees_only_what_its_account_may_read(
         end=int(dt_util.utcnow().timestamp() * 1000),
     )
     assert list(history["result"]["transitions"]) == [HELPER]
+
+
+async def test_history_larger_than_a_panel_frame_is_refused_not_sent(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    """A reply over 2 MiB would end the panel's session instead of answering it."""
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    end = int(dt_util.utcnow().timestamp() * 1000)
+    start = end - 48 * 3_600_000
+
+    async def read(count: int) -> dict[str, Any]:
+        changes = [
+            (start + at * 1000, "on" if at % 2 else "unavailable")
+            for at in range(count)
+        ]
+        with patch.object(ps, "_changes", return_value={MOTION: changes}):
+            return await _read(
+                panel,
+                kind="presence_history",
+                entity_ids=[MOTION],
+                start=start,
+                end=end,
+            )
+
+    fits = await read(80_000)
+    refused = await read(90_000)
+
+    assert len(fits["result"]["transitions"][MOTION]) == 80_000
+    assert refused["error"]["code"] == "history_limit"
 
 
 async def test_chosen_sources_name_the_missing_and_restate_mid_session(
@@ -692,7 +761,7 @@ async def test_a_failed_read_is_retried_and_never_replaces_a_good_result(
     # before it; a panel then gets its sources.
     freezer.tick(timedelta(seconds=17))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     assert presence.stats.recorder_reads == 0
     freezer.tick(timedelta(seconds=4))
     async_fire_time_changed(hass)
@@ -757,7 +826,7 @@ async def test_a_database_still_starting_is_waited_for_not_reported(
     panel = await _connect(
         hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
     )
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     assert presence.stats.failures == 0
     assert presence.stats.recorder_reads == 0
 
@@ -884,7 +953,7 @@ async def test_a_source_back_from_a_restart_is_selected_at_once(
     # so only the sensor's return is left to start another evaluation.
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
 
     hass.states.async_set(MOTION, "off", attributes)
     freezer.tick(timedelta(seconds=3))
@@ -910,9 +979,54 @@ async def test_a_source_back_from_a_restart_is_selected_at_once(
     ]
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     hass.states.async_set(DOOR_MOTION, "off", door)
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
     ready = await _push(hass, panel)
     assert [s["available"] for s in ready["sources"]] == [True, True]
+
+
+async def test_an_enabled_sensor_whose_first_state_comes_late_is_sent(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    _, kitchen = await _kitchen(hass, freezer, hass_admin_user.id)
+    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, kitchen.id, "door"))
+    entities = er.async_get(hass)
+    entities.async_update_entity(
+        DOOR_MOTION,
+        disabled_by=er.RegistryEntryDisabler.USER,
+        original_device_class="motion",
+    )
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    )
+    first = await _push(hass, panel)
+    assert [source["entity_id"] for source in first["sources"]] == [MOTION]
+
+    # Enabled: Home Assistant reloads its integration only 30 s later, so the
+    # registry's quiet period passes before the sensor has any state. A newer
+    # Core writes it as unavailable at once, which is sent first.
+    entities.async_update_entity(DOOR_MOTION, disabled_by=None)
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await _settled(hass)
+
+    hass.states.async_set(
+        DOOR_MOTION, "off", {"device_class": "motion", "friendly_name": "Door"}
+    )
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await _settled(hass)
+    sent: list[list[tuple[str, bool]]] = []
+    # This read is always answered, so a push that never came cannot hang here.
+    while (await _read(panel, kind="time")) and _queued(panel):
+        update = await _push(hass, panel)
+        sent.append([(s["entity_id"], s["available"]) for s in update["sources"]])
+
+    assert sent[-1:] == [[(DOOR_MOTION, True), (MOTION, True)]]

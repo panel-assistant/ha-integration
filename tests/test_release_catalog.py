@@ -11,6 +11,7 @@ from custom_components.panel_assistant.feed_coordinator import StableReleaseCoor
 from custom_components.panel_assistant.release import ReleaseResolutionError
 
 from .http_fakes import FakeResponse, FakeSession
+from .patch_bindings import set_everywhere
 
 # Captured before conftest stubs the release refresh for unrelated tests.
 _REAL_STABLE_UPDATE = StableReleaseCoordinator._async_update_data
@@ -345,7 +346,8 @@ async def test_feed_only_recommendation_resolves_the_same_eligible_build(
     build = replace(_build(), version_name=version)
     _install_feed(hass, build)
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", pa_version)
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         catalog,
         "async_resolve_update_candidates",
         AsyncMock(side_effect=ReleaseResolutionError),
@@ -441,7 +443,8 @@ async def test_install_recommendation_follows_feed_code_when_names_regress(
         client = authenticated_session(release_key, [("v0.9.11", (5, 5))])
         monkeypatch.setattr(catalog, "async_get_clientsession", lambda _: client)
     else:
-        monkeypatch.setattr(
+        set_everywhere(
+            monkeypatch,
             catalog,
             "async_resolve_update_candidates",
             AsyncMock(side_effect=ReleaseResolutionError),

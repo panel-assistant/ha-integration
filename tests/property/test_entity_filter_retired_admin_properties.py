@@ -15,7 +15,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import entity_filter_retired_admin as admin
-from custom_components.panel_assistant.entity_filter_documents import (
+from custom_components.panel_assistant.entity_filter_retirement import (
     retired_catalogue_snapshot,
     retired_snapshot,
 )

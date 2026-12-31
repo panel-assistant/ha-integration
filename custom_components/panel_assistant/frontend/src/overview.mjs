@@ -1,5 +1,5 @@
 import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
-import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
+import { place, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { BRAND_ICON } from './wizard-look.mjs';
 // All panels' Overview tab: one card per panel with its main facts, a few controls and its live readings.
 // Facts link to the panel's own Dashboard; a control acts on that panel at once. Home Assistant pushes the
@@ -72,6 +72,9 @@ export const OVERVIEW_CSS = `
   .all .ov-info .ov-v>span{white-space:nowrap}
   .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}
   .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}
+  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}
+  .all .ov-renderer select{max-width:100%}
+  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}
   .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}
   .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}
   .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}
@@ -98,9 +101,9 @@ export const OVERVIEW_CSS = `
   @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}
   .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}
   .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}
-  .all .ov-btns .pbtn.done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}
+  .all .ov-btns .pbtn.done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:var(--card);font-size:11px;line-height:16px;text-align:center}
   .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}
-  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}
+  @keyframes ov-pulse{from{opacity:1}to{opacity:.85}}
   @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}
   .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .all .ov-btns .ov-reboot{margin-left:auto}
@@ -118,6 +121,9 @@ export const OVERVIEW_CSS = `
      no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */
   .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}
   .all .ov-shot.view-only img{cursor:default}
+  .all .ov-shot-picture{display:block;position:relative}
+  .all .ov-cross{display:none;position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+  .all .ov-shot:focus-visible .ov-cross{display:block}
   .all .ov-shot[aria-busy=true]{opacity:.7}
   .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}
   @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}
@@ -130,7 +136,7 @@ export const OVERVIEW_MARKUP = `<div id="all-overview" hidden>
     <p id="ov-empty" class="muted" hidden></p>
     <dialog id="ov-dialog" class="ov-dialog" aria-labelledby="ov-dialog-title">
       <div class="ov-dialog-head"><b id="ov-dialog-title"></b><span id="ov-dialog-where" class="muted"></span><span class="ov-grow"></span><button id="ov-refresh" class="pbtn" type="button"></button><button id="ov-close" class="pbtn" type="button"></button></div>
-      <button id="ov-shot" class="ov-shot" type="button"><img id="ov-shot-img" alt=""></button>
+      <button id="ov-shot" class="ov-shot" type="button" aria-describedby="ov-shot-status"><span class="ov-shot-picture"><img id="ov-shot-img" alt=""><span id="ov-cross" class="ov-cross"></span></span></button>
       <p id="ov-shot-status" class="ov-shot-status" role="status" aria-live="polite"></p>
       <div class="ov-dialog-foot"><button id="ov-back" class="pbtn" type="button"></button><button id="ov-home" class="pbtn" type="button"></button><button id="ov-launcher" class="pbtn" type="button"></button><button id="ov-settings" class="pbtn" type="button"></button><span class="ov-grow"></span><span id="ov-screen-label" class="muted"></span><label class="ov-switch"><input id="ov-screen" type="checkbox"><span class="toggle"></span></label></div>
     </dialog>
@@ -180,8 +186,8 @@ function validCard(card) {
 }
 
 export class PanelOverview {
-  #root; #host; #active = false; #subscription = null; #cards = null; #views = new Map();
-  #dialog = null; #shotBusy = false; #issuesLoaded = false; #measured = '';
+  #root; #host; #active = false; #subscription = null; #failed = false; #cards = null; #views = new Map();
+  #dialog = null; #shotBusy = false; #cross = [.5, .5]; #issuesLoaded = false; #measured = '';
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), openPanel(entryId).
@@ -194,6 +200,11 @@ export class PanelOverview {
     dialog.addEventListener('cancel', () => { this.#dialog = null; this.#busy(false); });
     this.#$('ov-refresh').addEventListener('click', () => this.#shot());
     this.#$('ov-shot').addEventListener('click', event => this.#tap(event));
+    this.#$('ov-shot').addEventListener('keydown', event => this.#aim(event));
+    // Only the plain hint makes way for the keys: a failed refresh or tap stays said.
+    this.#$('ov-shot').addEventListener('focus', () => {
+      if (this.#dialog && this.#$('ov-shot-status').textContent === this.#messages.tapHint) this.#status(this.#hint());
+    });
     const shot = this.#$('ov-shot-img');
     shot.addEventListener('load', () => { if (shot.naturalWidth && shot.naturalHeight) shot.style?.setProperty?.('--ar', String(shot.naturalWidth / shot.naturalHeight)); });
     for (const [id, kind, channel] of DIALOG_BUTTONS) this.#$(id).addEventListener('click', () => this.#dialogCommand(kind, channel));
@@ -245,14 +256,25 @@ export class PanelOverview {
     if (!this.#active || !hass?.connection?.subscribeMessage) { this.#end(true); return; }
     if (this.#subscription?.connection === hass.connection) return;
     this.#end(true);
+    // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
+    if (hass.connection.connected === false) return;
     const subscription = { connection: hass.connection, unsubscribe: null };
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
-      if (this.#subscription !== subscription || !Array.isArray(event?.panels)) return;
+      if (this.#subscription !== subscription) return;
+      // Something else on the page ended it by its number (see subscription_end.py).
+      if (event?.kind === 'ended') { this.#end(false); this.#sync(); return; }
+      if (!Array.isArray(event?.panels)) return;
       this.#cards = event.panels.filter(validCard).slice(0, 200);
+      this.#failed = false;
       this.render();
     }, { type: OVERVIEW_TYPE }, { resubscribe: false }));
-    subscription.unsubscribe.catch(() => { if (this.#subscription === subscription) this.#subscription = null; });
+    subscription.unsubscribe.catch(() => {
+      if (this.#subscription !== subscription) return;
+      this.#subscription = null;
+      this.#failed = true;
+      this.render();
+    });
   }
 
   // After a reconnect the old socket's subscription is gone and its unsubscribe must not be called.
@@ -295,8 +317,9 @@ export class PanelOverview {
     setAttr(this.#$('ov-close'), 'aria-label', messages.close);
     setAttr(this.#$('ov-screen'), 'aria-label', messages.screen);
     const cards = this.#cards;
-    setHidden(this.#$('ov-empty'), cards === null || cards.length > 0);
-    setText(this.#$('ov-empty'), cards === null ? '' : messages.empty);
+    const unread = cards === null && this.#failed;
+    setHidden(this.#$('ov-empty'), !unread && (cards === null || cards.length > 0));
+    setText(this.#$('ov-empty'), unread ? messages.loadFailed : cards === null ? '' : messages.empty);
     this.#summary(cards ?? [], messages);
     const grid = this.#$('ov-grid');
     const seen = new Set();
@@ -309,8 +332,7 @@ export class PanelOverview {
       order.push(view.element);
     }
     for (const [entryId, view] of this.#views) if (!seen.has(entryId)) { view.dispose(); this.#views.delete(entryId); }
-    const current = Array.from(grid.children);
-    if (current.length !== order.length || order.some((element, index) => current[index] !== element)) grid.replaceChildren(...order);
+    place(grid, order);
     this.#measure(messages);
     if (this.#dialog) {
       const card = cards?.find(item => item.entry_id === this.#dialog.entryId);
@@ -323,7 +345,10 @@ export class PanelOverview {
         setHidden(screen.parentElement ?? screen, !card.controls?.includes('screen'));
         for (const [id, control] of DIALOG_BUTTONS) setHidden(this.#$(id), !card.controls?.includes(control));
         this.#dialog.control = card.preview_control !== false;
-        setAttr(this.#$('ov-shot'), 'class', this.#dialog.control ? 'ov-shot' : 'ov-shot view-only');
+        const shot = this.#$('ov-shot');
+        setAttr(shot, 'class', this.#dialog.control ? 'ov-shot' : 'ov-shot view-only');
+        setAttr(shot, 'aria-label', this.#dialog.control ? messages.view : messages.viewOnly);
+        setDisabled(shot, !this.#dialog.control);
       }
     }
   }
@@ -421,20 +446,38 @@ export class PanelOverview {
     return true;
   }
 
-  async #shot(after) {
+  async #shot(after, quiet = false) {
     const dialog = this.#dialog;
     if (!dialog || this.#shotBusy) return;
+    const say = key => { if (!quiet) this.#status(key); };
     this.#busy(true);
-    this.#status(after ?? 'capturing');
+    say(after ?? 'capturing');
     try {
       const reply = await this.#host.hass().callWS({ type: SCREEN_TYPE, entry_id: dialog.entryId });
       if (this.#dialog !== dialog) return;
-      this.#status(this.#show(reply) ? (after ? `${after}Done` : dialog.control === false ? 'viewOnlyHint' : 'tapHint') : 'shotFailed');
+      say(this.#show(reply) ? (after ? `${after}Done` : this.#hint()) : 'shotFailed');
     } catch {
-      if (this.#dialog === dialog) this.#status('shotFailed');
+      if (this.#dialog === dialog) say('shotFailed');
     } finally {
       if (this.#dialog === dialog) this.#busy(false);
     }
+  }
+
+  #hint() {
+    if (this.#dialog.control === false) return 'viewOnlyHint';
+    return this.#$('ov-shot').matches?.(':focus-visible') ? 'tapKeys' : 'tapHint';
+  }
+
+  // From the keyboard, the arrow keys move a cross over the picture and Enter taps the panel there.
+  #aim(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Enter' && event.repeat) { event.preventDefault(); return; }
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const style = this.#$('ov-cross').style;
+    this.#cross = this.#cross.map((at, axis) => Math.max(0, Math.min(.999, at + move[axis] * (event.shiftKey ? .01 : .05))));
+    [style.left, style.top] = this.#cross.map(at => `${at * 100}%`);
   }
 
   // A tap is sent once. When its outcome is unknown, the screenshot is taken again; the tap is never resent.
@@ -445,8 +488,10 @@ export class PanelOverview {
     const box = image.getBoundingClientRect?.();
     const width = image.naturalWidth, height = image.naturalHeight;
     if (!box || !width || !height || box.width <= 0 || box.height <= 0) return;
-    const x = Math.floor((event.clientX - box.left) * width / box.width);
-    const y = Math.floor((event.clientY - box.top) * height / box.height);
+    // A click made by a key or a screen reader has no place of its own: it taps where the cross is.
+    const [across, down] = event.detail === 0 ? this.#cross : [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+    const x = Math.floor(across * width);
+    const y = Math.floor(down * height);
     if (x < 0 || y < 0 || x >= width || y >= height) return;
     this.#busy(true);
     this.#status('sendingTap');
@@ -470,9 +515,22 @@ export class PanelOverview {
     const view = this.#views.get(dialog.entryId);
     if (view.busy(kind)) return;
     this.#status('sending');
-    if (!await view.send(kind, channel)) return;
-    // The page changes on the panel a moment after the command is applied.
-    setTimeout(() => { if (this.#dialog === dialog) this.#shot('sent'); }, 700);
+    const sent = await view.send(kind, channel);
+    clearTimeout(dialog.refresh);
+    // A failed button's words stay, but an earlier button's picture is still due.
+    if (sent || dialog.refresh) this.#settle(dialog, !sent);
+  }
+
+  // The page changes on the panel a moment after the command is applied. One picture follows the last
+  // button, once no other button or picture is on its way.
+  #settle(dialog, quiet = false) {
+    dialog.refresh = setTimeout(() => {
+      dialog.refresh = null;
+      if (this.#dialog !== dialog) return;
+      const view = this.#views.get(dialog.entryId);
+      if (this.#shotBusy || DIALOG_BUTTONS.some(([, kind]) => view.busy(kind))) this.#settle(dialog, quiet);
+      else this.#shot('sent', quiet);
+    }, 700);
   }
 }
 
@@ -480,8 +538,9 @@ export class PanelOverview {
 // open confirmation or a button's feedback.
 class CardView {
   #owner; #entryId; #card = null; #parts = {}; #buttons = new Map(); #state = new Map(); #timers = new Map();
+  #menuKey = null; #shellyKey = null; #shellyAuth = null; #shellyAuthorizing = false; #shellyError = null;
   #report = null;
-  #dragging = false; #held = null; #confirming = false; #error = null; #messages = {}; #heroFailed = new Set();
+  #dragging = false; #held = null; #next = null; #confirming = false; #error = null; #messages = {}; #heroFailed = new Set();
 
   constructor(owner, entryId) {
     this.#owner = owner;
@@ -520,6 +579,22 @@ class CardView {
       info.append(row);
       rows[key] = { row, k, v: text, note };
     }
+    const renderer = el('label', 'ov-renderer');
+    const caption = el('span', 'ov-k'), menu = el('select', 'pkgsel'), detail = el('small');
+    detail.setAttribute('role', 'status');
+    renderer.append(caption, menu, detail);
+    menu.addEventListener('change', () => this.#saveRenderer(menu.value));
+    const shelly = el('div', 'ov-renderer');
+    const shellyCaption = el('span', 'ov-k'), shellyMenu = el('select', 'pkgsel');
+    const shellyAction = el('button', 'pbtn'), shellyDetail = el('small');
+    shellyAction.setAttribute('type', 'button');
+    shellyDetail.setAttribute('role', 'status');
+    shelly.append(shellyCaption, shellyMenu, shellyAction, shellyDetail);
+    shellyMenu.addEventListener('change', () => this.#saveShellyOverlay(shellyMenu.value, false));
+    shellyAction.addEventListener('click', () => {
+      if (this.#shellyAuth) this.#saveShellyOverlay(this.#shellyAuth, true);
+      else this.#saveShellyOverlay('hidden', false);
+    });
     const diag = el('div', 'ov-diag');
     const cells = {};
     for (const [channel] of READINGS) {
@@ -565,6 +640,7 @@ class CardView {
     }
     const why = el('p', 'ov-why');
     const error = el('p', 'ov-error');
+    error.setAttribute('role', 'alert');
     const live = el('span', 'ov-live');
     live.setAttribute('role', 'status');
     ctl.append(screen, buttons, why, error, live);
@@ -572,9 +648,9 @@ class CardView {
     const lines = el('div');
     lines.append(where, info);
     top.append(hero, lines);
-    card.append(head, band, top, diag, ctl);
+    card.append(head, band, top, renderer, shelly, diag, ctl);
     this.element = card;
-    this.#parts = { name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
+    this.#parts = { renderer, caption, menu, detail, shelly, shellyCaption, shellyMenu, shellyAction, shellyDetail, name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
   }
 
   #openUpdate(event) {
@@ -599,6 +675,121 @@ class CardView {
     this.#timers.set(key, setTimeout(() => { this.#timers.delete(key); fn(); }, ms));
   }
 
+  async #saveRenderer(value) {
+    if (this.busy('renderer')) return;
+    clearTimeout(this.#timers.get('renderer'));
+    this.#state.set('renderer', 'busy');
+    setDisabled(this.#parts.menu, true);
+    try {
+      const renderer = await this.#owner.command(this.#entryId, 'renderer', value);
+      this.#card = { ...this.#card, renderer };
+      this.#state.delete('renderer');
+    } catch {
+      this.#state.set('renderer', 'fail');
+      this.#later('renderer', () => {
+        this.#state.delete('renderer');
+        this.#rerender();
+      }, SETTLE_MS);
+    }
+    this.#rerender();
+  }
+
+  #renderMenu(view, messages) {
+    const { renderer, caption, menu, detail } = this.#parts;
+    setHidden(renderer, !view);
+    if (!view || this.busy('renderer')) return;
+    setDisabled(menu, false);
+    setText(caption, messages.renderer);
+    const names = { automatic: messages.automatic, webview: 'WebView', gecko: 'GeckoView' };
+    const { order, preference, chosen, blocked } = view;
+    const values = [...new Set(['automatic', ...order, preference])];
+    const key = JSON.stringify([values, messages.automatic, order]);
+    if (this.#menuKey !== key) {
+      menu.replaceChildren(...values.map(value => {
+        const option = el('option', null, names[value]);
+        option.value = value;
+        option.disabled = value !== 'automatic' && !order.includes(value);
+        return option;
+      }));
+      this.#menuKey = key;
+    }
+    if (menu.value !== preference) menu.value = preference;
+    const reason = blocked || (preference !== 'automatic' && !order.includes(preference));
+    const note = reason ? (reason === 'insufficient_storage' ? messages.rendererSpace : messages.rendererUnavailable)
+      : chosen && preference === 'automatic' ? names[chosen] : '';
+    const gecko = (preference === 'automatic' ? chosen : preference) === 'gecko';
+    setText(detail, this.#state.get('renderer') === 'fail' ? messages.commandFailed
+      : [note, gecko && messages.geckoNotifications].filter(Boolean).join(' · '));
+    setHidden(detail, !detail.textContent);
+  }
+
+  async #saveShellyOverlay(value, authorize) {
+    if (this.busy('shelly')) return;
+    this.#state.set('shelly', 'busy');
+    this.#shellyAuthorizing = authorize;
+    this.#shellyError = null;
+    this.#rerender();
+    try {
+      const payload = authorize ? { value, authorize: true } : value;
+      const updated = await this.#owner.command(this.#entryId, 'shelly_overlay', payload);
+      this.#card = { ...this.#card, shelly_overlay: updated };
+      this.#shellyAuth = null;
+      this.#shellyError = null;
+    } catch (error) {
+      const code = error?.code;
+      if (code === 'adb_authorization_required') {
+        this.#shellyAuth = value;
+      } else {
+        this.#shellyAuth = null;
+        this.#shellyError = code === 'panel_busy' ? 'shellyBusy'
+          : code === 'adb_still_unauthorized' ? 'shellyAuthorizeStillNeeded'
+          : code === 'adb_unreachable' || String(code ?? '').startsWith('adb_lease') ? 'shellyAdbUnavailable'
+          : 'commandFailed';
+      }
+    } finally {
+      this.#shellyAuthorizing = false;
+      this.#state.delete('shelly');
+      this.#rerender();
+    }
+  }
+
+  #renderShelly(view, messages) {
+    const { shelly, shellyCaption, shellyMenu, shellyAction, shellyDetail } = this.#parts;
+    setHidden(shelly, !view);
+    if (!view) return;
+    const busy = this.busy('shelly');
+    setDisabled(shellyMenu, busy);
+    setDisabled(shellyAction, busy);
+    setText(shellyCaption, messages.shellyButtons);
+    setAttr(shellyMenu, 'aria-label', messages.shellyButtons);
+    const key = `${messages.shellyHidden}\0${messages.shellyShown}`;
+    if (this.#shellyKey !== key) {
+      shellyMenu.replaceChildren(...[['hidden', messages.shellyHidden], ['shown', messages.shellyShown]].map(([value, label]) => {
+        const option = el('option', null, label);
+        option.value = value;
+        return option;
+      }));
+      this.#shellyKey = key;
+    }
+    if (!busy && shellyMenu.value !== view.preference) shellyMenu.value = view.preference;
+    if (busy && this.#shellyAuthorizing) {
+      setHidden(shellyAction, true);
+      setText(shellyDetail, messages.shellyAuthorizeWaiting);
+    } else if (this.#shellyAuth) {
+      setHidden(shellyAction, false);
+      setText(shellyAction, messages.shellyAllowOnPanel);
+      setText(shellyDetail, messages.shellyAuthorizeNeeded);
+    } else if (view.showing !== false && view.preference !== 'shown') {
+      setHidden(shellyAction, false);
+      setText(shellyAction, messages.shellyHideNow);
+      setText(shellyDetail, this.#shellyError ? messages[this.#shellyError] : view.showing ? messages.shellyStillShowing : '');
+    } else {
+      setHidden(shellyAction, true);
+      setText(shellyDetail, this.#shellyError ? messages[this.#shellyError] : '');
+    }
+    setHidden(shellyDetail, !shellyDetail.textContent);
+  }
+
   update(card, messages, bandText) {
     this.#card = card;
     this.#messages = messages;
@@ -620,6 +811,8 @@ class CardView {
     setText(p.fix, messages.fix);
     setHidden(p.fix, !card.issues?.length);
     const version = [card.version, card.version_code].filter(value => value !== null && value !== undefined && value !== '').join(' · ');
+    this.#renderMenu(card.renderer, messages);
+    this.#renderShelly(card.shelly_overlay, messages);
     setText(p.rows.app.k, messages.app);
     setText(p.rows.app.v, version || '—');
     const update = card.update?.available && card.update.latest ? formatFrontendMessage(messages.update, { version: card.update.latest }) : '';
@@ -649,7 +842,8 @@ class CardView {
   #controls(card, messages) {
     const p = this.#parts;
     const controls = new Set(card.controls ?? []);
-    const live = card.state === 'online' && card.preview !== false;
+    // Only a live session describes controls, so a panel that cannot show its screen still offers them.
+    const live = card.state === 'online' && (card.preview !== false || controls.size > 0);
     // Screen: the switch and slider follow the panel's report, except while dragged or just sent.
     const hasScreen = live && controls.has('screen');
     setHidden(p.screen, !hasScreen);
@@ -671,7 +865,8 @@ class CardView {
       const shown = this.#held?.percent ?? percent;
       if (!this.#dragging && shown !== null && String(p.range.value) !== String(shown)) p.range.value = String(shown);
       const isOn = this.#held?.on ?? on;
-      setDisabled(p.range, this.#state.get('screen') === 'busy' || !isOn || shown === null);
+      // It stays usable while a brightness is being sent; see #brightness.
+      setDisabled(p.range, this.#report !== null || !isOn || shown === null);
       if (!this.#dragging) setText(p.pct, isOn ? (shown === null ? '' : `${shown}%`) : messages.off);
     }
     const shown = [];
@@ -702,12 +897,12 @@ class CardView {
       shown.push(button);
     }
     setText(p.live, said);
-    const current = Array.from(p.buttons.children);
-    if (current.length !== shown.length || shown.some((button, index) => current[index] !== button)) p.buttons.replaceChildren(...shown);
+    place(p.buttons, shown);
     setHidden(p.buttons, shown.length === 0);
     // Online by its polls but with no session to Panel Assistant: its controls wait for the session.
     const why = live ? '' : card.state === 'restarting' ? messages.whyRestarting
-      : card.state === 'online' ? messages.whyNoSession : messages.whyOffline;
+      : card.state === 'online' ? messages.whyNoSession
+      : card.state === 'not_loaded' ? messages.whyNotLoaded : messages.whyOffline;
     setText(p.why, why);
     setHidden(p.why, !why);
     setText(p.error, this.#error?.text ?? '');
@@ -761,7 +956,7 @@ class CardView {
     const hold = kind === 'identify' && this.#state.get(kind) === 'done' ? IDENTIFY_MS : SETTLE_MS;
     this.#later(kind, () => {
       this.#state.delete(kind);
-      if (kind !== 'screen' && this.#error === failure) this.#error = null;
+      if (!change && this.#error === failure) this.#error = null;
       this.#rerender();
     }, hold);
     return this.#state.get(kind) === 'done';
@@ -795,9 +990,14 @@ class CardView {
     this.send('screen', 'screen', { on });
   }
 
-  #brightness(percent) {
+  // Moved again while a command is under way, the slider sends its last position once that is done.
+  async #brightness(percent) {
     const value = Math.max(1, Math.min(100, Math.round(percent)));
     this.#held = { on: true, percent: value, until: Date.now() + HOLD_MS };
-    this.send('screen', 'screen', { on: true, brightness: Math.max(1, Math.round(value * 255 / 100)) });
+    if (this.busy('screen')) { this.#next = value; return; }
+    await this.send('screen', 'screen', { on: true, brightness: Math.max(1, Math.round(value * 255 / 100)) });
+    const next = this.#next;
+    this.#next = null;
+    if (next !== null && next !== value) this.#brightness(next);
   }
 }

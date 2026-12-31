@@ -153,10 +153,12 @@ export function createInstallController({ store, ports, locks = globalThis.navig
         if (receipt && (!selected.receipt || receipt.id !== selected.receipt.id)) fail('job_conflict');
         if (!receipt) {
           if (selected.receipt) fail('transaction_missing');
-          // Up to 64 MiB of a set-aside job can sit in /data/local/tmp, and
-          // its release bytes go with the job. Its record is let go at the
-          // exact revision the preview saw, and then only its own path is
-          // asked about, under the same lock, once no saved job carries its id.
+          // Up to 256 MiB of a set-aside job can sit in /data/local/tmp, and
+          // its record holds the only name of that file. The file goes first
+          // and the record after it, under one lock and at the exact revision
+          // the preview saw, so a removal cut short is tried again by the next
+          // Install press. A file the panel refuses to remove is reported and
+          // never stands in the way of the install.
           if (selected.setAside) {
             const { jobId, phase, revision } = selected.setAside;
             const outcome = await locks.request(`ha-paneld-usb:${selected.deviceKey}`,
@@ -164,11 +166,12 @@ export function createInstallController({ store, ports, locks = globalThis.navig
                 if (!lock) fail('transaction_busy');
                 guard();
                 const saved = await store.load(selected.deviceKey);
-                if (saved && saved.id !== jobId) fail('job_conflict');
+                if (saved && (saved.id !== jobId || saved.revision !== revision)) fail('job_conflict');
+                const answer = await ports.removeSetAside(jobId, selected.target, release);
+                guard();
                 if (saved && phase === 'healthy') await store.retire(selected.deviceKey, revision);
                 else if (saved) await store.discard(selected.deviceKey, revision);
-                guard();
-                return ports.removeSetAside(jobId, selected.target, release);
+                return answer;
               });
             guard();
             onSetAside(Object.freeze({ jobId, phase, outcome }));

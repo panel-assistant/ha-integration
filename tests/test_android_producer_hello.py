@@ -18,25 +18,26 @@ from pathlib import Path
 from typing import Any
 
 FIXTURE = Path(__file__).parent / "fixtures" / "android_producer_v1.json"
-ANDROID_FIXTURE = (
-    "app/src/test/resources/panel-assistant-contract/android_producer_v1.json"
-)
+MESSAGES = FIXTURE.with_name("connection_messages_v5.json")
+ANDROID_FIXTURES = "app/src/test/resources/panel-assistant-contract"
 # Android commit whose export was copied, not the export's older
 # sourceRevision (which identifies the producer implementation).
-ANDROID_INTEGRATION_REVISION = "1d6810360b318f7132896eb398ee20189650d07c"
+ANDROID_INTEGRATION_REVISION = "3182f8677511da4dc6f8812da77ec188614ff340"
 
 
 def check_android_producer_parity(repository: Path, ref: str) -> str:
-    """Refuse admission when the named Android ref exports different bytes."""
+    """Refuse admission when the named Android ref holds different bytes."""
     revision = subprocess.check_output(
         ["git", "-C", str(repository), "rev-parse", "--verify", f"{ref}^{{commit}}"],
         text=True,
     ).strip()
-    exported = subprocess.check_output(
-        ["git", "-C", str(repository), "show", f"{revision}:{ANDROID_FIXTURE}"]
-    )
-    if exported != FIXTURE.read_bytes():
-        raise ValueError(f"Android producer fixture differs at {ref} ({revision})")
+    for fixture in (FIXTURE, MESSAGES):
+        name = f"{ANDROID_FIXTURES}/{fixture.name}"
+        exported = subprocess.check_output(
+            ["git", "-C", str(repository), "show", f"{revision}:{name}"]
+        )
+        if exported != fixture.read_bytes():
+            raise ValueError(f"{fixture.name} differs at {ref} ({revision})")
     return revision
 
 

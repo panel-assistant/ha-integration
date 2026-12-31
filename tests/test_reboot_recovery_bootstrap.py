@@ -40,6 +40,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .install_adb_fakes import _identity_root_output, _identity_sections, _section
+from .patch_bindings import set_everywhere
 from .test_availability import _load
 from .test_management import MANAGED, STATUS_BODY, _connect
 from .test_transport import DID, HEALTH, WsClientFactory, _receive
@@ -225,12 +226,14 @@ def network_adb(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(
         HaPaneldClient, "async_get_status", AsyncMock(return_value=None)
     )
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=AdbCredential(object(), "original-key")),
     )
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         provisioning,
         "async_probe_install_target",
         AsyncMock(
@@ -431,7 +434,7 @@ async def test_failing_rebooted_bootstrap_is_spaced(
             provisioning.InstallTargetState.ADB_UNREACHABLE
         )
     )
-    monkeypatch.setattr(provisioning, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probe)
     try:
         await _polls(coordinator, now, 1)
         assert probe.await_count == 1

@@ -623,8 +623,8 @@ async def test_removing_the_entry_forgets_its_tries_answer_and_owed_pass(
     assert _kept(entry_id) == _NOTHING
 
     assert (await flow.async_step_support_report())["reason"] == "report_cleared"
-    assert (await flow.async_step_send_report())["reason"] == "report_cleared"
-    assert (await flow.async_step_send_report({}))["reason"] == "report_cleared"
+    assert (await flow.async_step_support())["reason"] == "report_cleared"
+    assert (await flow.async_step_support({}))["reason"] == "report_cleared"
     assert aioclient_mock.call_count == 0
     assert _kept(entry_id) == _NOTHING
 
@@ -701,8 +701,8 @@ async def test_a_reload_keeps_the_owed_pass_and_its_answer(
     aioclient_mock.post(
         SUPPORT_REPORT_SEND_URL, status=201, json={"id": "PA-482913", "received": "x"}
     )
-    await flow.async_step_send_report()
-    result = await flow.async_step_send_report({})
+    await flow.async_step_support()
+    result = await flow.async_step_support({})
     assert result["step_id"] == "report_sent", result.get("errors")
     body = aioclient_mock.mock_calls[0][2].decode("utf-8")
     assert (
@@ -733,17 +733,17 @@ async def test_an_open_send_confirmation_never_uploads_an_ended_pass_answer(
     aioclient_mock.post(
         SUPPORT_REPORT_SEND_URL, status=201, json={"id": "PA-482913", "received": "x"}
     )
-    await flow.async_step_send_report()
+    await flow.async_step_support()
     device_setup.async_withdraw_owed(
         hass, panel.entry, panel.entry.data[CONF_DEVICE_SETUP_OWED]
     )
     if reowe:
         device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
-    shown = await flow.async_step_send_report({})
+    shown = await flow.async_step_support({})
     # Nothing was sent: the owner sees the confirmation built for now.
-    assert shown["step_id"] == "send_report"
+    assert shown["step_id"] == "support"
     assert aioclient_mock.call_count == 0
-    result = await flow.async_step_send_report({})
+    result = await flow.async_step_support({})
     assert result["step_id"] == "report_sent"
     body = aioclient_mock.mock_calls[0][2].decode("utf-8")
     assert "dpm_set_active_admin" not in body

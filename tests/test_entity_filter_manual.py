@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
 
@@ -22,7 +23,7 @@ async def _authorized() -> bool:
 
 async def _edit(service: Any, entity_id: str, mode: str, **kwargs: Any) -> Any:
     current = await service.async_get_document("lovelace")
-    return await service.async_set_manual_mode(
+    return await service.manual.async_set_manual_mode(
         "lovelace",
         entity_id,
         mode,
@@ -67,7 +68,9 @@ async def test_simultaneous_same_edit_revision_yields_one_commit_one_conflict(
     )
     assert sum(isinstance(item, dict) for item in outcomes) == 1
     refusals = [
-        item for item in outcomes if isinstance(item, documents.ManualEditError)
+        item
+        for item in outcomes
+        if isinstance(item, entity_filter_seed_schema.ManualEditError)
     ]
     assert len(refusals) == 1 and refusals[0].code == "conflict"
     assert len((await service.async_get_document("lovelace"))["pins"]) == 1
@@ -79,7 +82,9 @@ async def test_registry_only_admission_unknown_refusal_and_missing_cleanup(
     entity = er.async_get(hass).async_get_or_create("sensor", "test", "manual-only")
     assert hass.states.get(entity.entity_id) is None
     await _edit(service, entity.entity_id, "pinned")
-    with pytest.raises(documents.ManualEditError, match="unknown_entity"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="unknown_entity"
+    ):
         await _edit(service, "sensor.never_existed", "pinned")
     er.async_get(hass).async_remove(entity.entity_id)
     await _edit(service, entity.entity_id, "automatic")
@@ -93,11 +98,15 @@ async def test_static_exclusion_needs_analyzed_id_bound_confirmation(
 ) -> None:
     current = await service.async_get_document("lovelace")
     async with service.lock:
-        token = service.manual_exclusion_confirmation(current, "light.first")
+        token = service.manual.manual_exclusion_confirmation(current, "light.first")
         assert token is not None and len(token) == 64
-        assert service.manual_exclusion_confirmation(current, "light.second") is None
+        assert (
+            service.manual.manual_exclusion_confirmation(current, "light.second")
+            is None
+        )
     with pytest.raises(
-        documents.ManualEditError, match="exclusion_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="exclusion_confirmation_required",
     ):
         await _edit(service, "light.first", "excluded")
     await _edit(service, "light.first", "excluded", exclusion_confirmation=token)
@@ -131,7 +140,9 @@ async def test_real_pending_name_membership_change_refuses_formerly_nonstatic_ex
     assert "sensor.new_member" not in original["static"]
     hass.states.async_set("sensor.new_member", "1", {"friendly_name": "Selected A"})
     await hass.async_block_till_done()
-    with pytest.raises(documents.ManualEditError, match="analysis_unavailable"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="analysis_unavailable"
+    ):
         await _edit(service, "sensor.new_member", "excluded")
     assert await service.async_get_document("lovelace") == original
 
@@ -170,14 +181,17 @@ async def test_analysis_c_paused_save_d_does_not_certify_old_static(
     current = await service.async_get_document("lovelace")
     assert current["static"] == ["light.first"]
     async with service.lock:
-        assert service.manual_exclusion_confirmation(current, "light.first") is None
+        assert (
+            service.manual.manual_exclusion_confirmation(current, "light.first") is None
+        )
     monkeypatch.setattr(documents, "async_analyze_dashboard", analyze)
     await service.async_refresh()
     current = await service.async_get_document("lovelace")
     assert current["static"] == ["light.second"]
     async with service.lock:
         assert (
-            service.manual_exclusion_confirmation(current, "light.second") is not None
+            service.manual.manual_exclusion_confirmation(current, "light.second")
+            is not None
         )
 
 
@@ -192,7 +206,7 @@ async def test_authorization_refusal_and_legacy_defaults_preserve_document(
     async def refused() -> bool:
         return False
 
-    with pytest.raises(documents.ManualEditError, match="unauthorized"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="unauthorized"):
         await _edit(service, "light.first", "pinned", authorize=refused)
     assert await service.async_get_document("lovelace") == original
     result = await _edit(service, "light.first", "pinned")
@@ -204,7 +218,7 @@ async def test_invalid_edit_counter_fails_before_mutation(
     service: Any, edit_revision: Any
 ) -> None:
     original = await service.async_get_document("lovelace")
-    with pytest.raises(documents.ManualEditError, match="invalid_edit"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="invalid_edit"):
         await _edit(service, "light.first", "pinned", edit_revision=edit_revision)
     assert await service.async_get_document("lovelace") == original
 
@@ -302,4 +316,7 @@ async def test_legacy_document_reload_defaults_without_fabricating_actor_or_writ
     }
     assert await hass.async_add_executor_job(path.read_bytes) == original_bytes
     async with restarted.lock:
-        assert restarted.manual_exclusion_confirmation(migrated, "light.first") is None
+        assert (
+            restarted.manual.manual_exclusion_confirmation(migrated, "light.first")
+            is None
+        )

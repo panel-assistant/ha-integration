@@ -23,6 +23,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.start import async_at_started
 
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name
 from .transport_sessions import signal_native_removed
 
 ISSUE_VOLUME_NUMBER_REMOVED: Final = "volume_number_removed"
@@ -56,7 +57,6 @@ def async_retire_volume_number(
         )
         if not users:
             return
-        from .device import panel_display_name
 
         ir.async_create_issue(
             hass,

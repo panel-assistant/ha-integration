@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import aiohttp
 import yarl
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -49,6 +49,8 @@ from homeassistant.helpers.storage import Store
 
 from .blob import async_get_blobs
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name, sidebar_url
+from .store_save import async_save_or_log
 from .transport_protocol import OUTCOME_APPLIED
 from .transport_sessions import (
     PanelSession,
@@ -56,6 +58,7 @@ from .transport_sessions import (
     async_manage_outcome,
     session_manages,
 )
+from .wire_values import WAKE_WORD_ID
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -94,7 +97,6 @@ MAX_MODEL_BYTES: Final = 2 * 1024 * 1024
 MAX_FEATURE_STEP_SIZE_MS: Final = 30
 MAX_SLIDING_WINDOW_SIZE: Final = 1000
 MAX_TENSOR_ARENA_SIZE: Final = 1048576
-WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
 # Earlier copies a newer model of the same name may replace on a panel.
 MAX_EARLIER: Final = 32
 ISSUE_PREFIX: Final = "wake_word"
@@ -135,7 +137,11 @@ class SharedWakeWord:
 
 
 class WakeWordRefused(Exception):
-    """A model Panel Assistant will not keep, with the reason in plain words."""
+    """A model Panel Assistant will not keep, with the reason for the log."""
+
+
+class WakeWordNameRefused(WakeWordRefused):
+    """An import whose file name gives an id that cannot be used or is taken."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -449,25 +455,31 @@ class SharedWakeWords:
         return True
 
     async def _async_save(self, words: dict[str, SharedWakeWord]) -> None:
-        await self._store.async_save(
-            {
-                "words": [
-                    {
-                        "id": word.id,
-                        "phrase": word.phrase,
-                        "manifest": word.manifest,
-                        "sha256": word.sha256,
-                        "earlier": list(word.earlier),
-                        "source": word.source,
-                    }
-                    for word in words.values()
-                ],
-                "removed": {key: list(shas) for key, shas in self._removed.items()},
-            }
-        )
-        await self._hass.async_add_executor_job(
-            _remove_unnamed, self._models, {word.sha256 for word in words.values()}
-        )
+        data = {
+            "words": [
+                {
+                    "id": word.id,
+                    "phrase": word.phrase,
+                    "manifest": word.manifest,
+                    "sha256": word.sha256,
+                    "earlier": list(word.earlier),
+                    "source": word.source,
+                }
+                for word in words.values()
+            ],
+            "removed": {key: list(shas) for key, shas in self._removed.items()},
+        }
+        await async_save_or_log(self._store, data)
+        # Before 2027.1 Core only logs a failed write, so ask the disk: a model
+        # the saved index still names stays until a later save replaces it. While
+        # Core stops, the save is only queued, and reading it back proves nothing.
+        if (
+            self._hass.state is not CoreState.stopping
+            and await self._store.async_load() == data
+        ):
+            await self._hass.async_add_executor_job(
+                _remove_unnamed, self._models, {word.sha256 for word in words.values()}
+            )
 
     async def async_words(self) -> list[SharedWakeWord]:
         """Every model kept, in the order they were added."""
@@ -483,11 +495,11 @@ class SharedWakeWords:
         """
         wake_word_id = id_for(name)
         if wake_word_id is None:
-            raise WakeWordRefused(
+            raise WakeWordNameRefused(
                 "the wake word needs a name made of letters or digits"
             )
         if wake_word_id in BUNDLED:
-            raise WakeWordRefused(f'"{wake_word_id}" is a bundled wake word')
+            raise WakeWordNameRefused(f'"{wake_word_id}" is a bundled wake word')
         root = parse_manifest(wake_word_id, manifest)
         decoded = await self._hass.async_add_executor_job(_decode_model, encoded)
         if decoded is None:
@@ -502,7 +514,7 @@ class SharedWakeWords:
                 sha256,
                 manifest,
             ):
-                raise WakeWordRefused(
+                raise WakeWordNameRefused(
                     f'"{wake_word_id}" is already kept; remove it before'
                     " importing a new model with that name"
                 )
@@ -592,6 +604,14 @@ class SharedWakeWords:
                 )
             )[-MAX_EARLIER:]
             await self._async_save(words)
+        # A panel that refused the word, or kept its own, holds no copy to delete:
+        # its Repair ends here, and a corrected import is sent in this session.
+        for _, tried in self._tried.values():
+            tried.difference_update([key for key in tried if key[0] == wake_word_id])
+        for entry in self._hass.config_entries.async_entries(DOMAIN):
+            ir.async_delete_issue(
+                self._hass, DOMAIN, issue_id(entry.entry_id, wake_word_id)
+            )
         self._converge_all()
         return True
 
@@ -775,9 +795,9 @@ class SharedWakeWords:
         self, entry_id: str, word: SharedWakeWord, key: str, reason: str = ""
     ) -> None:
         entry = self._hass.config_entries.async_get_entry(entry_id)
-        if entry is None:
+        # The answer can arrive after the word was removed or replaced.
+        if entry is None or (self._words or {}).get(word.id) != word:
             return
-        from .device import panel_display_name, sidebar_url
 
         placeholders = {
             "panel": panel_display_name(self._hass, entry),

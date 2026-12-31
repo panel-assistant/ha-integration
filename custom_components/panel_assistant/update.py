@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from dataclasses import asdict
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
@@ -16,16 +15,15 @@ from homeassistant.components.update import (
     UpdateEntityFeature,
 )
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from . import HaPaneldConfigEntry
 from .adb_credentials import AdbCredential
 from .adb_protocol import AdbInstallTarget
 from .build_feed import (
@@ -35,35 +33,50 @@ from .build_feed import (
     feed_release_artifact,
     parse_build_request,
 )
-from .client import UpdateRejectedError, _version_key
+from .client import PORTAL_VERIFIER, _version_key
+from .client_errors import UpdateRejectedError
 from .const import (
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
     update_unique_id,
 )
-from .coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelCoordinatorEntity,
-    PanelSnapshot,
+from .coordinator import HaPaneldDataUpdateCoordinator, PanelCoordinatorEntity
+from .device_setup import (
+    OWED_UPDATE,
+    async_confirm_awaited_update,
+    async_mark_owed,
+    async_raise_issue,
+    async_replace_awaited,
+    async_start,
+    async_withdraw_owed,
 )
-from .device import panel_display_name
+from .device_setup import (
+    running_task as running_setup_task,
+)
+from .failure_store import async_setup_update_pending
 from .feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
-    async_get_feed_coordinator,
     async_get_stable_release_coordinator,
 )
-from .native import NativeEntity, async_setup_native_platform
-from .panel_operations import claim_panel_operation, release_panel_operation
-from .release import ReleaseArtifact, is_feed_build_tag
+from .install_retry import RetrySafetyHold
+from .issue_ids import adb_authorization_issue_id, panel_failure_issue_id
+from .panel_names import panel_display_name
+from .panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
+    signal_panel_operation,
+)
+from .release import ReleaseArtifact, artifact_record, is_feed_build_tag
 from .release_summaries import async_release_notes as async_app_release_notes
+from .release_summaries import discussion_link
+from .renderer_order import RendererChoice
 from .repairs_failure import (
-    RetrySafetyHold,
     async_clear_update_failure_if_installed,
+    async_failure_events,
     async_record_update_bundle,
     async_record_update_failure,
     async_refresh_update_failure_name,
-    async_setup_update_pending,
 )
 from .repairs_update_route import (
     async_reconcile_update_route_issue,
@@ -73,31 +86,42 @@ from .repairs_update_route import (
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview, webview_offer_ready
 from .rest_api_fallback import paired_session_required
+from .runtime import (
+    HaPaneldConfigEntry,
+    PanelSnapshot,
+    async_get_feed_coordinator,
+    async_get_panel_updates,
+)
+from .saved_updates import saved_panel_install_reason
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
+    PanelNoSpaceError,
     _update_error,
     panel_session_error,
     refusal_error,
     route_unavailable_reason,
 )
-from .update_offer import UpdateOffer, stable_retry_artifact, unpinned
-from .update_panel_install import async_repair_update_permissions
+from .update_offer import UpdateOffer, api_capability, stable_retry_artifact, unpinned
+from .update_panel_install import (
+    async_compile_updated_app,
+    async_repair_update_permissions,
+)
 from .update_policy import feed_build_newer
 from .update_progress import UpdateProgress
 from .update_route import (
     ROUTE_ADB,
     ROUTE_ATTRIBUTE,
     ROUTE_UNAVAILABLE_ATTRIBUTE,
-    api_capability,
+    async_adb_route,
     async_admit_adb_target,
     async_install_route,
     async_observe_update_route,
     entry_discovery_id,
     session_route,
 )
-from .update_staging import BuildDelivery
+from .update_staging import BuildDelivery, UpdateTransferInterrupted
 
 _AWAITING_CONFIRMATION_SUMMARY = "Tap Install on the panel to finish the update."
 AWAITING_CONFIRMATION_ATTRIBUTE = "awaiting_confirmation"
@@ -125,11 +149,6 @@ async def async_setup_entry(
                 release=async_get_stable_release_coordinator(hass),
             )
         ]
-    )
-    # The ha-paneld update keeps its one entity above; native entities add only
-    # other components' updates, read-only until commands travel natively.
-    async_setup_native_platform(
-        hass, entry, Platform.UPDATE, async_add_entities, NativeUpdate
     )
 
 
@@ -192,8 +211,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Set when this install delivered the app: the device setup pass it
         # owes runs once the install has ended, after this grant repair.
         self._setup_owed: asyncio.Task[None] | bool = False
+        self._compile_artifact: ReleaseArtifact | None = None
+        self._compile_task: asyncio.Task[bool] | None = None
         self._recovery_started = False
         self._attr_extra_state_attributes = {}
+        self._delivered_route: str = ""
+        self._waits_for_space = False
         self._adb_ready_key: tuple[object, ...] | None = None
         self._route_checked_key: tuple[object, ...] | None = None
         self._route_refresh_stopped = False
@@ -208,7 +231,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Core before 2026.11 has no hook and still removes/re-adds on rename.
         if changed := getattr(super(), "async_entity_id_changed", None):
             changed(old_entity_id)
-        from .panel_updates import async_get_panel_updates
 
         if (updates := async_get_panel_updates(self.hass)) is not None:
             updates.renamed(self._entry_id, self)
@@ -223,6 +245,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             )
         )
         self.async_on_remove(self._cancel_observer)
+        self.async_on_remove(self._cancel_post_update_compile)
         if self._offer.feed is not None:
             self.async_on_remove(
                 self._offer.feed.async_add_listener(self._handle_offer_refresh)
@@ -246,11 +269,19 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             entry_state_changed()
         self.async_on_remove(self._cancel_route_refresh)
         self._schedule_route_refresh()
-        from .panel_updates import async_get_panel_updates
 
         if (updates := async_get_panel_updates(self.hass)) is not None:
             updates.add(self._entry_id, self)
             self.async_on_remove(partial(updates.remove, self._entry_id, self))
+
+    @callback
+    def _async_write_ha_state(self) -> None:
+        """Show the panel's own offer: a pin belongs to the install, not the state.
+
+        A running install shows its target from the progress it began with. A
+        poll it scheduled keeps its pin after it has ended.
+        """
+        unpinned(super()._async_write_ha_state)
 
     @callback
     def set_auto_update(self, enabled: bool, *, write: bool = True) -> None:
@@ -280,7 +311,19 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         artifact = self._offer.paired_release()
         if artifact is None:
             return None
+        # Not a failure: it is offered again once the panel reports room. A
+        # report that is merely missing, as after a restart, ends no wait.
+        fits = self._offer.fits(artifact)
+        if fits is not None:
+            self._waits_for_space = not fits
+        if self._waits_for_space:
+            return None
         return self._offer.label(artifact), artifact
+
+    async def async_read_panel(self) -> bool:
+        """Read the panel now, and say whether it answered."""
+        await self.coordinator.async_refresh()
+        return self.coordinator.last_update_success
 
     def _handle_coordinator_update(self) -> None:
         """Re-read the build number whenever the app on the panel changes."""
@@ -288,6 +331,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._refresh_installed_code()
         self._schedule_route_refresh()
         super()._handle_coordinator_update()
+        if (
+            self._waits_for_space
+            and self.auto_install_offer() is not None
+            and (updates := async_get_panel_updates(self.hass)) is not None
+        ):
+            # Free space alone changes nothing in this entity's state.
+            updates.poke()
 
     def _handle_offer_refresh(self) -> None:
         self._route_checked_key = None
@@ -295,7 +345,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self.async_write_ha_state()
         # A refresh can add the declared build behind an unchanged newer offer,
         # which leaves the state as it was: wake automatic updates directly.
-        from .panel_updates import async_get_panel_updates
 
         if (updates := async_get_panel_updates(self.hass)) is not None:
             updates.poke()
@@ -373,6 +422,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # and however a check ends, so no reason is shown, and a Repair
             # already raised waits for the read that settles it.
             self._withdraw_route_reason()
+        elif api_capability(self.coordinator.data) == "api" and self._route_observed():
+            # A panel that installs for itself needs no ADB approval, whether or
+            # not the offered build could be downloaded. A failed update that
+            # asks for one keeps its own Repair.
+            ir.async_delete_issue(
+                self.hass, DOMAIN, adb_authorization_issue_id(self._entry_id)
+            )
         artifact = self._offer.host_release()
         build = self._offer.selected_feed_build(artifact)
         needs_verification = (
@@ -429,7 +485,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
     def _async_reconcile_route_issue(self, *, has_route: bool) -> None:
         """Keep the repair in step with the route from every path that decides one."""
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
-        if entry is None:
+        if entry is None or entry.disabled_by is not None:
             return
         snapshot: PanelSnapshot | None = self.coordinator.data
         if snapshot is not None and runs_old_app(snapshot.health):
@@ -551,6 +607,24 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, self.coordinator, self._offer, self._panel_name
         )
 
+    async def _async_portal_refused_update(self) -> bool:
+        """Whether a Meta Portal's package verifier refused the unfinished update.
+
+        Its Repair has then told the owner that the Portal setup runs again, and a
+        later failure for another reason changes nothing. A verifier that the app
+        has since reported off no longer refuses anything.
+        """
+        snapshot = self.coordinator.data
+        status = snapshot.status if snapshot is not None else None
+        if status is not None and status.package_verifier_enable == "0":
+            return False
+        events = await async_failure_events(
+            self.hass, panel_failure_issue_id(f"update:{self._entry_id}")
+        )
+        return any(
+            saved_panel_install_reason(event) == PORTAL_VERIFIER for event in events
+        )
+
     def _refresh_installed_code(self) -> None:
         """Use the build number carried by the current health observation."""
         # The panel can answer before any snapshot has been read.
@@ -585,9 +659,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     @property
     def release_summary(self) -> str | None:
-        """Tell the owner to finish an update waiting on the panel's prompt."""
+        """Show the announcement unless an install needs attention."""
         if self._awaiting_confirmation():
             return _AWAITING_CONFIRMATION_SUMMARY
+        if not self.in_progress and self._has_install_route():
+            artifact = self._offer.host_release()
+            if artifact is not None and not is_feed_build_tag(artifact.tag):
+                return discussion_link(artifact.version)
         return super().release_summary
 
     @property
@@ -670,6 +748,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             if asyncio.current_task() is self._observer_task:
                 self._observer_task = None
             self.async_write_ha_state()
+            async_dispatcher_send(self.hass, signal_panel_operation(self._entry_id))
 
     def _observer_finished(self, task: asyncio.Task[None]) -> None:
         """Release the latch only when its observer exits or is cancelled."""
@@ -759,8 +838,14 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if not self._has_install_route():
             return None
         artifact = self._offer.host_release()
+        # The dialog task does not inherit a catch-up install's release pin.
+        attempt = self._progress.attempt
+        if attempt and artifact and self._offer.label(artifact) != attempt.latest:
+            artifact = self._offer.paired_release()
+            if artifact and self._offer.label(artifact) != attempt.latest:
+                artifact = None
         if artifact is None:
-            return None
+            return self.release_summary
         snapshot: PanelSnapshot | None = self.coordinator.data
         notes = await async_app_release_notes(
             self.hass,
@@ -854,11 +939,78 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             raise _update_error(
                 "update_busy", "The panel is busy with another operation"
             )
+        self._cancel_post_update_compile()
+        self._compile_artifact = None
         try:
             await self._async_install_claimed(version)
         finally:
             release_panel_operation(self.hass, self._entry_id)
+            repair_task = (
+                self._setup_owed if isinstance(self._setup_owed, asyncio.Task) else None
+            )
             self._start_owed_setup()
+            self._start_post_update_compile(repair_task)
+
+    @callback
+    def _cancel_post_update_compile(self) -> None:
+        task, self._compile_task = self._compile_task, None
+        if task is not None and not task.done():
+            task.cancel()
+
+    @callback
+    def _post_update_compile_finished(self, task: asyncio.Task[bool]) -> None:
+        if self._compile_task is task:
+            self._compile_task = None
+
+    @callback
+    def _start_post_update_compile(
+        self, repair_task: asyncio.Task[None] | None
+    ) -> None:
+        """Compile the app once over existing ADB after a rootless update finishes."""
+        artifact, self._compile_artifact = self._compile_artifact, None
+        owner = self.hass.config_entries.async_get_entry(self._entry_id)
+        if (
+            artifact is None
+            or artifact.descriptor is None
+            or owner is None
+            or owner.state is not ConfigEntryState.LOADED
+            or getattr(getattr(owner, "runtime_data", None), "coordinator", None)
+            is not self.coordinator
+        ):
+            return
+        setup_task = running_setup_task(self.hass, self._entry_id)
+        after = tuple(
+            task
+            for task in (repair_task, setup_task)
+            if task is not None and not task.done()
+        )
+        task = owner.async_create_background_task(
+            self.hass,
+            async_compile_updated_app(
+                self.hass,
+                self.coordinator,
+                artifact,
+                admit_adb_target=partial(
+                    async_admit_adb_target,
+                    self.hass,
+                    self._entry_id,
+                    self.coordinator,
+                    panel_name=self._panel_name,
+                    authorize=False,
+                ),
+                panel_name=self._panel_name,
+                after=after,
+                update_running=self._panel_update_running,
+            ),
+            f"compile app after updating {owner.title}",
+        )
+        self._compile_task = task
+        task.add_done_callback(self._post_update_compile_finished)
+
+    def _panel_update_running(self) -> bool:
+        snapshot = self._update_coordinator.data
+        operation = snapshot.operation if snapshot is not None else None
+        return self.in_progress or (operation is not None and operation.running)
 
     @callback
     def _start_owed_setup(self) -> None:
@@ -869,8 +1021,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         busy by the update that asked for it. While the update is
         unconfirmed the pass leaves itself to that Repair's Try again.
         """
-        from .device_setup import async_start
-
         owed, self._setup_owed = self._setup_owed, False
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owed is False or owner is None or CONF_DEVICE_SETUP_OWED not in owner.data:
@@ -896,9 +1046,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         ):
             raise _update_error(
                 "old_app_needs_090",
-                "This panel still runs the old app: follow its Repair to export "
-                "settings, uninstall the old app, add the panel again, import "
-                "settings and sign in again",
+                "This panel still runs the old app: follow its Repair to uninstall "
+                "the old app and add the panel again",
             )
         if paired_session_required(entry) and not session_manages(
             async_get_sessions(self.hass).get(self._entry_id)
@@ -916,11 +1065,25 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             await self._async_install_webview_only()
             return
         try:
-            if self.coordinator.connected and not self._session_route():
+            refused = await self._async_portal_refused_update()
+            if self.coordinator.connected and (refused or not self._session_route()):
                 # The periodic session snapshot says nothing about the stored
                 # address. Prove it now, before admitting this update's route.
                 await self.coordinator.async_verify_address()
             route, adb_target, adb_credential = await self._async_install_route()
+            if refused and route not in (None, ROUTE_ADB):
+                # Meta's verifier does not check an ADB install, and the grant
+                # step after one runs the Portal setup again. Without ADB the
+                # panel gets the update as usual, and its refusal says what to do.
+                adb = await async_adb_route(
+                    self.hass,
+                    self._entry_id,
+                    self.coordinator,
+                    self._offer,
+                    self._panel_name,
+                )
+                if adb is not None:
+                    route, (adb_target, adb_credential) = ROUTE_ADB, adb
         except HomeAssistantError as route_error:
             if route_error.translation_key == "adb_authorization_required":
                 artifact = self._offer.adb_artifact()
@@ -994,27 +1157,48 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             target_version = offer.target_version
             release = self._offer.host_release()
             repair_artifact = release
+        wanted = pinned_artifact or repair_artifact
+        if wanted is not None and self._offer.fits(wanted) is False:
+            # Before the backup and the transfer, and with no failure to clear.
+            raise PanelNoSpaceError(self._panel_name())
         if pinned_artifact is not None and repair_artifact != pinned_artifact:
             raise RetrySafetyHold("retry_release_changed")
         descriptor = repair_artifact.descriptor if repair_artifact else None
         failure_artifact = (
-            asdict(repair_artifact) if repair_artifact and descriptor else None
+            artifact_record(repair_artifact) if repair_artifact and descriptor else None
         )
         # Only WebView work the panel still holds keeps the Repair past the
         # target build; a read that failed before any submission does not.
         webview_pending = False
-        await async_record_update_bundle(
-            self.hass, self._entry_id, target_version, failure_artifact
-        )
+        owed_by_delivery = False
+
+        async def record_delivery() -> None:
+            nonlocal owed_by_delivery
+            await async_record_update_bundle(
+                self.hass, self._entry_id, target_version, failure_artifact
+            )
+            owed_by_delivery = self._record_setup_owed(unless_dismissed=setup_was_owed)
+
+        # A paired panel cannot install the staged app until commit. A Core
+        # restart during backup or upload must leave the normal update pass
+        # free to start over, without replacing any earlier unfinished bundle.
+        staged_session = route != ROUTE_ADB and paired_session_required(entry)
+        if not staged_session:
+            await record_delivery()
         self._progress.begin(self.hass, self.installed_version, self.latest_version)
         self.async_write_ha_state()
-        # Recorded before delivery: the panel may install the build before it
-        # reports it, so a restart in between still leaves the Repair. Honor
-        # a dismissal during preparation or delivery for this same update.
-        owed_by_delivery = self._record_setup_owed(unless_dismissed=setup_was_owed)
         delivered = False
+        self._delivered_route = route
         try:
-            if feed is not None:
+            assert repair_artifact is not None
+            if staged_session:
+                await self._delivery.async_deliver_build(
+                    self.hass,
+                    repair_artifact,
+                    apk=verified_apk if feed is not None else None,
+                    before_commit=record_delivery,
+                )
+            elif feed is not None:
                 if route == ROUTE_ADB:
                     assert adb_target is not None and adb_credential is not None
                     await self._delivery.async_deliver_adb(
@@ -1029,42 +1213,45 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                         self.hass, selected_artifact, apk=verified_apk
                     )
             else:
-                assert offer is not None
                 if route == ROUTE_ADB:
-                    assert release is not None
                     assert adb_target is not None and adb_credential is not None
                     await self._delivery.async_deliver_adb(
-                        self.hass, release, adb_target, adb_credential
+                        self.hass, repair_artifact, adb_target, adb_credential
                     )
                 # The offer is the release Home Assistant authenticated; the
                 # panel no longer fetches one itself.
                 else:
-                    assert release is not None
-                    await self._delivery.async_deliver_build(self.hass, release)
+                    await self._delivery.async_deliver_build(self.hass, repair_artifact)
             # The app is delivered: the pass it owes starts when the install
             # ends, and stays recorded through the WebView step, so a restart
             # or unload during that step still leaves the Repair.
             delivered = True
+            delivered_route = self._delivered_route
             self._setup_owed = True
             self._replace_awaited()
-            await async_record_update_bundle(
-                self.hass,
-                self._entry_id,
-                target_version,
-                failure_artifact,
-                app_verified=True,
-            )
-            reason = await async_update_webview(
-                self.hass, self._entry_id, allow_legacy=True
-            )
-            # The app is on its new build whatever the WebView step says.
-            self._schedule_permission_repair(route, repair_artifact)
+            try:
+                await async_record_update_bundle(
+                    self.hass,
+                    self._entry_id,
+                    target_version,
+                    failure_artifact,
+                    app_verified=True,
+                )
+                reason = await async_update_webview(
+                    self.hass, self._entry_id, allow_legacy=True
+                )
+            finally:
+                # The app is on its new build whatever the WebView step says.
+                self._schedule_permission_repair(delivered_route, repair_artifact)
             if reason not in (None, "webview_download_deferred"):
                 webview_pending = reason == "webview_deferred"
                 raise _update_error(
                     "update_webview_unfinished",
                     f"The app is installed; its WebView update is unfinished: {reason}",
                 )
+        except UpdateTransferInterrupted as err:
+            await self._async_settle_failed_setup(owed_by_delivery)
+            raise panel_session_error() from err
         except UpdateRejectedError as refusal:
             if not delivered:
                 await self._async_settle_failed_setup(owed_by_delivery)
@@ -1100,11 +1287,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             await async_clear_update_failure_if_installed(
                 self.hass,
                 self._entry_id,
-                selected_artifact.version
-                if feed is not None
-                else release.version
-                if release
-                else target_version,
+                repair_artifact.version,
                 descriptor.version_code if descriptor else None,
                 verified_success=True,
                 installed_package=descriptor.package_id if descriptor else None,
@@ -1116,6 +1299,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 webview_completed=True,
                 installed_artifact=repair_artifact,
             )
+            self._compile_artifact = repair_artifact
         finally:
             self._progress.end()
             self.async_write_ha_state()
@@ -1141,8 +1325,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             owner = self.hass.config_entries.async_get_entry(self._entry_id)
             snapshot = self.coordinator.data
             if owner is not None and snapshot is not None:
-                from .device_setup import async_confirm_awaited_update
-
                 # The build an update the owner cleared named may be the one
                 # running: judged as the poll judges it.
                 await async_confirm_awaited_update(self.hass, owner, snapshot.health)
@@ -1177,8 +1359,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _record_setup_owed(self, *, unless_dismissed: bool) -> bool:
         """Record the pass on the entry; True when this update added the record."""
-        from .device_setup import OWED_UPDATE, async_mark_owed
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owner is None:
             return False
@@ -1190,8 +1370,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _replace_awaited(self) -> None:
         """The delivered build replaces the cleared update still awaited."""
-        from .device_setup import async_replace_awaited
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owner is not None:
             async_replace_awaited(self.hass, owner)
@@ -1205,16 +1383,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _withdraw_setup_owed(self, added: bool) -> None:
         """Take back a record this update added for a build it never delivered."""
-        from .device_setup import OWED_UPDATE, async_withdraw_owed
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if added and owner is not None:
             async_withdraw_owed(self.hass, owner, OWED_UPDATE)
 
     def _raise_owed_setup_issue(self) -> None:
         """Expose retained setup debt if the owner has not dismissed it."""
-        from .device_setup import async_raise_issue
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owner is not None and CONF_DEVICE_SETUP_OWED in owner.data:
             async_raise_issue(self.hass, owner)
@@ -1273,8 +1447,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _record_route(self, route: str, tag: str) -> None:
         """Say which way this update reached the panel."""
+        self._delivered_route = route
         self._attr_extra_state_attributes = {ROUTE_ATTRIBUTE: route}
         _LOGGER.info("Updating %s to %s: %s", self.entity_id, tag, route)
+
+    def offered_choice(self) -> RendererChoice | None:
+        """Expose the same renderer decision to the menu and sensor."""
+        return self._offer.offered_choice()
 
     async def _async_select_feed_build(
         self, feed: BuildFeed, version: str | None
@@ -1296,6 +1475,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 and self._offer.feed.data is not None
             ):
                 build = self._offer.feed.data.find(code, package_id)
+        if build is not None:
+            build, _ = self._offer.select_renderer(build)
         if (
             self.in_progress
             or build is None
@@ -1322,31 +1503,3 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 "The requested Panel Assistant update is unavailable",
             )
         return build
-
-
-class NativeUpdate(NativeEntity, UpdateEntity):
-    """Another component's update as the panel reports it, such as the Companion app."""
-
-    @property
-    def installed_version(self) -> str | None:
-        """Return the reported installed version."""
-        value = self.reported_value
-        return None if value is None else value["installed_version"]
-
-    @property
-    def latest_version(self) -> str | None:
-        """Return the reported latest version."""
-        value = self.reported_value
-        return None if value is None else value["latest_version"]
-
-    @property
-    def release_url(self) -> str | None:
-        """Return the reported release link."""
-        value = self.reported_value
-        return None if value is None else value["release_url"]
-
-    @property
-    def in_progress(self) -> bool:
-        """Return whether the panel reports an installation in progress."""
-        value = self.reported_value
-        return value is not None and bool(value["in_progress"])

@@ -13,13 +13,16 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant import repairs_failure, ui_relay
+from custom_components.panel_assistant import (
+    failure_evidence,
+    ui_relay,
+)
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    async_support_report,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.transport import ws_command_result
 from custom_components.panel_assistant.transport_sessions import (
@@ -222,7 +225,7 @@ async def test_capture_failure_still_saves_update_failure_and_report(
     monkeypatch: pytest.MonkeyPatch,
     mode: str,
 ) -> None:
-    monkeypatch.setattr(repairs_failure, "_PANEL_LOG_TIMEOUT", 0.01, raising=False)
+    monkeypatch.setattr(failure_evidence, "_PANEL_LOG_TIMEOUT", 0.01, raising=False)
     panel = BacklogPanel(hass, entry.entry_id, [], mode=mode)
     event, issue_id = await record(hass, entry)
     assert event["panel_logs"]["status"] == "unavailable"
@@ -260,10 +263,17 @@ async def test_single_oversized_warning_is_bounded_without_splitting_utf8(
 async def test_unanswered_cleanup_keeps_report_and_existing_browser_subscription(
     hass: HomeAssistant, entry: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(repairs_failure, "_PANEL_LOG_TIMEOUT", 0.01)
     panel = BacklogPanel(
         hass, entry.entry_id, [line("W", "saved warning")], mode="cleanup_timeout"
     )
+    update = panel.update
+
+    def deliver_then_shorten(subscription: str) -> None:
+        update(subscription)
+        # The capture has its backlog, so only the unanswered cleanup runs out of time.
+        monkeypatch.setattr(failure_evidence, "_PANEL_LOG_TIMEOUT", 0.01)
+
+    monkeypatch.setattr(panel, "update", deliver_then_shorten)
     browser = Mock()
     panel.session.ui_relays["browser-subscription"] = [browser]
     event, issue_id = await record(hass, entry)

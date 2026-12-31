@@ -11,10 +11,11 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_consumption import ConsumptionReceipt
-from .entity_filter_documents import DATA_DOCUMENTS, SCOPE_LIMIT
+from .entity_filter_document_schema import SCOPE_LIMIT
 from .entity_filter_evidence import dashboard_metadata
 from .entity_filter_shadow import filter_hash
 from .entity_filter_source import SOURCE_IDENTITY_VERSION
+from .entity_filter_store import DATA_DOCUMENTS
 from .lovelace_adapter import AnalysisUnavailable
 from .transport_sessions import DATA_TRANSPORT, async_get_sessions
 
@@ -59,33 +60,6 @@ def _ids(values: Any) -> tuple[str, ...]:
     return tuple(sorted({i.strip() for i in values if i.strip()}))
 
 
-def _panel_members(
-    document: dict[str, Any],
-    policy: dict[str, Any],
-    *,
-    first: bool,
-    consumed: tuple[str, ...],
-) -> tuple[str, ...]:
-    """Apply one panel's migrated add preferences to this scoped dashboard."""
-    selected = set(_ids(document["pins"]))
-    if policy["auto_static"]:
-        selected.update(_ids(document["static"]))
-    if policy["auto_runtime"]:
-        if first:
-            selected.update(consumed)
-        else:
-            # Other panels can seed their old IDs into the same observed map.
-            # Only a qualified runtime observation carries the unfiltered mark,
-            # or the reported mark of a filtered panel's admitted miss.
-            selected.update(
-                entity_id
-                for entity_id, row in document["observed"].items()
-                if row.get("unfiltered") is True or row.get("reported") is True
-            )
-    selected.difference_update(_ids(document["exclusions"]))
-    return tuple(sorted(selected))
-
-
 async def _snapshot(
     service: Any,
     entry_id: str,
@@ -121,7 +95,6 @@ async def _snapshot(
     baseline: set[str] = set()
     saved_uses: set[str] = set()
     saved_removals: set[str] = set()
-    required_static: set[str] = set()
     for key in (home, *(other for other in keys if other != home)):
         document = await service.async_get_document(key)
         if document is None or document.get("analysis_available") is not True:
@@ -195,19 +168,9 @@ async def _snapshot(
                 baseline.intersection(set(_ids(document["static"])) | set(consumed))
                 - removed
             )
-            if static_only and not policy["auto_static"] and not policy["baseline"]:
-                # A formerly unfiltered target has no owner-approved subset to
-                # preserve. Hold rather than newly hide a readable configured card.
-                required_static.update(
-                    set(document["static"]) - set(document["exclusions"])
-                )
-            membership = _panel_members(
-                document,
-                policy,
-                first=static_only,
-                consumed=consumed,
-            )
-        elif static_only:
+        # Every panel gets what its dashboard uses. The add preferences a panel
+        # was handed over with stay on its record and hold nothing back.
+        if static_only:
             initial = (
                 set(_ids(document["static"]))
                 | set(_ids(document["pins"]))
@@ -223,13 +186,6 @@ async def _snapshot(
         saved = saved_uses if static_only else saved_uses | (baseline - saved_removals)
         home_fence, home_ids, revision = rows[0]
         rows[0] = home_fence, tuple(sorted(set(home_ids) | saved)), revision
-    if required_static:
-        offered = {entity_id for _, membership, _ in rows for entity_id in membership}
-        if any(
-            user.permissions.check_entity(i, POLICY_READ)
-            for i in required_static - offered
-        ):
-            raise _Unavailable("first_set_selection_incomplete")
     return keys, tuple(sorted(rows, key=lambda row: row[0].dashboard))
 
 

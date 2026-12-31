@@ -7,8 +7,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .identity import is_installation
+from .const import DOMAIN, help_url
+from .identity_records import is_installation
+from .panel_names import panel_display_name
 
 _CONTACT = "panel_contact"
 _OFFLINE_AFTER = timedelta(days=1)
@@ -58,8 +59,6 @@ def async_record_contact(
         if since is not None:
             if now - since < _OFFLINE_AFTER.total_seconds():
                 return
-            from .const import help_url
-            from .device import panel_display_name
 
             url = help_url("repair", issue="panel_offline")
             ir.async_create_issue(

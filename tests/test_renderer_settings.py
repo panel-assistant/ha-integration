@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 import voluptuous as vol
+from homeassistant.config_entries import SOURCE_IGNORE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -27,10 +28,10 @@ from custom_components.panel_assistant.renderer_settings import (
     seed_renderer,
     valid_renderer,
 )
+from custom_components.panel_assistant.runtime import async_get_shared_settings
 from custom_components.panel_assistant.shared_settings import (
     RENDERER_SEED_DELAY,
     STORAGE_KEY,
-    async_get_shared_settings,
 )
 from custom_components.panel_assistant.transport_sessions import (
     SIGNAL_SIDEBAR,
@@ -136,6 +137,9 @@ class Panel:
                 await self._answer(
                     event, self.settings_outcome, {"ok": True, "status": "saved"}
                 )
+            elif event.get("kind") == "manage":
+                # A request these tests do not need: answered, so none waits 10 s.
+                await self._answer(event, "refused", None)
 
     async def request(self, message: dict[str, Any]) -> dict[str, Any]:
         await self.ws.send_json_auto_id(message)
@@ -406,6 +410,8 @@ async def test_a_card_read_with_no_following_panel_stays_unseeded(
     hass_ws_client: WsClientFactory,
     hass_storage: dict[str, Any],
 ) -> None:
+    # A device the owner ignored is not a panel, so the card does not count it.
+    MockConfigEntry(domain=DOMAIN, source=SOURCE_IGNORE).add_to_hass(hass)
     reply = await _admin(hass, hass_ws_client, {"type": GET})
     assert reply["result"]["seeded"] is False
     assert reply["result"]["values"] == DEFAULTS
@@ -961,3 +967,33 @@ async def test_renderer_commands_need_an_administrator(
     ):
         reply = await _send(client, message)
         assert reply["error"]["code"] == "unauthorized", reply
+
+
+async def test_an_open_card_is_told_when_a_resend_is_taken(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The card named the panel as waiting; it reads again once the panel is not."""
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    panel.apply_outcome = "failed"
+    await _admin(
+        hass, hass_ws_client, {"type": SET, "key": "dashboard_theme", "value": "Dark"}
+    )
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    assert view["pending"] == [entry.title]
+
+    topics: list[str | None] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_SIDEBAR, lambda _e, topic: topics.append(topic)
+    )
+    panel.apply_outcome = "applied"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await _settle(hass)
+    assert panel.status["fleet"]["dashboard_theme"] == "Dark"
+    # Without this notice an open card keeps naming the panel.
+    assert "renderer" in topics
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    assert view["pending"] == []
+    panel.stop()

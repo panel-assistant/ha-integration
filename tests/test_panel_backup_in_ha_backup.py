@@ -12,10 +12,8 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import backup as backup_platform
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.panel_backup import (
-    TRIGGER_SCHEDULED,
-    async_get_panel_backups,
-)
+from custom_components.panel_assistant.panel_backup import TRIGGER_SCHEDULED
+from custom_components.panel_assistant.runtime import async_get_panel_backups
 
 from .test_panel_backup_store import _archive
 

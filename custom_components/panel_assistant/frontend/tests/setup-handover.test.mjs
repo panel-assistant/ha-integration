@@ -24,11 +24,11 @@ async function servingOpener(handoverResponse = json({ outcome: 'handed_over' })
   const calls = [];
   const posts = [];
   const responses = [json(metadata()), new Response('apk'), handoverResponse];
-  const child = { closed: false, postMessage: (...args) => posts.push(args) };
+  const child = { closed: false, postMessage: (...args) => { if (args[0].type !== 'ha-paneld/usb-answer') posts.push(args); } };
   let opened;
   const windowObject = {
     crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
-    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
+    addEventListener: (type, fn) => { if (type === 'message') listeners.add(fn); }, removeEventListener: (_, fn) => listeners.delete(fn),
     open: (url) => { opened = new URL(url); return child; },
   };
   const hass = { fetchWithAuth: async (...args) => {
@@ -44,7 +44,7 @@ async function servingOpener(handoverResponse = json({ outcome: 'handed_over' })
       listener({ source: child, origin: 'https://installer.example', data: { nonce, ...data }, ...overrides });
     }
   };
-  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1 });
+  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1, rendererAdmit: 1 });
   await tick(); await tick();
   if (verify) { send({ type: 'ha-paneld/usb-verified' }); await handle.completion; }
   return { calls, posts, send, nonce, child, handle };
@@ -113,7 +113,7 @@ function installerWindow() {
   const opener = { closed: false, postMessage: (...args) => sent.push(args) };
   const windowObject = {
     opener,
-    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
+    addEventListener: (type, fn) => { if (type === 'message') listeners.add(fn); }, removeEventListener: (_, fn) => listeners.delete(fn),
   };
   const options = { origin: 'http://ha.example:8123', nonce: 'c'.repeat(32) };
   const reply = (data, overrides = {}) => {

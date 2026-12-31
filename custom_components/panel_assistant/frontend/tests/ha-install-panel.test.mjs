@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
+import { receiveReleaseHandoff } from '../src/release-handoff.mjs';
+import { apkOf, buildTag, bundle, document as feedDocument, release as signingKey, sha256 } from './signed-feed.mjs';
 
 class Element {
   attributes = new Map(); children = []; listeners = new Map(); dataset = {};
@@ -117,7 +119,7 @@ test('missing-version root fallback rejects an older popup without WebView admis
   const opened = [];
   const posted = [];
   let onMessage;
-  const popup = { closed: false, postMessage(data, origin) { posted.push({ data, origin }); } };
+  const popup = { closed: false, postMessage(data, origin) { posted.push({ data, origin }); }, close() { this.closed = true; } };
   const previous = globalThis.window;
   globalThis.window = {
     open: url => { opened.push(url); return popup; },
@@ -134,5 +136,129 @@ test('missing-version root fallback rejects an older popup without WebView admis
   await tick();
   assert.equal($('#status').textContent, frontendMessages('haInstall', 'en').unavailable);
   assert.deepEqual(fetched, ['/api/panel_assistant/usb/releases']);
-  assert.deepEqual(posted, []);
+  assert.deepEqual(posted, [{ data: { type: 'ha-paneld/usb-stopped', nonce, code: 'unavailable' }, origin: 'https://install.panel-assistant.io' }]);
+  assert.equal(popup.closed, true, 'the older copy cannot show why, so it does not stay open');
+});
+
+// Home Assistant's own rule for a tab nobody is looking at: after five hidden
+// minutes it takes the open page out of the document, unless that page asked
+// it not to with hass-suspend-when-hidden.
+const HIDDEN_MS = 300000;
+function homeAssistantTab(panel) {
+  let suspends = true, timer;
+  panel.dispatchEvent = event => {
+    if (event.type === 'hass-suspend-when-hidden') suspends = event.detail.suspend;
+    return true;
+  };
+  return {
+    hide() {
+      timer = setTimeout(() => {
+        if (!suspends) return;
+        panel.isConnected = false;
+        panel.disconnectedCallback();
+      }, HIDDEN_MS);
+    },
+    show() { clearTimeout(timer); },
+  };
+}
+const usbPanel = { model: 'Test panel', primaryAbi: 'arm64-v8a', androidSdk: 30 };
+const usbAdb = { createSocket: async () => ({ close: async () => {},
+  readable: new Response('test\nFilesystem 1K-blocks Used Available Use% Mounted on\n/data 700000 100000 600000 14% /data\n').body }) };
+
+// The real page and the real installer end of the handoff, joined by two fake windows.
+async function openInstaller(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const tag = buildTag(772);
+  const signed = await bundle(await feedDocument());
+  const apk = apkOf(772);
+  const base64 = bytes => btoa(String.fromCharCode(...bytes));
+  const json = value => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
+  const metadata = { id: 'a'.repeat(32), tag, feed: base64(signed.feed), feed_signature: base64(signed.feedSignature),
+    apk_size: apk.length, apk_sha256: await sha256(apk) };
+  const { panel, $, hass } = mount('en', { fetchWithAuth: async url => url.endsWith('/releases')
+    ? json({ releases: [{ tag, prerelease: true, name: '0.9.7 build 772' }] })
+    : url.endsWith('/apk') ? new Response(apk) : json(metadata) });
+  const tab = homeAssistantTab(panel);
+  while ($('#start').disabled) await tick();
+
+  const pageListeners = new Set(), installerListeners = new Set(), asked = [];
+  let opened;
+  const popup = { closed: false, postMessage: data => {
+    for (const listener of [...installerListeners]) void listener({ source: opener, origin: 'http://ha.local', data });
+  } };
+  const opener = { closed: false, postMessage: data => {
+    asked.push(data.type);
+    for (const listener of [...pageListeners]) listener({ source: popup, origin: 'https://installer.example', data });
+  } };
+  const previous = globalThis.window;
+  globalThis.window = { crypto, location: { origin: 'http://ha.local' },
+    open: url => { opened = new URL(url); tab.hide(); return popup; },
+    addEventListener: (type, fn) => { if (type === 'message') pageListeners.add(fn); },
+    removeEventListener: (type, fn) => { if (type === 'message') pageListeners.delete(fn); } };
+  t.after(() => { panel.disconnectedCallback(); globalThis.window = previous; });
+  $('#start').fire('click');
+  const receiver = receiveReleaseHandoff({ verificationKey: signingKey.publicKey, windowObject: { crypto, opener,
+    isSecureContext: true, location: { hash: opened.hash, search: opened.search },
+    addEventListener: (_, fn) => installerListeners.add(fn), removeEventListener: (_, fn) => installerListeners.delete(fn) } });
+  t.after(() => receiver.cancel());
+  const installer = await receiver.completion;
+  await tick();
+
+  // One installer request: answered, refused at once after a stop, or still
+  // unanswered when its own limit ends it.
+  const request = async (start, limitMs) => {
+    const before = asked.length;
+    let outcome;
+    start().then(() => { outcome = 'answered'; }, error => { outcome = error.message; });
+    while (!outcome && asked.length === before) await tick();
+    for (const until = performance.now() + 500; !outcome && performance.now() < until;) await tick();
+    if (!outcome) { t.mock.timers.tick(limitMs); await tick(); }
+    return outcome;
+  };
+  const startAgain = async () => {
+    assert.equal(panel.isConnected, false, 'Home Assistant has removed the previous panel');
+    const next = mount('en', { fetchWithAuth: hass.fetchWithAuth });
+    while (next.$('#start').disabled) await tick();
+    let openedAgain = false;
+    window.open = () => { openedAgain = true; return { closed: false, postMessage() {} }; };
+    next.$('#start').fire('click');
+    assert.equal(openedAgain, true);
+    next.panel.disconnectedCallback();
+    await tick();
+  };
+  return { tab, opener, startAgain, pass: ms => t.mock.timers.tick(ms),
+    findPanel: () => request(() => installer.chooseRenderer(usbAdb, usbPanel, null), 300000),
+    installStep: () => request(() => installer.authenticate(), 10000) };
+}
+
+for (const [name, lookBack] of [
+  ['the owner looks back at the Home Assistant tab within five minutes', true],
+  ['the Home Assistant tab stays in the background for five minutes', false],
+]) {
+  test(`an install under way is still answered when ${name}`, async t => {
+    const f = await openInstaller(t);
+    assert.equal(await f.findPanel(), 'answered');
+    assert.equal(await f.installStep(), 'answered');
+    f.pass(HIDDEN_MS - 1000);
+    if (lookBack) { f.tab.show(); f.tab.hide(); }
+    f.pass(1000);
+    assert.equal(f.opener.closed, false);
+    assert.equal(await f.installStep(), 'answered', 'the installer stops with "The app couldn\'t be fetched from Home Assistant"');
+  });
+  test(`Find my panel is still answered when ${name}`, async t => {
+    const f = await openInstaller(t);
+    f.pass(HIDDEN_MS - 1000);
+    if (lookBack) { f.tab.show(); f.tab.hide(); }
+    f.pass(1000);
+    assert.equal(await f.findPanel(), 'answered', 'the installer stops looking for the panel');
+  });
+}
+
+test('starting over on a remounted page ends the first installer in that tab', async t => {
+  const f = await openInstaller(t);
+  assert.equal(await f.findPanel(), 'answered');
+  f.pass(HIDDEN_MS);
+  assert.equal(await f.installStep(), 'answered');
+  await f.startAgain();
+  assert.equal(await f.installStep(), 'handoff_invalid');
 });

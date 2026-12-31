@@ -15,14 +15,15 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.loader import async_get_dhcp
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     SOURCE_USB_INSTALL,
 )
-from custom_components.panel_assistant.identity import (
+from custom_components.panel_assistant.identity_records import (
     CONF_INSTALL_IDENTITY,
     CONF_LEGACY_DID,
 )
@@ -128,8 +129,16 @@ async def test_reinstalled_panel_keeps_original_entry_and_history(
                 client = await hass_ws_client(hass, hass_read_only_access_token)
                 await _send(client, _hello(did=OTHER_DID, addresses=[_NEW]))
             else:
-                # A known offline reinstall rejoins at discovery, without an
-                # owner having to find and confirm another discovery card.
+                # An offline reinstall offers a discovery card and waits for
+                # administrator confirmation before rekeying, moving, or unbinding.
+                assert result["type"] is FlowResultType.FORM
+                assert result["step_id"] == "confirm_discovery"
+                assert original.unique_id == DID
+                assert original.data[CONF_ADDRESS] == STORED
+                assert original.data[CONF_TRANSPORT_USER_ID] == hass_read_only_user.id
+                result = await hass.config_entries.flow.async_configure(
+                    result["flow_id"], {}
+                )
                 assert result["type"] is FlowResultType.ABORT
                 assert result["reason"] == "already_configured"
                 assert original.unique_id == OTHER_DID
@@ -189,14 +198,14 @@ async def test_reinstall_discovery_preserves_live_or_busy_original(
                 context={"source": config_entries.SOURCE_ZEROCONF},
                 data=_zeroconf_info(discovery_id=OTHER_DID, host=_NEW),
             )
+            assert result["type"] is FlowResultType.FORM
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {}
+            )
+            await hass.async_block_till_done()
             if hold == "operation":
                 assert result["type"] is FlowResultType.ABORT
             else:
-                assert result["type"] is FlowResultType.FORM
-                result = await hass.config_entries.flow.async_configure(
-                    result["flow_id"], {}
-                )
-                await hass.async_block_till_done()
                 assert result["type"] is FlowResultType.CREATE_ENTRY
         entries = hass.config_entries.async_entries(DOMAIN)
         assert original in entries
@@ -708,3 +717,97 @@ async def test_zeroconf_offers_a_dual_stack_panel_by_its_ipv4_address(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Kitchen"
     assert result["data"] == {CONF_ADDRESS: "192.168.1.23"}
+
+
+async def test_zeroconf_legacy_did_cannot_silently_rekey_or_unbind_offline_panel(
+    hass: HomeAssistant,
+    hass_admin_user,
+    hass_read_only_user,
+    hass_ws_client,
+    hass_read_only_access_token,
+) -> None:
+    """Unauthenticated zeroconf with legacy_did never silently rekeys or unbinds."""
+    original = await _original(hass, hass_admin_user.id)
+    assert original.unique_id == DID
+    assert original.data[CONF_ADDRESS] == STORED
+    assert original.data[CONF_TRANSPORT_USER_ID] == hass_admin_user.id
+
+    with (
+        patch.object(
+            HaPaneldClient,
+            "async_get_health",
+            _health_by_host(
+                {
+                    STORED: CannotConnectError(),
+                    _NEW: _REINSTALLED,
+                    "127.0.0.1": CannotConnectError(),
+                }
+            ),
+        ),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
+        ),
+    ):
+        await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_ZEROCONF},
+            data=_zeroconf_info(discovery_id=OTHER_DID, host=_NEW),
+        )
+        await hass.async_block_till_done()
+
+        # A non-admin user must not be able to first-come-bind via hello.
+        user_after_mdns = original.data.get(CONF_TRANSPORT_USER_ID)
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        reply = await _send(client, _hello(did=OTHER_DID, addresses=[_NEW]))
+        await hass.async_block_till_done()
+
+    assert (
+        original.unique_id == DID
+        and original.data[CONF_ADDRESS] == STORED
+        and user_after_mdns == hass_admin_user.id
+        and not reply["success"]
+        and original.data.get(CONF_TRANSPORT_USER_ID) == hass_admin_user.id
+    ), (
+        "Unauthenticated zeroconf legacy_did silently modified offline panel: "
+        f"unique_id={original.unique_id!r} (was {DID!r}), "
+        f"address={original.data[CONF_ADDRESS]!r} (was {STORED!r}), "
+        f"user_after_mdns={user_after_mdns!r} (was {hass_admin_user.id!r}), "
+        f"non_admin_hello_success={reply.get('success')!r}, "
+        f"new_bound_user={original.data.get(CONF_TRANSPORT_USER_ID)!r} "
+        f"(read_only={hass_read_only_user.id!r})"
+    )
+
+
+async def test_zeroconf_legacy_did_at_stored_address_requires_confirmation(
+    hass: HomeAssistant,
+    hass_admin_user,
+) -> None:
+    """Unauthenticated zeroconf at the stored address must confirm before rekeying."""
+    original = await _load(hass, hass_admin_user.id, unique_id=DID, address=_NEW)
+    hass.config_entries.async_update_entry(
+        original,
+        data={**original.data, CONF_INSTALL_IDENTITY: True, CONF_LEGACY_DID: _LINK},
+    )
+    await _poll(hass, original, {_NEW: CannotConnectError()})
+    with (
+        patch.object(
+            HaPaneldClient,
+            "async_get_health",
+            AsyncMock(return_value=_REINSTALLED),
+        ),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
+        ),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_ZEROCONF},
+            data=_zeroconf_info(discovery_id=OTHER_DID, host=_NEW),
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "confirm_discovery"
+    assert original.unique_id == DID
+    assert original.data[CONF_ADDRESS] == _NEW
+    assert original.data[CONF_TRANSPORT_USER_ID] == hass_admin_user.id

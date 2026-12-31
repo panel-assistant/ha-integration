@@ -8,7 +8,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.install_jobs import InstallPhase
 from tests.test_config_flow import (
@@ -28,6 +28,8 @@ from tests.test_config_flow import (
 )
 from tests.test_config_flow import install_network_pin as install_network_pin
 from tests.test_config_flow import install_release_catalog as install_release_catalog
+
+from .patch_bindings import patch_everywhere
 
 
 async def test_default_install_recommendation_follows_pa_catalogue_first_row(
@@ -49,7 +51,7 @@ async def test_default_install_recommendation_follows_pa_catalogue_first_row(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
@@ -57,11 +59,11 @@ async def test_default_install_recommendation_follows_pa_catalogue_first_row(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=selected),
         ) as resolver,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),

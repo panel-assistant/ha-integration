@@ -17,6 +17,7 @@ import voluptuous as vol
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from custom_components.panel_assistant.log_policy import validate_policy
 from custom_components.panel_assistant.panel_logs import (
     _MAX_MESSAGE_BYTES,
     _MAX_TAG,
@@ -25,7 +26,6 @@ from custom_components.panel_assistant.panel_logs import (
     _one_line,
     _syslog,
     parse_log_line,
-    validate_policy,
 )
 
 letters = st.sampled_from(sorted(_PRIORITIES))

@@ -7,7 +7,7 @@ import { githubApkName } from '../src/release-identity.mjs';
 import { RESIDUE_PROBES } from '../src/preflight.mjs';
 import { startReleaseHandoff } from '../src/ha-release-handoff.mjs';
 
-import { apkOf, buildTag, bundle, document, release } from './signed-feed.mjs';
+import { apkOf, buildTag, bundle, document, release, serialise, sign, sha256 } from './signed-feed.mjs';
 
 const TAG = buildTag(772);
 const { feed, feedSignature: signature } = await bundle(await document());
@@ -21,10 +21,10 @@ const metadata = () => ({ id: 'a'.repeat(32), tag: TAG, feed: btoa(String.fromCh
 const json = value => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-async function session({ rcTag = null, admission = () => json(metadata()), initial = metadata(),
+async function session({ choose = true, rcTag = null, admission = () => json(metadata()), initial = metadata(),
   selectedApk = apk, verificationKey = key } = {}) {
   const haListeners = new Set(), usbListeners = new Set(), calls = [], requests = [], replies = [];
-  let hash;
+  let hash, search;
   const child = { closed: false, postMessage(data, origin) {
     replies.push(data);
     for (const listener of usbListeners) void listener({ source: opener, origin: 'https://ha.example', data });
@@ -37,18 +37,20 @@ async function session({ rcTag = null, admission = () => json(metadata()), initi
     calls.push([url, init]);
     if (calls.length === 1) return json(initial);
     if (calls.length === 2) return new Response(selectedApk);
+    if (choose && calls.length === 3) return json(initial);
     return admission();
   } }, 'https://installer.example/', { rcTag, windowObject: {
     crypto, location: { origin: 'https://ha.example' },
-    addEventListener: (_, fn) => haListeners.add(fn), removeEventListener: (_, fn) => haListeners.delete(fn),
-    open: url => { hash = new URL(url).hash; return child; },
+    addEventListener: (type, fn) => { if (type === 'message') haListeners.add(fn); }, removeEventListener: (_, fn) => haListeners.delete(fn),
+    open: url => { ({ hash, search } = new URL(url)); return child; },
   } });
-  const windowObject = { crypto, opener, isSecureContext: true, location: { hash },
+  const windowObject = { crypto, opener, isSecureContext: true, location: { hash, search },
     addEventListener: (_, fn) => usbListeners.add(fn), removeEventListener: (_, fn) => usbListeners.delete(fn) };
   const receiver = receiveReleaseHandoff({ windowObject, verificationKey, timeoutMs: 1000 });
   let accepted;
   try {
     [accepted] = await Promise.all([receiver.completion, sender.completion]);
+    if (choose) await accepted.chooseRenderer(adb, panel);
   } catch (error) {
     receiver.cancel();
     sender.cancel();
@@ -63,8 +65,8 @@ test('PA default feed admission preserves the original default and binds exact b
   try {
     assert.equal(f.release.descriptor.releaseTag, TAG);
     await f.authenticate(); await f.authenticate();
-    assert.equal(f.calls.length, 4);
-    assert.ok(f.calls.filter(([, init]) => init.method === 'POST').every(([, init]) => init.body === '{}'));
+    assert.equal(f.calls.length, 5);
+    assert.ok(f.calls.slice(2).every(([, init]) => !JSON.parse(init.body).release_candidate));
     const requests = f.requests.filter(message => message.type === 'ha-paneld/usb-admission');
     assert.equal(requests.length, 2);
     assert.notEqual(requests[0].requestId, requests[1].requestId);
@@ -78,7 +80,7 @@ test('an explicit feed choice remains explicit on fresh live PA admission', asyn
   const f = await session({ rcTag: TAG });
   try {
     await f.authenticate();
-    assert.equal(f.calls.at(-1)[1].body, `{"release_candidate":"${TAG}"}`);
+    assert.equal(JSON.parse(f.calls.at(-1)[1].body).release_candidate, TAG);
   } finally { f.close(); }
 });
 
@@ -103,6 +105,90 @@ test('closed opener and an older opener that never answers fresh admission fail 
     f.opener.postMessage = () => {};
     await assert.rejects(f.authenticate(), /handoff_invalid/);
   } finally { f.close(); }
+});
+
+test('a Home Assistant page that goes away ends the renderer choice at once, waiting or not yet asked', async () => {
+  const f = await session({ choose: false, admission: () => new Promise(() => {}) });
+  try {
+    const waiting = f.chooseRenderer(adb, panel);
+    while (!f.requests.some(message => message.type === 'ha-paneld/usb-renderer')) await tick();
+    f.sender.cancel();
+    await assert.rejects(waiting, /handoff_invalid/);
+    const asked = f.requests.length;
+    await assert.rejects(f.chooseRenderer(adb, panel), /handoff_invalid/);
+    await assert.rejects(f.authenticate(), /handoff_invalid/);
+    assert.equal(f.requests.length, asked, 'nothing more is asked of a page that has gone');
+  } finally { f.close(); }
+});
+
+test('a stop while the panel is still being read asks a page that has gone for nothing', async () => {
+  const f = await session({ choose: false });
+  try {
+    let answer;
+    const choosing = f.chooseRenderer({ createSocket: () => new Promise(resolve => { answer = resolve; }) }, panel);
+    while (!answer) await tick();
+    f.sender.cancel();
+    const asked = f.requests.length;
+    answer(await adb.createSocket());
+    await assert.rejects(choosing, /handoff_invalid/);
+    assert.equal(f.requests.length, asked);
+  } finally { f.close(); }
+});
+
+test('after an ordinary error ends the session, a later stop is still heard and nothing else is', async () => {
+  const listeners = new Set(), stops = [], nonce = '0'.repeat(32);
+  const opener = { closed: false, postMessage() {} };
+  const receiver = receiveReleaseHandoff({ onStop: code => stops.push(code), windowObject: { crypto, opener, isSecureContext: true,
+    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
+    location: { search: '?renderer=1', hash: `#ha_origin=https%3A%2F%2Fha.example&nonce=${nonce}&rc=` } } });
+  receiver.cancel();
+  await assert.rejects(receiver.completion, /handoff_cancelled/);
+  const send = (data, source = opener) => { for (const fn of [...listeners]) void fn({ source, origin: 'https://ha.example', data: { nonce, ...data } }); };
+  send({ type: 'ha-paneld/usb-bundle', bundle: {}, apk: new Blob(['x']) });
+  assert.deepEqual(stops, []);
+  send({ type: 'ha-paneld/usb-stopped', code: 'cancelled' }, null);
+  assert.deepEqual(stops, ['cancelled']);
+});
+
+// The Home Assistant page reloaded before this window was listening: its last message is lost, and
+// the page there now knows nothing of this window.
+for (const [name, search, answers, ends] of [
+  ['a reloaded Home Assistant page', '?renderer=1&answers=1', false, 'no_answer'],
+  ['a Home Assistant page still downloading the app', '?renderer=1&answers=1', true, null],
+  ['an older Home Assistant page, which never answers,', '?renderer=1', false, null],
+]) test(`${name} ${ends ? 'ends the wait in ten seconds' : 'keeps the full wait'}`, async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const nonce = '0'.repeat(32), stops = [];
+  let listener;
+  const opener = { closed: false, postMessage() {
+    if (answers) void listener({ source: opener, origin: 'https://ha.example', data: { type: 'ha-paneld/usb-answer', nonce } });
+  } };
+  let ended = false;
+  const receiver = receiveReleaseHandoff({ onStop: code => stops.push(code), windowObject: { crypto, opener, isSecureContext: true,
+    addEventListener(_, fn) { listener = fn; }, removeEventListener() {},
+    location: { search, hash: `#ha_origin=https%3A%2F%2Fha.example&nonce=${nonce}&rc=` } } });
+  receiver.completion.catch(() => { ended = true; });
+  t.mock.timers.tick(9999); await tick();
+  assert.equal(ended, false);
+  t.mock.timers.tick(1); await tick();
+  assert.deepEqual([ended, stops], ends ? [true, [ends]] : [false, []]);
+  t.mock.timers.tick(289999); await tick();
+  assert.equal(ended, Boolean(ends));
+  t.mock.timers.tick(1); await tick();
+  assert.deepEqual([ended, stops], [true, ends ? [ends] : []]);
+});
+
+test('closing the Home Assistant tab ends the wait for the app', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const opener = { closed: false, postMessage() {} };
+  const stops = [];
+  const receiver = receiveReleaseHandoff({ onStop: code => stops.push(code), windowObject: { crypto, opener, isSecureContext: true, addEventListener() {}, removeEventListener() {},
+    location: { search: '?renderer=1&answers=1', hash: `#ha_origin=https%3A%2F%2Fha.example&nonce=${'0'.repeat(32)}&rc=` } } });
+  opener.closed = true;
+  t.mock.timers.tick(1000);
+  await assert.rejects(receiver.completion, /handoff_invalid/);
+  t.mock.timers.tick(300000);
+  assert.deepEqual(stops, ['cancelled'], 'no later deadline replaces the reason');
 });
 
 test('saved signed bundle without a live HA opener cannot enter the production handoff', () => {
@@ -191,7 +277,7 @@ for (const phase of ['staging', 'installing']) for (const changedArtifact of [fa
     await assert.rejects(ports[phase === 'staging' ? 'stage' : 'install'](receipt, authenticated),
       changedArtifact ? /artifact_changed/ : /handoff_invalid/);
     assert.ok(!commands.some(command => command === 'sync:' || command.includes('HAPANELD_INSTALL_BEGIN:')));
-    assert.equal(f.calls.length, 4, 'fresh PA admission occurred after the final panel read');
+    assert.equal(f.calls.length, 5, 'fresh PA admission occurred after the final panel read');
   } finally { f.close(); }
 });
 
@@ -217,11 +303,84 @@ for (const [tag, rcTag] of [['v0.9.8', 'v0.9.8'], ['v0.9.8-rc2', null]]) {
     const initial = { id: 'a'.repeat(32), tag, checksum: btoa(String.fromCharCode(...checksum)),
       checksum_signature: await sign(checksum), descriptor: btoa(String.fromCharCode(...bytes)),
       descriptor_signature: await sign(bytes), apk_size: apk.size, apk_sha256: build.apkSha256 };
-    const f = await session({ rcTag, initial, verificationKey: pair.publicKey, admission: () => json(initial) });
+    const payload = apkOf(43);
+    const variant = await variantResponse(payload, doc => {
+      doc.channel = 'release';
+      doc.builds[0].versionName = tag.slice(1);
+      for (const asset of doc.builds[0].variants) asset.apkPath = `ha-paneld-${tag}-${asset.abi}.gecko.bin`;
+    }, initial, pair.privateKey);
+    const responses = [json(variant), new Response(payload), json(variant)];
+    const f = await session({ choose: false, rcTag, initial, verificationKey: pair.publicKey, admission: () => responses.shift() });
     try {
       assert.equal(f.release.descriptor.releaseTag, tag);
-      await f.authenticate();
-      assert.equal(f.calls.at(-1)[1].body, rcTag === null ? '{}' : JSON.stringify({ release_candidate: tag }));
+      await assert.rejects(f.authenticate(), /handoff_invalid/);
+      const chosen = await f.chooseRenderer(adb, panel);
+      assert.equal(JSON.parse(f.calls[2][1].body).release_candidate ?? null, rcTag);
+      assert.equal(chosen.descriptor.apkName, `ha-paneld-${tag}-arm64-v8a.gecko.bin`);
+      assert.equal((await f.authenticate()).descriptor.apkSha256, variant.apk_sha256);
     } finally { f.close(); }
   });
 }
+
+const panel = { model: 'KFTRWI', primaryAbi: 'arm64-v8a', androidSdk: 30 };
+const adb = { async createSocket() {
+  return { readable: new Response('trona\nFilesystem 1K-blocks Used Available Use% Mounted on\n/data 700000 100000 600000 14% /data\n').body,
+    async close() {} };
+} };
+async function variantResponse(payload, mutate = () => {}, initial = metadata(), signingKey = release.privateKey) {
+  const variants = await Promise.all(build.supportedAbis.map(async (abi, i) => {
+    const apkSha256 = await sha256(i ? apkOf(2) : payload);
+    return { renderer: 'gecko', abi, apkPath: `apks/${apkSha256}.apk`, apkSha256,
+      apkSize: payload.length, signerCertificateSha256: build.signerCertificateSha256,
+      minSdk: 26, protocolMin: 1, protocolMax: 2 };
+  }));
+  const { packageId, versionCode, versionName, commit } = build;
+  const doc = { schema: 'panel-assistant-renderers-v1', channel: 'maintainer',
+    builds: [{ defaultSha256: build.apkSha256, packageId, versionCode, versionName, commit, variants }] };
+  mutate(doc);
+  const raw = serialise(doc);
+  return { ...initial, renderer_manifest: btoa(String.fromCharCode(...raw)),
+    renderer_signature: btoa(String.fromCharCode(...await sign(raw, signingKey))),
+    renderer_abi: panel.primaryAbi, default_sha256: build.apkSha256,
+    apk_size: payload.length, apk_sha256: variants[0].apkSha256 };
+}
+test('USB preview selects the signed matching ABI and every admission retains that panel and digest', async () => {
+  const payload = new Uint8Array(64 * 1024 * 1024 + 1);
+  const variant = await variantResponse(payload);
+  const responses = [json(variant), new Response(payload), json(variant), json(metadata())];
+  const f = await session({ choose: false, admission: () => responses.shift() });
+  try {
+    const selected = await f.chooseRenderer(adb, panel);
+    assert.equal(selected.descriptor.renderer, 'gecko');
+    assert.deepEqual(selected.descriptor.supportedAbis, [panel.primaryAbi]);
+    assert.equal((await f.authenticate()).descriptor.apkSha256, variant.apk_sha256);
+    assert.deepEqual(JSON.parse(f.calls[2][1].body), { panel: { model: panel.model, device: 'trona',
+      abis: [panel.primaryAbi], sdk: 30, available_bytes: 600000 * 1024,
+      discovery_id: null, legacy_discovery_id: null } });
+    assert.equal(f.calls[2][1].body, f.calls[4][1].body);
+    await assert.rejects(f.authenticate(), /handoff_invalid/);
+  } finally { f.close(); }
+});
+test('a different renderer build under the same default cannot be admitted', async () => {
+  const payload = apkOf(43);
+  const variant = await variantResponse(payload);
+  const responses = [json(variant), new Response(payload), json({ ...variant, apk_sha256: 'b'.repeat(64) })];
+  const f = await session({ choose: false, admission: () => responses.shift() });
+  try {
+    await f.chooseRenderer(adb, panel);
+    await assert.rejects(f.authenticate(), /handoff_invalid/);
+  } finally { f.close(); }
+});
+for (const [name, mutate] of [
+  ['wrong channel', doc => { doc.channel = 'beta'; }],
+  ['wrong revision', doc => { doc.builds[0].commit = 'a'.repeat(40); }],
+  ['wrong default', doc => { doc.builds[0].defaultSha256 = 'a'.repeat(64); }],
+  ['duplicate ABI', doc => { doc.builds[0].variants[1].abi = panel.primaryAbi; }],
+  ['oversized', doc => { doc.builds[0].variants[0].apkSize = 256 * 1024 * 1024 + 1; }],
+]) test(`USB refuses even a signed renderer manifest with ${name}`, async () => {
+  const payload = apkOf(43);
+  const responses = [json(await variantResponse(payload, mutate)), new Response(payload)];
+  const f = await session({ choose: false, admission: () => responses.shift() });
+  try { await assert.rejects(f.chooseRenderer(adb, panel), /authenticated/); }
+  finally { f.close(); }
+});

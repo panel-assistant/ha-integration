@@ -97,18 +97,22 @@ async function readUsbApp(adb, path, parse, {
   request = null,
   optional = false,
   port = DEFAULT_PANEL_PORT,
+  signal = null,
 } = {}) {
   if (typeof ensureCurrent !== 'function' || typeof quarantine !== 'function' ||
-      !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 5000 ||
+      !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 10000 ||
       !Number.isSafeInteger(closeMs) || closeMs < 1 || closeMs > 2000 ||
       !Number.isSafeInteger(port) || port < 1 || port > 65535) fail('invalid_request');
-  let socket, writer, stopped = false, timer;
-  const guard = () => { if (stopped) fail('health_unavailable'); ensureCurrent(); };
+  let socket, writer, stopped = false, timer, onAbort;
+  const isStopped = () => stopped || Boolean(signal?.aborted);
+  const guard = () => { if (isStopped()) fail('health_unavailable'); ensureCurrent(); };
   const operation = (async () => {
     guard();
     socket = await adb.createSocket(panelHttpService(port));
-    if (stopped) {
-      void Promise.resolve().then(() => socket.close()).catch(() => {});
+    if (isStopped()) {
+      const late = socket;
+      socket = null;
+      void Promise.resolve().then(() => late.close()).catch(() => {});
       fail('health_unavailable');
     }
     guard();
@@ -123,25 +127,42 @@ async function readUsbApp(adb, path, parse, {
     guard();
     return parse(text);
   })();
+  void operation.catch(() => {});
+  const racers = [operation, new Promise((_, reject) => {
+    timer = setTimeout(() => { stopped = true; reject(new UsbHealthError('health_unavailable')); }, timeoutMs);
+  })];
+  if (signal) {
+    racers.push(new Promise((_, reject) => {
+      if (signal.aborted) {
+        stopped = true;
+        reject(new UsbHealthError('health_unavailable'));
+        return;
+      }
+      onAbort = () => {
+        stopped = true;
+        reject(new UsbHealthError('health_unavailable'));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    }));
+  }
   try {
-    return await Promise.race([operation, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new UsbHealthError('health_unavailable')), timeoutMs);
-    })]);
+    return await Promise.race(racers);
   } catch (error) {
     stopped = true;
-    if (!optional) quarantine();
+    if (!optional && !signal?.aborted) quarantine();
     if (error instanceof UsbHealthError) throw error;
     fail('health_unavailable');
   } finally {
     stopped = true;
     clearTimeout(timer);
+    if (onAbort && signal) signal.removeEventListener('abort', onAbort);
     if (socket) {
       let closeTimer;
       try {
         await Promise.race([Promise.resolve().then(() => socket.close()), new Promise((_, reject) => {
           closeTimer = setTimeout(() => reject(new UsbHealthError('health_unavailable')), closeMs);
         })]);
-      } catch { quarantine(); fail('health_unavailable'); }
+      } catch { if (!signal?.aborted) quarantine(); fail('health_unavailable'); }
       finally { clearTimeout(closeTimer); try { writer?.releaseLock(); } catch { /* Quarantined pending write. */ } }
     }
   }
@@ -173,6 +194,39 @@ export async function readUsbWebView(adb, options = {}) {
     if (/^HTTP\/1\.[01] (?:404|405)\b/.test(text)) return null;
     try { return JSON.parse(body); } catch { malformed(); }
   }, { ...options, optional: true });
+}
+
+// Optional JSON request to the panel app's loopback HTTP API over the open USB
+// ADB session (never quarantines the session on 4xx/5xx or older APKs, and
+// never logs request bodies such as Wi-Fi passphrases).
+export async function requestUsbAppJson(adb, path, {
+  request = null,
+  acceptedStatuses = [200],
+  maxResponseBytes = 32768,
+  timeoutMs = 5000,
+  ...options
+} = {}) {
+  return readUsbApp(adb, path, text => {
+    const statusMatch = /^HTTP\/1\.[01] ([0-9]{3})\b/.exec(text);
+    const status = statusMatch ? Number(statusMatch[1]) : 0;
+    const body = parseHttp(text, maxResponseBytes, acceptedStatuses);
+    let data = null;
+    if (body) {
+      try { data = JSON.parse(body); } catch { malformed(); }
+    }
+    return Object.freeze({ status, data });
+  }, { ...options, request, timeoutMs, optional: true });
+}
+
+// Optional mirror acknowledgement over USB loopback so the app clears
+// mirror_pending once Home Assistant has durably stored the ownership record.
+export async function ackUsbWebViewOwnership(adb, revision, panelId, options = {}) {
+  if (!Number.isSafeInteger(revision) || revision < 1 ||
+      typeof panelId !== 'string' || !DISCOVERY_ID.test(panelId)) return false;
+  return readUsbApp(adb, '/api/v1/webview/ownership-ack', text => {
+    parseHttp(text, 16384, [200, 404, 405, 409]);
+    return /^HTTP\/1\.[01] 200\b/.test(text);
+  }, { ...options, request: { revision, panel_id: panelId }, optional: true });
 }
 
 // Ask the app for fresh HOME/foreground proof. The app knows which configured

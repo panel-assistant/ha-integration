@@ -146,20 +146,6 @@ async def _command(
             ({"state": "playing", "muted": True}, {"state": "paused", "muted": False}),
             ("playing", "paused"),
         ),
-        (
-            "ha_companion_update",
-            "update_companion",
-            tuple(
-                {
-                    "in_progress": False,
-                    "installed_version": version,
-                    "latest_version": None,
-                    "release_url": None,
-                }
-                for version in ("2026.2.0", "2026.3.0")
-            ),
-            ("unknown", "unknown"),
-        ),
     ],
 )
 async def test_native_reports_and_commands_follow_two_registry_renames(
@@ -185,9 +171,7 @@ async def test_native_reports_and_commands_follow_two_registry_renames(
         shown = hass.states.get(entity_id)
         assert shown is not None
         assert shown.state == expected
-        if suffix == "ha_companion_update":
-            assert shown.attributes["installed_version"] == value["installed_version"]
-        elif suffix == "touch_sound":
+        if suffix == "touch_sound":
             await _command(hass, panel, entity_id, "turn_on", channel, True)
         elif suffix == "led":
             assert shown.attributes["supported_color_modes"] == ["rgb"]

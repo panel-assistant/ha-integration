@@ -19,6 +19,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import device_setup, repairs_webview
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_AWAITS,
@@ -26,13 +27,14 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_apk_submission,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
@@ -428,7 +430,7 @@ async def test_unfinished_webview_names_the_webview_and_the_installed_app(
 async def test_recovered_webview_attempt_names_the_webview_after_a_restart(
     hass: HomeAssistant,
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
+    from custom_components.panel_assistant.failure_restore import (
         async_restore_update_failure,
     )
 
@@ -461,7 +463,7 @@ async def test_plain_update_failure_keeps_the_update_wording(
 async def test_adb_authorization_update_repair_comes_back_as_itself_after_a_restart(
     hass: HomeAssistant,
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
+    from custom_components.panel_assistant.failure_restore import (
         async_restore_update_failure,
     )
     from custom_components.panel_assistant.update_errors import adb_authorization_error
@@ -493,8 +495,8 @@ async def test_adb_authorization_update_repair_comes_back_as_itself_after_a_rest
 async def test_update_repair_returns_through_fresh_setup_after_a_hard_stop(
     hass: HomeAssistant, kind: str
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
-        _DATA_KEY,
+    from custom_components.panel_assistant.failure_store import _DATA_KEY
+    from custom_components.panel_assistant.install_retry import (
         RetrySafetyHold,
         async_record_retry_hold,
     )
@@ -612,6 +614,34 @@ def _app_current(entity: Any, document: dict[str, Any] | None) -> None:
         health=replace(current.health, version="0.9.10", version_code=102),
         status=status(document) if document is not None else current.status,
     )
+
+
+@pytest.mark.parametrize("engine", ["webview", "gecko"])
+async def test_provider_install_after_failed_app_transfer(
+    hass: HomeAssistant, engine: str
+) -> None:
+    entity, _, entry, issue = _native(hass)
+    renderer = {"renderer": {"engine": engine, "version": "151.0"}}
+
+    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
+        if operation == "webview.observe":
+            return observation() | renderer
+        return observation("installed", eligible=False) | renderer
+
+    deliver = entity._delivery.async_deliver_build
+    deliver.side_effect = RuntimeError("transfer interrupted")
+    with pytest.raises((RuntimeError, HomeAssistantError)):
+        await _install(hass, entity, entry, manage)
+    deliver.assert_awaited_once()
+    deliver.reset_mock()
+    _app_current(entity, observation() | renderer)
+    assert entity.latest_version.endswith(" + WebView")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None
+    await _install(hass, entity, entry, manage)
+    deliver.assert_not_awaited()
+    pending = engine == "gecko"
+    assert (ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None) is pending
+    assert bool(await async_failure_events(hass, issue)) is pending
 
 
 async def test_app_updated_first_is_offered_the_webview_alone(
@@ -816,6 +846,86 @@ async def test_an_app_update_whose_webview_step_failed_leaves_the_pass_to_its_re
     grant.assert_awaited_once()
     attempt.assert_not_awaited()
     assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+
+
+@pytest.mark.parametrize(
+    ("unanswered", "installed", "settled"),
+    [
+        ("0.9.10", "0.9.11", True),
+        ("0.9.11-rc1", "0.9.11-rc2", True),
+        # A later build number under an older release name settles nothing.
+        ("0.9.12", "0.9.11", False),
+    ],
+)
+async def test_a_newer_update_the_panel_proved_settles_an_older_unanswered_one(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    unanswered: str,
+    installed: str,
+    settled: bool,
+) -> None:
+    """The older build can no longer be installed, so nothing waits for it.
+
+    It is settled as the newer install ends, before any poll, so a release
+    published since changes nothing; and the setup it left owed runs by itself.
+    """
+    entity, _client, entry, issue_id = _native(hass)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    catalogue = entity._offer.release
+    offered = catalogue.artifact_for(PACKAGE_ID)
+
+    def release(version: str, code: int) -> ReleaseArtifact:
+        sha256 = f"{code:064x}"
+        return replace(
+            offered,
+            tag=f"v{version}",
+            version=version,
+            sha256=sha256,
+            descriptor=replace(
+                offered.descriptor,
+                release_tag=f"v{version}",
+                version_name=version,
+                version_code=code,
+                apk_sha256=sha256,
+            ),
+        )
+
+    newer = release(installed, 103)
+    catalogue._candidates = {(newer.tag, PACKAGE_ID): newer}
+
+    async def deliver(*_args: Any, **_kwargs: Any) -> None:
+        current = entity.coordinator.data
+        entity.coordinator.data = replace(
+            current, health=replace(current.health, version=installed, version_code=103)
+        )
+
+    entity._delivery.async_deliver_build.side_effect = deliver
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.update.async_repair_update_permissions",
+        AsyncMock(),
+    )
+    attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+    await async_record_apk_submission(
+        hass, entry.entry_id, unanswered, release(unanswered, 102)
+    )
+    await async_record_update_failure(
+        hass, entry.entry_id, entry.title, unanswered, RuntimeError("no answer")
+    )
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+
+    async def manage(_hass: Any, _session: Any, _operation: str, **_: Any) -> Any:
+        return observation("installed", eligible=False)
+
+    await _install(hass, entity, entry, manage)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    entity._delivery.async_deliver_build.assert_awaited_once()
+    repair = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert (repair is None) is settled
+    assert await async_setup_update_pending(hass, entry.entry_id) is not settled
+    assert (CONF_DEVICE_SETUP_OWED not in entry.data) is settled
+    assert attempt.await_count == settled
 
 
 async def test_a_webview_only_update_leaves_the_setup_to_an_unverified_apk(

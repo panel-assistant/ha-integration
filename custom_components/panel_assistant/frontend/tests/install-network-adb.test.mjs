@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 
 // The real installer bootstrap, with USB and the transaction stubbed: what a USB
 // install leaves for Panel Assistant's own ADB access, through the page that runs it.
-function journey({ key, runsTheApp = false, networkAdb = 'turned_on', adopted = false, savedPhase = null, webView = 'deferred' }) {
+function journey({ key, runsTheApp = false, networkAdb = 'turned_on', adopted = false, savedPhase = null, webView = 'deferred', failure = null }) {
   const main = new URL('../src/install-main.mjs', import.meta.url).href;
   const actualHandover = new URL('../src/release-handoff.mjs?actual', import.meta.url).href;
   const script = `
@@ -54,11 +54,11 @@ function journey({ key, runsTheApp = false, networkAdb = 'turned_on', adopted = 
       'session-target.mjs': 'export const inspectSessionTarget = async () => ({ serial: "RAW_SERIAL" });',
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts(options) { return { appPort: () => 8888 }; }',
-      'install-controller.mjs': 'export function createInstallController() { return { preview: async () => { if (${runsTheApp}) throw Object.assign(new Error("target_installed"), { code: "target_installed" }); return { receipt: null }; }, install: async () => { globalThis.order.push("install"); return { receipt: {id: "b".repeat(32)}, permissions: {} }; }, completeSetup: async () => { globalThis.order.push("completeSetup"); return {}; } }; }',
+      'install-controller.mjs': 'export function createInstallController() { return { preview: async () => { if (${runsTheApp}) throw Object.assign(new Error("target_installed"), { code: "target_installed" }); return { receipt: null }; }, install: async () => { globalThis.order.push("install"); const failure = ${JSON.stringify(failure)}; if (failure) { if (failure.unplugged) { globalThis.unplug(); await new Promise(resolve => setImmediate(resolve)); } throw Object.assign(new Error(failure.code), { code: failure.code }); } return { receipt: {id: "b".repeat(32)}, permissions: {} }; }, completeSetup: async () => { globalThis.order.push("completeSetup"); return {}; } }; }',
       'webview.mjs': 'export const provisionUsbWebView = async () => { globalThis.order.push("webview"); globalThis.during = document.getElementById("activity").textContent; return ${JSON.stringify(webView)}; };',
-      'panel-address.mjs': 'export const readSetupUrl = async () => "http://192.168.1.20:8080/setup";',
+      'panel-address.mjs': 'export const readSetupAddress = async () => ({ status: "ready", address: "192.168.1.20", url: "http://192.168.1.20:8080/setup" });',
             'panel-assistant-adb.mjs': 'export const panelAssistantKeyAuthenticator = key => "authenticator for " + key; export const ensureNetworkAdb = async (adb, { beforeRestart }) => { globalThis.order.push("networkAdb"); beforeRestart(); globalThis.unplug(); await new Promise(resolve => setImmediate(resolve)); return ${JSON.stringify(networkAdb)}; };',
-      'release-handoff.mjs': 'import { handOverThenOpen as actualOpen } from ' + JSON.stringify(${JSON.stringify(actualHandover)}) + '; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({kind: "authenticated-apk-bytes", descriptor: {versionName: "1.2.3", versionCode: 42}}) }) }); export const requestPanelAssistantKey = async () => ${JSON.stringify(key)}; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestSetupHandover = async () => { globalThis.order.push("handover"); return "handed_over"; }; export const handOverThenOpen = actualOpen;',
+      'release-handoff.mjs': 'import { handOverThenOpen as actualOpen } from ' + JSON.stringify(${JSON.stringify(actualHandover)}) + '; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({kind: "authenticated-apk-bytes", descriptor: {versionName: "1.2.3", versionCode: 42}}) }) }); export const requestPanelAssistantKey = async () => ${JSON.stringify(key)}; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestWebViewMirror = async () => ({ mirrored: false, revision: 0, panel_id: null }); export const requestSavedWifi = async () => ({ supported: false, saved: null }); export const saveSavedWifi = async () => false; export const clearSavedWifi = async () => false; export const requestSetupHandover = async () => { globalThis.order.push("handover"); return "handed_over"; }; export const handOverThenOpen = actualOpen;',
     };
     if (adopted || savedPhase) {
       delete stubs['install-controller.mjs'];
@@ -154,3 +154,21 @@ for (const [webView, line] of [['installed', /is up to date/], ['deferred', /lef
     assert.match(result.support, new RegExp(webView));
   });
 }
+
+// The cut-off step answers after the cable is out, with a code of its own.
+for (const code of ['target_response_invalid', 'upload_failed', 'shell_cleanup_failed']) {
+  test(`pulling the cable during an install keeps saying the panel was disconnected (${code})`, () => {
+    const result = journey({ key: 'PA_KEY', failure: { code, unplugged: true } });
+    assert.equal(result.error, true);
+    assert.equal(result.done, false);
+    assert.match(result.text, /The panel was disconnected\. Plug it back in/);
+    assert.doesNotMatch(result.text, /Keep (the panel|it) plugged in/);
+    assert.match(result.support, new RegExp(code), 'support still records what the step reported');
+  });
+}
+
+test('an install step that fails with the cable in still asks to keep the panel plugged in', () => {
+  const result = journey({ key: 'PA_KEY', failure: { code: 'target_response_invalid', unplugged: false } });
+  assert.equal(result.error, true);
+  assert.match(result.text, /Something went wrong\. Keep the panel plugged in/);
+});

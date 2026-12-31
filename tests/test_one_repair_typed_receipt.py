@@ -23,10 +23,10 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_errors import (
     PanelInstallOutcomeUnknownError,
@@ -91,6 +91,8 @@ async def test_later_committed_apk_replaces_old_wait(
         lambda _old, *args, **kwargs: constructor(entry.entry_id, *args, **kwargs),
     )
     entity, transport = update_fixtures._entity(hass, feed=True)
+    # An entry and its update entity share one coordinator.
+    entry.runtime_data.coordinator = entity.coordinator
     monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
     monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 0.1)
     monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0)

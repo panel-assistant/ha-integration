@@ -16,17 +16,19 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
 from custom_components.panel_assistant.install_adb import (
     InstallAdbErrorCode,
     InstallAdbTransferError,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
     async_refresh_update_failure_name,
-    async_restore_update_failure,
-    panel_failure_issue_id,
 )
 from tests.test_support_report_send import report_field
 
@@ -105,8 +107,7 @@ async def test_transfer_failure_survives_restart_and_opens_repair_with_safe_retr
     assert menu["type"] == "menu"
     assert menu["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     translations = await async_get_translations(hass, "en", "issues", {DOMAIN})
@@ -123,9 +124,13 @@ async def test_transfer_failure_survives_restart_and_opens_repair_with_safe_retr
     else:
         assert "KB/s" not in description
 
+    await admin.post(
+        f"/api/repairs/issues/fix/{menu['flow_id']}",
+        json={"next_step_id": "support"},
+    )
     response = await admin.post(
         f"/api/repairs/issues/fix/{menu['flow_id']}",
-        json={"next_step_id": "support_report"},
+        json={"how_to_report": "manual"},
     )
     form = await response.json()
     assert response.status == 200
@@ -203,7 +208,7 @@ async def test_slow_transfer_repair_loads_rate_and_recovery_copy_in_every_locale
     )
     assert "35 KB/s" in description
     assert "](/recovery)" in description
-    for option in ("retry", "support_report", "clear_error"):
+    for option in ("retry", "support", "clear_error"):
         assert translations[f"{prefix}.fix_flow.step.init.menu_options.{option}"]
     assert (
         "{report}"

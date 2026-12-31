@@ -28,6 +28,7 @@ from custom_components.panel_assistant.const import DOMAIN, SOURCE_USB_INSTALL
 from . import config_flow_helpers
 from .config_flow_helpers import DISCOVERY_HEALTH, DISCOVERY_ID, _start_step
 from .config_flow_helpers import HEALTH as FLOW_HEALTH
+from .patch_bindings import patch_everywhere
 from .test_upgrade_repairs import CURRENT, _entry, _panel, _set_up
 
 # The config-flow tests' network pin, so adding a panel never resolves DNS.
@@ -59,7 +60,7 @@ async def test_setup_refuses_an_answering_old_app(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(return_value=replace(FLOW_HEALTH, package=package)),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe,
         ),
@@ -110,15 +111,13 @@ async def test_a_configured_old_app_panel_gets_manual_recovery_guidance(
     ].format(**placeholders)
     assert f"]({destination})" in guidance
     steps = (
-        "export settings",
-        "uninstall the old app",
-        "remove this panel's existing Panel Assistant entry",
+        "Note any settings",
+        "Remove from this panel",
+        "uninstalls the old app",
         "Add the panel",
         "Finish the panel's setup page",
         "submit the form in Home Assistant",
-        "Import settings",
-        "sign in to Home Assistant again",
-        "reconnect the browser",
+        "cannot read settings exported from the old app",
     )
     offsets = [guidance.index(step) for step in steps]
     assert offsets == sorted(offsets)
@@ -156,11 +155,8 @@ async def test_updating_an_old_app_panel_installs_nothing(
     assert raised.value.translation_key == "old_app_needs_090"
     guidance = str(raised.value)
     steps = (
-        "export settings",
         "uninstall the old app",
         "add the panel again",
-        "import settings",
-        "sign in again",
     )
     offsets = [guidance.index(step) for step in steps]
     assert offsets == sorted(offsets)
@@ -225,9 +221,6 @@ _TRANSLATIONS = (
     Path(__file__).parents[1] / "custom_components/panel_assistant/translations"
 )
 
-# These locales intentionally retain the reviewed English recovery instructions.
-_RECOVERY_ENGLISH_LOCALES = {"en", "sv", "da", "pt", "nb", "ro", "hu", "zh-Hant", "fi"}
-
 
 @pytest.mark.parametrize(
     "language", sorted(path.stem for path in _TRANSLATIONS.glob("*.json"))
@@ -239,21 +232,20 @@ async def test_old_app_recovery_links_survive_core_localization(
     assert await async_setup_component(hass, DOMAIN, {})
     prefix = f"component.{DOMAIN}"
     setup = await async_get_translations(hass, language, "config", {DOMAIN})
-    english_setup = await async_get_translations(hass, "en", "config", {DOMAIN})
-    for section in ("abort", "error"):
-        key = f"{prefix}.config.{section}.old_app_installed"
-        text = setup[key]
-        assert "]({old_app_help_url})" in text
-        assert "0.9.0" not in text
-        assert (text == english_setup[key]) == (language in _RECOVERY_ENGLISH_LOCALES)
+    key = f"{prefix}.config.abort.old_app_installed"
+    text = setup[key]
+    assert "]({old_app_help_url})" in text
+    assert "0.9.0" not in text
+    # A form error is plain text, so it names an address and not a link.
+    error = setup[f"{prefix}.config.error.old_app_installed"]
+    assert "{old_app_help_address}" in error
+    assert "](" not in error
     issues = await async_get_translations(hass, language, "issues", {DOMAIN})
     key = f"{prefix}.issues.old_app_needs_090.description"
     description = issues[key]
     assert "]({recovery_url})" in description
-    assert LEGACY_PACKAGE_ID in description
+    assert LEGACY_PACKAGE_ID not in description
     assert "0.9.0" not in description
-    english_issues = await async_get_translations(hass, "en", "issues", {DOMAIN})
-    assert (description == english_issues[key]) == (language == "en")
 
 
 def _assert_old_app_recovery_destination(destination: str) -> None:
@@ -283,3 +275,6 @@ async def test_the_old_app_abort_carries_its_help_link(
     destination = result["description_placeholders"]["old_app_help_url"]
     _assert_old_app_recovery_destination(destination)
     assert form["description_placeholders"]["old_app_help_url"] == destination
+    _assert_old_app_recovery_destination(
+        "https://" + form["description_placeholders"]["old_app_help_address"]
+    )

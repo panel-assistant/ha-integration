@@ -18,19 +18,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
+    AiohttpClientMockResponse,
 )
 
 from custom_components.panel_assistant import install_executor
-from custom_components.panel_assistant.client import (
-    HaPaneldClient,
-    PanelSetupState,
-    RequestRefusedError,
-)
+from custom_components.panel_assistant.client import HaPaneldClient, PanelSetupState
+from custom_components.panel_assistant.client_errors import RequestRefusedError
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.ha_url import async_offer_ha_url
 from custom_components.panel_assistant.install_jobs import InstallPhase
 
 from . import config_flow_helpers, install_executor_harness
-from .config_flow_helpers import RELEASE
+from .config_flow_helpers import DISCOVERY_ID, RELEASE, _connect_found
 from .install_executor_harness import Harness, seed_phase
 from .test_install_unfinished import (  # noqa: F401 - autouse name pinning
     FLOW,
@@ -111,6 +110,24 @@ async def test_setup_finished_on_a_panel_refusing_the_typed_name_adds_it(
     assert _setup_reads(panel_setup_http) == [_setup_url(SEEDED_IP)]
     consumed = await _stored(hass, receipt.job_id)
     assert consumed.phase is InstallPhase.CONSUMED
+
+
+async def test_a_panel_with_rest_off_is_told_which_setting_to_turn_on(
+    hass: HomeAssistant, harness: Harness, panel_setup_http: AiohttpClientMocker
+) -> None:
+    """Submit can never pass a REST-off refusal, so the form names the setting."""
+    harness.expected_version = "0.1.0"
+    for host in (SEEDED.address, SEEDED_IP):
+        panel_setup_http.get(
+            _setup_url(host), status=403, json={"error": "rest_api_off"}
+        )
+    await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+
+    form = await _add(hass, SEEDED.address)
+
+    assert form["step_id"] == "panel_setup_check"
+    assert form["errors"] == {"base": "panel_setup_rest_api_off"}
+    assert "refusal" not in form["description_placeholders"]
 
 
 async def test_a_refused_setup_read_is_shown_and_logged_with_its_cause(
@@ -473,3 +490,72 @@ async def test_closing_during_the_retry_read_starts_no_wait(
     assert (await _stored(hass, receipt.job_id)).phase is (
         InstallPhase.HEALTHY_UNCLAIMED
     )
+
+
+@pytest.mark.parametrize(
+    ("typed", "own_name"),
+    [
+        # Controls: the panel answers under these, and is added.
+        pytest.param(SEEDED_IP, True, id="ip-address"),
+        pytest.param("panel-one.lan", True, id="the-panels-own-name"),
+        # The fault: the same panel under a name only the router knows.
+        pytest.param("kitchen-panel.lan", False, id="a-name-the-owner-chose"),
+    ],
+)
+async def test_connecting_a_panel_that_already_runs_the_app_adds_it(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    panel_setup_http: AiohttpClientMocker,
+    pins: dict[str, str],  # noqa: F811
+    typed: str,
+    own_name: bool,
+) -> None:
+    """Connect adds a running, set-up panel by whatever name reached it.
+
+    Nothing was installed from here. The panel's host guard answers 403 to
+    every request under a name it does not know, and the dialog found the
+    panel at the address that name resolved to. The dialog must not wait for
+    a setup it has just reported as finished.
+    """
+    monkeypatch.setattr(AiohttpClientMockResponse, "connection", None, raising=False)
+    # The panel answers all of the address offer's own reads here.
+    monkeypatch.setattr(f"{FLOW}.async_offer_ha_url", async_offer_ha_url)
+    pins[typed] = SEEDED_IP
+    health = (
+        "ha-paneld 0.9.0 panel=alpha build=1000 cfg=1a2b3c4d "
+        f"pkg=io.panelassistant.android proto=5-5 did={DISCOVERY_ID}\n"
+    )
+    for host in dict.fromkeys((SEEDED_IP, typed)):
+        health_url = f"http://{host}:8888/api/v1/health"
+        if host == SEEDED_IP or own_name:
+            panel_setup_http.get(health_url, text=health)
+            panel_setup_http.get(_setup_url(host), json={"complete": True})
+        else:
+            panel_setup_http.get(health_url, status=403, text=HOST_REFUSED)
+            panel_setup_http.get(_setup_url(host), status=403, text=HOST_REFUSED)
+
+    with (
+        patch(f"{FLOW}._SETUP_POLL_SECONDS", 0.01),
+        patch("custom_components.panel_assistant.async_setup_entry", return_value=True),
+    ):
+        # The menu says the app is installed and set up at the typed name.
+        found = await _add(hass, typed)
+        assert found["step_id"] == "found_panel"
+        assert found["description_placeholders"]["address"] == typed
+
+        shown = [await _connect_found(hass, found)]
+        # The open dialog fetches its next step whenever a wait has ended.
+        while shown[-1]["type"] is FlowResultType.SHOW_PROGRESS and len(shown) < 6:
+            await hass.async_block_till_done(wait_background_tasks=True)
+            shown.append(
+                await hass.config_entries.flow.async_configure(found["flow_id"])
+            )
+        await hass.async_block_till_done(wait_background_tasks=True)
+        if shown[-1]["type"] is not FlowResultType.CREATE_ENTRY:
+            hass.config_entries.flow.async_abort(found["flow_id"])
+
+    assert [(str(step["type"]), step.get("step_id")) for step in shown] == [
+        ("create_entry", None)
+    ]
+    [entry] = hass.config_entries.async_entries(DOMAIN)
+    assert entry.data[CONF_ADDRESS] == typed

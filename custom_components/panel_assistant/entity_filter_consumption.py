@@ -122,8 +122,15 @@ def current_members(
 ) -> DeviceMembership | None:
     """Resolve the full exact device match among present, readable states."""
     registry = er.async_get(hass)
+    devices = dr.async_get(hass)
     entries = []
-    for device in dr.async_get(hass).devices.values():
+    # By config entry, because Home Assistant 2026.8 and 2027.9 have no way to
+    # list every device in common.
+    for device in (
+        device
+        for owner in hass.config_entries.async_entries()
+        for device in dr.async_entries_for_config_entry(devices, owner.entry_id)
+    ):
         if card.device not in (device.id, device.name, device.name_by_user):
             continue
         for entry in er.async_entries_for_device(

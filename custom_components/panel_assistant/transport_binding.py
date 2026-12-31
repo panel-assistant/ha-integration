@@ -30,8 +30,11 @@ from .const import (
     DOMAIN,
     help_url,
 )
-from .device import panel_display_name, sidebar_url
-from .identity import has_local_account_custody
+from .identity_records import has_local_account_custody
+from .issue_ids import async_clear_foreign_ha_issue, managed_user_deleted_issue_id
+from .local_account_transport import async_release_local_account
+from .panel_names import panel_display_name
+from .runtime import get_local_accounts
 from .transport_protocol import (
     ERR_PANEL_USER_MISMATCH,
     REASON_BINDING_CHANGED,
@@ -74,8 +77,6 @@ def _may_ask_to_bind(hass: HomeAssistant, connection: ActiveConnection) -> bool:
     A removed user's socket survives its removal, but its refresh token does
     not. Such a connection, and Home Assistant's own accounts, may not even ask.
     """
-    from .local_account import get_local_accounts
-
     accounts = get_local_accounts(hass)
     return (
         (accounts is None or not accounts.manages_user(connection.user.id))
@@ -171,8 +172,6 @@ def async_raise_binding_issue(
     former_setup: bool = False,
 ) -> None:
     """Ask an administrator whether this user may connect as the entry's panel."""
-    from .foreign_ha import async_clear_foreign_ha_issue
-
     async_clear_foreign_ha_issue(hass, entry.entry_id)
     issue_id = binding_issue_id(entry.entry_id)
     data: dict[str, str | int | float | None] = {
@@ -198,7 +197,6 @@ def async_raise_binding_issue(
         learn_more_url=help_url("repair", issue=ISSUE_PANEL_USER_MISMATCH),
         translation_placeholders={
             "panel": panel_display_name(hass, entry),
-            "configure_url": sidebar_url(entry.entry_id, "configure", "cfg-ha-oauth"),
             "learn_more_url": help_url("repair", issue=ISSUE_PANEL_USER_MISMATCH),
         },
     )
@@ -236,9 +234,6 @@ def async_bind_user(
     preserve_setup: bool = False,
 ) -> None:
     """Bind an entry to a user, preserving eligibility on its fresh setup bind."""
-    from .local_account_transport import async_release_local_account
-    from .repairs_not_signed_in import managed_user_deleted_issue_id
-
     bound = entry.data.get(CONF_TRANSPORT_USER_ID)
     if release_local_account or (
         bound != user_id
@@ -268,8 +263,6 @@ def async_bind_user(
 @callback
 def async_unbind_user(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Forget an entry's account, so the panel's next hello binds its own."""
-    from .local_account_transport import async_release_local_account
-
     async_release_local_account(hass, entry)
     if CONF_TRANSPORT_USER_ID in entry.data:
         data = dict(entry.data)

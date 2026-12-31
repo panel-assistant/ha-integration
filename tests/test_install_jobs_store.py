@@ -36,6 +36,7 @@ from custom_components.panel_assistant.install_jobs import (
     InstallJobReceipt,
     InstallJobRevisionError,
     InstallJobStoreError,
+    InstallJobTransitionError,
     InstallPhase,
 )
 from tests.test_install_jobs import (
@@ -47,6 +48,7 @@ from tests.test_install_jobs import (
     durable_receipt,
     durable_store_document,
     emulate_home_assistant_store_file,
+    overwrite_stored_cancel_requested,
     target,
     transition_to_staging,
     write_durable_store,
@@ -397,6 +399,225 @@ async def test_queued_cancel_never_reaches_store_writer(hass: HomeAssistant) -> 
         assert len(writes) == 1
 
 
+async def test_a_cancelled_read_leaves_a_running_install_its_claim(
+    hass: HomeAssistant,
+) -> None:
+    """Closing the dialog while it reads the progress stops nothing."""
+    manager = InstallJobManager(hass, now=Clock())
+    staging = await transition_to_staging(manager, (await create(manager))[0].job_id)
+    reading, cancelled = asyncio.Event(), threading.Event()
+
+    def read(_path: str) -> dict[str, InstallJobReceipt]:
+        hass.loop.call_soon_threadsafe(reading.set)
+        cancelled.wait(5)
+        return {staging.job_id: staging}
+
+    with patch.object(install_jobs, "_read_durable_jobs", read):
+        dialog = asyncio.create_task(manager.async_get(staging.job_id))
+        await asyncio.wait_for(reading.wait(), timeout=1)
+        dialog.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await dialog
+        cancelled.set()
+
+    installing = await manager.async_transition(
+        staging.job_id, staging.revision, InstallPhase.INSTALLING
+    )
+    assert installing.phase is InstallPhase.INSTALLING
+
+
+async def _cancelled_while_saving(
+    manager: InstallJobManager, change: Any, *, lands: bool = True
+) -> None:
+    """Cancel one change while its save is being written, as a closed browser does."""
+    real_save = manager._store.async_save
+    saving, cancelled = asyncio.Event(), asyncio.Event()
+
+    async def save(document: dict[str, Any]) -> None:
+        saving.set()
+        await cancelled.wait()
+        if not lands:
+            raise OSError
+        await real_save(document)
+
+    with patch.object(manager._store, "async_save", save):
+        task = asyncio.create_task(change)
+        await asyncio.wait_for(saving.wait(), timeout=1)
+        task.cancel()
+        await asyncio.sleep(0)
+        cancelled.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+
+async def _failed_read(read: Any) -> None:
+    with (
+        patch.object(install_jobs, "_read_durable_jobs", side_effect=OSError),
+        pytest.raises(InstallJobStoreError),
+    ):
+        await read
+
+
+async def _install_pressed_and_closed(
+    manager: InstallJobManager, _one: InstallJobReceipt, _two: InstallJobReceipt
+) -> None:
+    three = target("panel-three.local", "SERIAL-3", "192.168.1.25")
+    await _cancelled_while_saving(manager, create(manager, install_target=three))
+
+
+async def _cancel_pressed_and_closed(
+    manager: InstallJobManager, _one: InstallJobReceipt, two: InstallJobReceipt
+) -> None:
+    await _cancelled_while_saving(
+        manager, manager.async_request_cancel(two.job_id, two.revision)
+    )
+
+
+async def _cancel_closed_and_not_saved(
+    manager: InstallJobManager, _one: InstallJobReceipt, two: InstallJobReceipt
+) -> None:
+    change = manager.async_request_cancel(two.job_id, two.revision)
+    await _cancelled_while_saving(manager, change, lands=False)
+
+
+async def _save_refused(
+    manager: InstallJobManager, _one: InstallJobReceipt, two: InstallJobReceipt
+) -> None:
+    with (
+        patch.object(manager._store, "async_save", side_effect=OSError),
+        pytest.raises(InstallJobStoreError),
+    ):
+        await manager.async_transition(
+            two.job_id, two.revision, InstallPhase.INSTALLING
+        )
+
+
+async def _progress_unreadable(
+    manager: InstallJobManager, one: InstallJobReceipt, _two: InstallJobReceipt
+) -> None:
+    await _failed_read(manager.async_get(one.job_id))
+    await _failed_read(manager.async_get(one.job_id))
+
+
+async def _list_unreadable(
+    manager: InstallJobManager, _one: InstallJobReceipt, _two: InstallJobReceipt
+) -> None:
+    await _failed_read(manager.async_list())
+
+
+async def _check_before_cleanup_refused(
+    manager: InstallJobManager, _one: InstallJobReceipt, two: InstallJobReceipt
+) -> None:
+    with pytest.raises(InstallJobTransitionError):
+        await manager.async_verify_cleanup_barrier(two.job_id, two.revision, two.phase)
+
+
+async def _last_check_refused(
+    manager: InstallJobManager, _one: InstallJobReceipt, two: InstallJobReceipt
+) -> None:
+    with pytest.raises(InstallJobTransitionError):
+        await manager.async_verify_mutation_barrier(
+            two.job_id, two.revision, InstallPhase.INSTALLING
+        )
+
+
+async def _last_check_cancelled(
+    manager: InstallJobManager, _one: InstallJobReceipt, two: InstallJobReceipt
+) -> None:
+    loop, reading, cancelled = (
+        asyncio.get_running_loop(),
+        asyncio.Event(),
+        threading.Event(),
+    )
+    real_read = install_jobs._read_durable_jobs
+
+    def read(path: str) -> dict[str, InstallJobReceipt]:
+        loop.call_soon_threadsafe(reading.set)
+        cancelled.wait(5)
+        return real_read(path)
+
+    with patch.object(install_jobs, "_read_durable_jobs", read):
+        check = asyncio.create_task(
+            manager.async_verify_mutation_barrier(two.job_id, two.revision, two.phase)
+        )
+        await asyncio.wait_for(reading.wait(), timeout=1)
+        check.cancel()
+        cancelled.set()
+        with pytest.raises(asyncio.CancelledError):
+            await check
+
+
+async def _last_check_unreadable(
+    manager: InstallJobManager, _one: InstallJobReceipt, two: InstallJobReceipt
+) -> None:
+    await _failed_read(
+        manager.async_verify_mutation_barrier(two.job_id, two.revision, two.phase)
+    )
+
+
+@pytest.mark.parametrize(
+    ("interrupted", "second_goes_on"),
+    [
+        (_install_pressed_and_closed, True),
+        (_cancel_pressed_and_closed, False),
+        (_cancel_closed_and_not_saved, False),
+        (_save_refused, False),
+        (_progress_unreadable, True),
+        (_list_unreadable, True),
+        (_check_before_cleanup_refused, False),
+        (_last_check_refused, False),
+        (_last_check_cancelled, False),
+        (_last_check_unreadable, False),
+    ],
+)
+async def test_an_interrupted_change_stops_only_the_install_it_names(
+    hass: HomeAssistant, interrupted: Any, second_goes_on: bool
+) -> None:
+    """Two panels are being installed; what goes wrong with one leaves the other."""
+    manager = InstallJobManager(hass, now=Clock())
+    one = await transition_to_staging(manager, (await create(manager))[0].job_id)
+    two = target("panel-two.local", "SERIAL-2", "192.168.1.24")
+    two = await transition_to_staging(
+        manager, (await create(manager, install_target=two))[0].job_id
+    )
+
+    await interrupted(manager, one, two)
+
+    one = await manager.async_transition(
+        one.job_id, one.revision, InstallPhase.INSTALLING
+    )
+    assert one == await manager.async_verify_mutation_barrier(
+        one.job_id, one.revision, InstallPhase.INSTALLING
+    )
+    two = await manager.async_get(two.job_id)
+    if second_goes_on:
+        await manager.async_transition(
+            two.job_id, two.revision, InstallPhase.INSTALLING
+        )
+    else:
+        with pytest.raises(InstallJobTransitionError):
+            await manager.async_transition(
+                two.job_id, two.revision, InstallPhase.INSTALLING
+            )
+
+
+async def test_an_install_changed_while_the_store_was_unreadable_stops(
+    hass: HomeAssistant,
+) -> None:
+    """Only an install that the next read shows unchanged may go on."""
+    manager = InstallJobManager(hass, now=Clock())
+    staging = await transition_to_staging(manager, (await create(manager))[0].job_id)
+    await _failed_read(manager.async_list())
+    await overwrite_stored_cancel_requested(hass, staging.job_id, True)
+    assert (await manager.async_get(staging.job_id)).cancel_requested
+    await overwrite_stored_cancel_requested(hass, staging.job_id, False)
+
+    with pytest.raises(InstallJobTransitionError):
+        await manager.async_transition(
+            staging.job_id, staging.revision, InstallPhase.INSTALLING
+        )
+
+
 async def test_cancelled_claimed_save_blocks_barrier_and_clears_claim(
     hass: HomeAssistant,
 ) -> None:
@@ -654,6 +875,10 @@ async def test_revision_overflow_is_rejected_before_store_write(
         lambda document: document["jobs"][0].update(actual_apk_bytes=12_345),
         lambda document: document["jobs"][0].update(plan_sha256="c" * 64),
         lambda document: document["jobs"][0].update(home_claim_deferred="yes"),
+        lambda document: document["jobs"][0].update(home_launcher="not a package"),
+        lambda document: document["jobs"][0].update(home_launcher=None),
+        lambda document: document["jobs"][0].update(display_settled="yes"),
+        lambda document: document["jobs"][0].update(display_settled=False),
         lambda document: document["jobs"][0].update(unexpected=True),
     ],
 )
@@ -956,3 +1181,49 @@ def test_durable_job_reader_rejects_symlink_and_excessive_file(
     store_path.chmod(0o600)
     with pytest.raises(InstallJobStoreError):
         _REAL_DURABLE_JOBS_READER(str(store_path))
+
+
+@pytest.mark.parametrize("abi", ["arm64-v8a", "armeabi-v7a"])
+async def test_restart_retains_single_abi_gecko_install(
+    hass: HomeAssistant, abi: str
+) -> None:
+    """The selected APK identity survives a restart before execution."""
+    from custom_components.panel_assistant.app_identity import (
+        LAUNCH_COMPONENTS,
+        PACKAGE_ID,
+    )
+
+    selected = replace(
+        durable_receipt().artifact,
+        package_id=PACKAGE_ID,
+        launch_component=next(iter(LAUNCH_COMPONENTS[PACKAGE_ID])),
+        apk_name=f"ha-paneld-v0.1.0-{abi}.gecko.bin",
+        supported_abis=(abi,),
+        apk_size=220 * 1024 * 1024,
+    )
+    receipt, _ = await create(
+        InstallJobManager(hass, now=Clock()),
+        install_target=replace(target(), primary_abi=abi),
+        install_artifact=selected,
+    )
+    resumed = await InstallJobManager(hass, now=Clock()).async_get(receipt.job_id)
+    assert resumed == receipt
+    assert resumed.artifact == selected
+
+
+async def test_gecko_receipt_rejects_other_abi_asset(hass: HomeAssistant) -> None:
+    """The filename and device must agree with the signed single ABI."""
+    from custom_components.panel_assistant.app_identity import (
+        LAUNCH_COMPONENTS,
+        PACKAGE_ID,
+    )
+
+    selected = replace(
+        durable_receipt().artifact,
+        package_id=PACKAGE_ID,
+        launch_component=LAUNCH_COMPONENTS[PACKAGE_ID][0],
+        apk_name="ha-paneld-v0.1.0-armeabi-v7a.gecko.bin",
+        supported_abis=("arm64-v8a",),
+    )
+    with pytest.raises(InstallJobStoreError):
+        await create(InstallJobManager(hass, now=Clock()), install_artifact=selected)

@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
 from homeassistant.config_entries import ConfigEntry
@@ -19,19 +19,19 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .blob import BLOB_PATH, async_get_blobs
-from .client import UpdateBusyError
+from .client_errors import UpdateBusyError
 from .const import BACKUP_TIMEOUT_SECONDS, DOMAIN, help_url
-from .panel_backup import (
+from .panel_backup_archive import (
     PanelBackupInvalidError,
     PanelBackupNotFoundError,
-    PanelBackupStore,
     PanelRawRecoveryUnavailableError,
     ReclaimArtifact,
     ReclaimIntent,
     _finish_write,
-    async_get_panel_backups,
 )
 from .panel_backup_recovery import RecoveryInvalidError
+from .panel_names import panel_display_name
+from .runtime import async_get_panel_backups
 from .transport_protocol import (
     COMMAND_DEADLINE_MS,
     ERR_INVALID_VALUE,
@@ -48,6 +48,10 @@ from .transport_sessions import (
     session_manages,
     signal_session_changed,
 )
+
+if TYPE_CHECKING:
+    from .panel_backup import PanelBackupStore
+
 
 _LOGGER = logging.getLogger(__name__)
 _ACTIVE = "backup_reclaim_active"
@@ -171,7 +175,7 @@ def _reconcile_repair(
         translation_key=_ISSUE,
         learn_more_url=url,
         translation_placeholders={
-            "panel": entry.title,
+            "panel": panel_display_name(hass, entry),
             "backups_url": "/panel-assistant/all/backups",
         },
         data={"entry_id": entry.entry_id},

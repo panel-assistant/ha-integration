@@ -29,7 +29,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import local_account
 from custom_components.panel_assistant.blob import async_get_blobs
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
@@ -39,6 +39,7 @@ from custom_components.panel_assistant.const import (
 
 from . import test_native
 from .test_availability import MOVED, STORED, _health_by_host, _poll
+from .test_local_account import _core_saves_soon as _core_saves_soon
 from .test_native import panel_patches
 from .test_transport import (
     DID,
@@ -422,7 +423,7 @@ async def test_offline_managed_panel_requires_confirmation_of_restored_setup_gra
         data[CONF_LOCAL_ACCOUNT_SETUP_DID] = DID
         data[CONF_TRANSPORT_USER_ID] = setup.user.id
         hass.config_entries.async_update_entry(entry, data=data)
-        hass.data.pop(local_account._DATA)
+        hass.data.pop(local_account.DATA_LOCAL_ACCOUNTS)
         await local_account.async_local_accounts(hass)
         stranger = await hass.auth.async_create_refresh_token(setup.user, _CLIENT_ID)
         stranger_access = await _exchange(http, stranger.token)
@@ -606,7 +607,7 @@ async def test_refused_handoff_keeps_setup_sign_in(
         ),
     )
     assert reply["success"]
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     http = await hass_client_no_auth()
     assert await _exchange(http, previous.token) is not None
     if candidate is not None:
@@ -684,7 +685,7 @@ async def test_setup_sign_in_again_retires_pending_offer(
             ),
         )
         assert reply["success"]
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert entry.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
         assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in entry.data
 

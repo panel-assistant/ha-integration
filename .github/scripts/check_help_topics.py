@@ -88,10 +88,10 @@ def topics_in_text(text: str, filename: str = "<text>") -> set[str]:
                 f"{filename}:{line}: a /go/ link whose topic is not written out "
                 "in full cannot be checked against the site"
             )
-        following = rest[topic.end() : topic.end() + 2]
-        # In the built bundle, markup inside a quoted string closes a link with an
-        # escaped quote.
-        following = '"' if following == '\\"' else following[:1]
+        # Built JavaScript can hold markup in a string that escapes its quotes, so
+        # an escaped quote ends a link as a bare one does.
+        after = re.sub(r"^\\(?=[\"'`])", "", rest[topic.end() : topic.end() + 2])
+        following = after[:1]
         if following and following not in _TOPIC_END:
             if following in _PROSE_END:
                 # A URL ending a sentence: the topic is whole, so name the stray

@@ -28,7 +28,7 @@ export const UPDATE_CSS = `
       #update{position:relative;flex-shrink:0;display:inline-flex}
       #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}
       #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}
+      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4));box-shadow:inset 0 0 0 1px currentColor}
       #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}
       #update-pop p,#update-pop ul{margin:0}
       #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}
@@ -36,12 +36,14 @@ export const UPDATE_CSS = `
       #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}
       #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}
       #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}
-      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}
+      #update-pop a{color:var(--accent);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}
       #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}
       #update-pop .pbtn,#update-pop a{font-size:.875rem}
-      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}`;
+      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}
+      /* A press on the panel's page reaches this window, and so closes the card, only if the frame does not take it. */
+      [data-update-open] iframe{pointer-events:none}`;
 
-export const UPDATE_MARKUP = `<span id="update" hidden><button id="update-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="update-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon"/></svg><span id="update-dot"></span></button><div id="update-pop" role="dialog" aria-labelledby="update-title" hidden><p id="update-title"></p><p id="update-detail"></p><ul id="update-notes"></ul><div id="update-store" hidden><p id="update-prerelease"></p><a id="update-store-link"></a></div><div id="update-actions"><a id="update-link" target="_blank" rel="noopener"></a><button id="update-action" class="pbtn primary" type="button"></button></div><div id="update-confirm" hidden><button id="update-cancel" class="pbtn" type="button"></button><button id="update-restart" class="pbtn primary" type="button"></button></div></div></span>`;
+export const UPDATE_MARKUP = `<span id="update" hidden><button id="update-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="update-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon"/></svg><span id="update-dot"></span></button><div id="update-pop" role="dialog" aria-labelledby="update-title" hidden><p id="update-title"></p><p id="update-detail" role="status"></p><ul id="update-notes"></ul><div id="update-store" hidden><p id="update-prerelease"></p><a id="update-store-link"></a></div><div id="update-actions"><a id="update-link" target="_blank" rel="noopener"></a><a id="update-discuss" target="_blank" rel="noopener"></a><button id="update-action" class="pbtn primary" type="button"></button></div><div id="update-confirm" hidden><button id="update-cancel" class="pbtn" type="button"></button><button id="update-restart" class="pbtn primary" type="button"></button></div></div></span>`;
 
 const version = value => typeof value === 'string' && VERSION.test(value) ? value : null;
 // A store may show a release tag with its leading v (v1.0.4) where the manifest says 1.0.4.
@@ -124,6 +126,8 @@ export class UpdateIndicator {
   // The store entity is looked for again only when Home Assistant's entity list changes.
   #entities; #candidates = [];
   #pending = null; #prerelease = null; #state = null; #drawn = ''; #open = false; #pinned = false; #notes = new Map();
+  // A restart was confirmed here: not offered again until it is refused or Home Assistant is back.
+  #restarting = false;
 
   constructor(root, { host, hass, running, navigate }) {
     this.#root = root; this.#host = host; this.#hass = hass; this.#running = running;
@@ -156,11 +160,14 @@ export class UpdateIndicator {
     $('update-action').addEventListener('click', () => this.#act());
     $('update-cancel').addEventListener('click', () => { this.#confirming(false); $('update-action').focus?.(); });
     $('update-restart').addEventListener('click', () => {
+      this.#restarting = true;
       this.#confirming(false);
-      $('update-action').focus?.();
+      button.focus?.();
       Promise.resolve().then(() => this.#hass().callService('homeassistant', 'restart')).catch(error => {
+        this.#restarting = false;
         this.#pinned = true;
         this.#show(true);
+        this.#confirming(false);
         const detail = $('update-detail');
         detail.textContent = formatFrontendMessage(this.#messages().updateRestartFailed, { error: String(error?.message ?? error ?? '') });
         detail.hidden = false;
@@ -179,6 +186,7 @@ export class UpdateIndicator {
 
   // An integration event contains both the pending restart and the store setting.
   setIntegrationStatus(event) {
+    if (!event) this.#restarting = false;
     this.#pending = parsePending(event?.pending);
     const prerelease = event?.store_prerelease;
     this.#prerelease = ['on', 'off', 'unknown', 'disabled'].includes(prerelease?.state) ? prerelease : null;
@@ -218,6 +226,11 @@ export class UpdateIndicator {
     link.textContent = messages.updateNotes;
     link.hidden = state.kind !== 'update' || !state.releaseUrl;
     if (!link.hidden) link.setAttribute('href', state.releaseUrl); else link.removeAttribute('href');
+    const discuss = $('update-discuss');
+    discuss.textContent = messages.updateDiscuss;
+    discuss.hidden = state.kind !== 'update';
+    if (discuss.hidden) discuss.removeAttribute('href');
+    else discuss.setAttribute('href', `https://panel-assistant.io/go/discuss?v=${encodeURIComponent(state.latest.replace(/^v/i, ''))}`);
     const action = $('update-action');
     action.textContent = state.kind === 'restart' ? messages.updateRestart : messages.updateInstall;
     action.hidden = state.kind === 'status' || (state.kind === 'update' && state.installing);
@@ -282,6 +295,8 @@ export class UpdateIndicator {
       else window.removeEventListener('pointerdown', this.#outside, true);
     }
     $('update-pop').hidden = !this.#open;
+    // An attribute, not :has(): WebKit does not apply a :has() rule when the card opens.
+    if (this.#open) $('root').setAttribute('data-update-open', ''); else $('root').removeAttribute('data-update-open');
     $('update-button').setAttribute('aria-expanded', String(this.#open));
     if (!this.#open) this.#confirming(false);
     else this.#loadNotes();
@@ -291,12 +306,13 @@ export class UpdateIndicator {
   #confirming(on) {
     const $ = id => this.#root.querySelector(`#${id}`);
     $('update-confirm').hidden = !on;
-    $('update-actions').hidden = on || this.#state?.kind === 'status';
+    $('update-actions').hidden = on || this.#restarting || this.#state?.kind === 'status';
     $('update-store').hidden = on || !this.#prerelease;
     const state = this.#state;
     const messages = this.#messages();
     const language = this.#language();
     const detail = on ? messages.updateRestartConfirm
+      : this.#restarting ? messages.updateRestarting
       : state?.kind === 'restart' ? formatFrontendMessage(messages.updateRestartDetail, {
         installed: label(language, state.installedVersion, state.installedBuild),
         loaded: label(language, state.loadedVersion, state.loadedBuild) })

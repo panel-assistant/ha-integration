@@ -3,9 +3,18 @@ import assert from 'node:assert/strict';
 import { frontendLocale, frontendMessages, installerLocale, formatFrontendMessage, formatFrontendPlural, ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 
+// The published steps check for another home app before the old one goes: without one the panel has no home screen.
+const OLD_APP_STEPS = 'panel-assistant.io/go/repair?issue=old_app_needs_090';
+
+test('an owner is never told to uninstall the old app without the safe steps', () => {
+  const text = ENGLISH_MESSAGES.errors.installErrorNotClean;
+  assert.ok(text.includes(`${OLD_APP_STEPS} `));
+  assert.match(text, /no other home app, do not uninstall/);
+});
+
 test('every admitted frontend catalogue preserves English coverage and placeholders', () => {
   assert.deepEqual(Object.keys(FRONTEND_TRANSLATIONS).sort(), ['en', 'cs', 'da', 'de', 'es', 'fi', 'fr', 'hu', 'it', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'sv', 'uk', 'zh-Hans', 'zh-Hant'].sort());
-  const frozen = ['Home Assistant', 'Panel Assistant', 'ha-paneld', 'USB', 'Chrome', 'Edge', 'GitHub', 'Pickles'];
+  const frozen = ['Home Assistant', 'Panel Assistant', 'ha-paneld', 'USB', 'Chrome', 'Edge', 'GitHub', 'Pickles', OLD_APP_STEPS];
   const count = (text, literal) => text.split(literal).length - 1;
   for (const [language, catalogue] of Object.entries(FRONTEND_TRANSLATIONS)) {
     for (const [group, english] of Object.entries(ENGLISH_MESSAGES)) {

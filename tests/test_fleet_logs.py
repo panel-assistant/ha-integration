@@ -172,7 +172,7 @@ async def test_a_failing_viewer_never_blocks_the_panels_next_batch(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     def broken(records: list[dict[str, Any]]) -> None:
         raise RuntimeError("viewer gone wrong")
@@ -199,9 +199,9 @@ async def test_receipt_cursor_distinguishes_replay_duplicates_and_older_panel_cl
     sub_id, before = await _subscribe(admin)
     assert isinstance(before["epoch"], str) and before["epoch"]
     cutoff = before["records"][-1]["sequence"]
-    assert (await _send(admin, {"type": "unsubscribe_events", "subscription": sub_id}))[
-        "success"
-    ]
+    last = await _send(admin, {"type": "unsubscribe_events", "subscription": sub_id})
+    assert (last["id"], last["event"]) == (sub_id, {"kind": "ended"})
+    assert (await admin.receive_json())["success"]
 
     # Identical payloads and a slower panel clock are new receipts, not replays.
     slow = {**RECORD, "timestamp": "2026-11-10T00:00:00.000Z", "message": "slow clock"}
@@ -237,10 +237,8 @@ async def test_new_router_epoch_does_not_reuse_the_previous_clear_boundary(
 ) -> None:
     """A rebuilt in-memory router may restart receipt order without ambiguity."""
     from custom_components.panel_assistant.const import DOMAIN
-    from custom_components.panel_assistant.panel_logs import (
-        DATA_PANEL_LOGS,
-        PanelLogRouter,
-    )
+    from custom_components.panel_assistant.panel_logs import PanelLogRouter
+    from custom_components.panel_assistant.runtime import DATA_PANEL_LOGS
 
     panel, session = await _panel(hass, hass_ws_client, hass_read_only_access_token)
     assert (await _send(panel, _batch(session, RECORD, RECORD)))["success"]

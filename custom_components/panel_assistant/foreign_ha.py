@@ -13,28 +13,38 @@ from homeassistant.helpers import instance_id
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from .client import HaPaneldClient, HaPaneldError
+from .client import HaPaneldClient
+from .client_errors import HaPaneldError
 from .const import DOMAIN, help_url
-from .device import panel_display_name, sidebar_url
 from .ha_url import DATA_INSTANCE_ID, _connection_origin
+from .identity_records import _panel_did
+from .issue_ids import async_clear_foreign_ha_issue, foreign_ha_issue_id
+from .panel_names import panel_display_name
 from .release import strict_json_hooks
+from .transport_binding import async_binding_request
 
 _INSTANCE_ID = re.compile(r"[0-9a-f]{32}")
 _MAX_IDENTITY_BYTES = 512
+_ISSUE_DATA_ADDRESS = "home_assistant"
 
 
 async def async_connected_to_other_ha(
     hass: HomeAssistant, client: HaPaneldClient
-) -> bool:
-    """Make one bounded, credential-free check; unavailable evidence is unknown."""
+) -> str | None:
+    """Return the address where another server proves it holds the panel's account.
+
+    One bounded, credential-free check; unavailable evidence is unknown.
+    """
     try:
         async with asyncio.timeout(8):
             configured_url = await client.async_get_configured_ha_url()
-            return configured_url is not None and await async_other_ha_serves(
+            if configured_url is None or not await async_other_ha_serves(
                 hass, configured_url
-            )
+            ):
+                return None
+            return _connection_origin(configured_url)
     except HaPaneldError, TimeoutError:
-        return False
+        return None
 
 
 async def async_other_ha_serves(hass: HomeAssistant, configured_url: str) -> bool:
@@ -86,22 +96,11 @@ async def async_other_ha_serves(hass: HomeAssistant, configured_url: str) -> boo
         return False
 
 
-def foreign_ha_issue_id(entry_id: str) -> str:
-    """One advisory for each added panel."""
-    return f"another_home_assistant_{entry_id}"
-
-
 @callback
-def async_clear_foreign_ha_issue(hass: HomeAssistant, entry_id: str) -> None:
-    """Retire stale foreign-server evidence when a panel connects here."""
-    ir.async_delete_issue(hass, DOMAIN, foreign_ha_issue_id(entry_id))
-
-
-@callback
-def async_raise_foreign_ha_issue(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+def async_raise_foreign_ha_issue(
+    hass: HomeAssistant, entry: ConfigEntry, address: str
+) -> bool:
     """Present positive evidence unless the panel has since contacted this Core."""
-    from .transport import _panel_did
-    from .transport_binding import async_binding_request
 
     runtime_data = getattr(entry, "runtime_data", None)
     coordinator = getattr(runtime_data, "coordinator", None)
@@ -120,11 +119,24 @@ def async_raise_foreign_ha_issue(hass: HomeAssistant, entry: ConfigEntry) -> boo
         translation_key="another_home_assistant",
         learn_more_url=help_url("repair", issue="another_home_assistant"),
         translation_placeholders={
+            "learn_more_url": help_url("repair", issue="another_home_assistant"),
             "panel": panel_display_name(hass, entry),
-            "configure_url": sidebar_url(entry.entry_id, "configure", "cfg-ha_url"),
         },
-        data={"entry_id": entry.entry_id},
+        data={"entry_id": entry.entry_id, _ISSUE_DATA_ADDRESS: address},
     )
     if coordinator is not None:
         coordinator.async_update_listeners()
     return True
+
+
+@callback
+def async_retire_left_ha(
+    hass: HomeAssistant, entry_id: str, address: str | None
+) -> None:
+    """Withdraw the warning once the panel no longer holds that server's address.
+
+    What stops the panel here is then said in its place.
+    """
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, foreign_ha_issue_id(entry_id))
+    if issue is not None and (issue.data or {}).get(_ISSUE_DATA_ADDRESS) != address:
+        async_clear_foreign_ha_issue(hass, entry_id)

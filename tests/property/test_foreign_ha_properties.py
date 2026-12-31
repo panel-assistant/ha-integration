@@ -19,14 +19,14 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import foreign_ha
-from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.foreign_ha import (
     async_connected_to_other_ha,
     async_other_ha_serves,
-    foreign_ha_issue_id,
 )
 from custom_components.panel_assistant.ha_url import DATA_INSTANCE_ID
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
 
 URL = "https://192.168.1.50:8123"
 hex_ids = st.text("0123456789abcdef", min_size=32, max_size=32)
@@ -224,13 +224,13 @@ class _Client:
 @settings(max_examples=30)
 @given(error=st.sampled_from([HaPaneldError, TimeoutError]) | st.none())
 def test_connected_check_is_unknown_without_evidence(error):
-    """No saved address, or a failing or timed-out read, means False.
+    """No saved address, or a failing or timed-out read, means None.
 
     Promised by the ``async_connected_to_other_ha`` docstring: "unavailable
     evidence is unknown".
     """
     client = _Client(url=None, error=error() if error else None)
-    assert asyncio.run(async_connected_to_other_ha(SimpleNamespace(), client)) is False
+    assert asyncio.run(async_connected_to_other_ha(SimpleNamespace(), client)) is None
 
 
 @settings(max_examples=50)

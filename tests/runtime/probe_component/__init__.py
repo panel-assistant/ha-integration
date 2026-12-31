@@ -38,7 +38,7 @@ from custom_components.panel_assistant.install_jobs import (
 # This disposable process tests restart and receipt recovery. Catalogue tests live
 # elsewhere. Patch before entry setup to avoid background GitHub dependencies.
 patch(
-    "custom_components.panel_assistant.release_catalog.async_resolve_update_candidates",
+    "custom_components.panel_assistant.feed_coordinator.async_resolve_update_candidates",
     new=AsyncMock(return_value=[]),
 ).start()
 # This fixture has no pending vendor-display restart. Keep the safe-replay health

@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
-import socket
-import ssl
 from collections.abc import Awaitable, Callable, Collection
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import partial
 from time import monotonic
 from typing import Any
 
-from aiohttp import ClientSSLError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -30,6 +27,9 @@ from homeassistant.helpers.update_coordinator import (
 )
 from homeassistant.util import dt as dt_util
 
+from . import adb_protocol as adb
+from . import local_adb
+from .adb_credentials import AdbCredentialError
 from .address import (
     ISSUE_PANEL_ADDRESS_UNREACHABLE,
     ISSUE_PANEL_ADDRESS_UNVERIFIED,
@@ -37,49 +37,67 @@ from .address import (
     async_delete_address_issue,
     async_probe_addresses,
     async_raise_address_issue,
-    canonical_peer,
     corroborated_listener,
     managed_endpoint,
     session_candidates,
 )
 from .app_identity import LAUNCH_COMPONENTS
 from .client import (
-    CannotConnectError,
     HaPaneldClient,
-    HaPaneldError,
-    InvalidResponseError,
-    NoAnswerError,
     PanelAddress,
     PanelHealth,
-    RequestRefusedError,
     normalize_address,
     parse_health_response,
 )
+from .client_errors import (
+    CannotConnectError,
+    HaPaneldError,
+    InvalidResponseError,
+    NoAnswerError,
+)
+from .connection_evidence import ConnectionEvidence, _health_failure
 from .const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_OWED,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_SETUP_ADOPT,
     DOMAIN,
-    HEALTH_PATH,
     MAX_STATUS_RESPONSE_BYTES,
+    NOT_SIGNED_IN_GRACE,
 )
-from .feed_coordinator import (
-    DATA_STABLE_RELEASE,
-    StableReleaseCoordinator,
-    async_get_feed_coordinator,
+from .device_setup import (
+    HOME_SCREEN_KEPT,
+    async_confirm_awaited_update,
+    async_observe_completion,
+    async_observe_home,
 )
+from .failure_issues import clear_unreachable_install_failure
+from .failure_store import async_awaited_replacement_pending, async_setup_update_pending
+from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
+from .foreign_ha import async_retire_left_ha
 from .ha_facts import async_get_ha_facts
-from .identity import (
-    accept_health,
-    has_local_account_custody,
-    is_installation,
-    reinstalled,
-)
+from .identity import accept_health, reinstalled
+from .identity_records import _panel_did, has_local_account_custody, is_installation
+from .install_network import InstallNetworkError
+from .issue_ids import panel_failure_issue_id
 from .local_account_transport import panel_auth_matches
-from .panel_operations import idle_panel_operation_revision
-from .panel_storage import StorageUsage, async_get_panel_storage
+from .panel_names import panel_display_name
+from .panel_operations import (
+    claim_panel_operation,
+    idle_panel_operation_revision,
+    release_panel_operation,
+)
+from .panel_storage import (
+    StorageUsage,
+    async_get_panel_storage,
+    low_storage_reserve,
+)
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
+from .repairs_failure import (
+    NOT_GIVEN,
+    RendererNotGiven,
+    async_clear_update_failure_if_installed,
+)
 from .repairs_floor import async_reconcile_floor_issue
 from .repairs_offline import async_clear_offline, async_record_contact
 from .repairs_permission import (
@@ -88,12 +106,30 @@ from .repairs_permission import (
 )
 from .repairs_proximity import async_reconcile_proximity_issue
 from .repairs_root import async_reconcile_root_issue
+from .repairs_storage import (
+    async_reconcile_storage_issue,
+    async_reconcile_storage_writes_issue,
+)
+from .repairs_upgrade import runs_old_app, speaks_this_protocol
 from .repairs_webview import async_reconcile_webview_issue
+from .runtime import PanelSnapshot, async_get_feed_coordinator
 from .saved_account import SavedAccount
 from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
-from .status import PanelStatus, parse_status_response
-from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
+from .shelly_overlay import (
+    async_observe_shelly_overlay,
+    async_reconcile_shelly_overlay_issue,
+    has_shelly_launcher,
+    shelly_overlay_observed,
+    shelly_overlay_shown,
+)
+from .status import PanelStatus, parse_status_response, running_renderer
+from .transport_binding import async_binding_request, binding_issue_id
+from .transport_protocol import (
+    ERR_PANEL_UNAVAILABLE,
+    ERR_PANEL_USER_MISMATCH,
+    MANAGE_SNAPSHOT,
+)
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
     PanelSession,
@@ -107,6 +143,8 @@ from .transport_sessions import (
     signal_session_changed,
 )
 from .update_policy import prereleases_allowed
+from .vendor_recovery import VendorRecovery, async_session_observation
+from .wire_values import canonical_peer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -122,12 +160,6 @@ _MAX_REFUSED_HELLOS = 16
 # Retain at least one full recovery batch, including the last known session
 # and up to sixteen refused hellos with sixteen advertised addresses each.
 _MAX_REJECTED_ENDPOINTS = 320
-# How long a panel may answer polls without a session before it is reported as
-# not signed in: a fresh install signs in within this, and a restart reconnects.
-# It also applies again from the moment a once-connected panel's session ends:
-# twice the app's reconnect backoff ceiling, so a panel whose path to Home
-# Assistant works has always reconnected before it.
-NOT_SIGNED_IN_GRACE = timedelta(minutes=2)
 
 # Without a management session the poll needs HTTP. Retry a different reported
 # port at most hourly while the stored forwarded endpoint still answers.
@@ -143,6 +175,10 @@ def _endpoint_key(endpoint: PanelAddress) -> PanelAddress:
     return PanelAddress(canonical_peer(endpoint.host) or endpoint.host, endpoint.port)
 
 
+def _left_out(evidence: dict[PanelAddress, bool]) -> set[PanelAddress]:
+    return {endpoint for endpoint, rejected in evidence.items() if rejected}
+
+
 def _webview_done(status: PanelStatus) -> bool:
     """The panel reports no WebView install running or left to finish.
 
@@ -151,35 +187,6 @@ def _webview_done(status: PanelStatus) -> bool:
     """
     webview = status.webview
     return webview is not None and webview.settled
-
-
-@dataclass(frozen=True, slots=True)
-class PanelSnapshot:
-    """Cached health authority and optional sanitized status diagnostics."""
-
-    health: PanelHealth
-    status: PanelStatus | None
-    status_error: str | None
-    # Native session token or HTTP address revision and proof generation.
-    status_carrier: str | tuple[int, int] | None = field(default=None, repr=False)
-    setup_observation_revision: int | None = field(default=None, repr=False)
-
-
-def _health_failure(error: HaPaneldError) -> str:
-    """Classify an actual health response or connection failure for the sidebar."""
-    if isinstance(error, InvalidResponseError | RequestRefusedError):
-        return "invalid"
-    cause = error.__cause__
-    if isinstance(cause, TimeoutError):
-        return "timeout"
-    if isinstance(cause, ClientSSLError | ssl.SSLError):
-        return "tls"
-    os_error = getattr(cause, "os_error", cause)
-    if isinstance(os_error, socket.gaierror):
-        return "dns"
-    if isinstance(os_error, ConnectionRefusedError):
-        return "refused"
-    return "failed"
 
 
 class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot]):
@@ -229,11 +236,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self._reachability: tuple[int, bool | None] = (self._address_revision, True)
         self._http_status_generation = 0
-        self._health_poll_attempt: tuple[int, str | None, str, str] | None = None
-        self._last_health_poll: tuple[str | None, datetime] | None = None
-        self._health_recovery: tuple[int, str | None, list[dict[str, str]]] | None = (
-            None
-        )
+        self._connection_evidence = ConnectionEvidence()
         # Whether anything answered during the current refresh: the session,
         # the stored address or a recovery candidate, however badly. Only a
         # refresh in which nothing answered is unreachability.
@@ -241,19 +244,17 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # Tells a reply that comes after its wait from one for this refresh.
         self._refresh_generation = 0
         self._endpoint_evidence_scope: tuple[int, str | None] | None = None
-        self._rejected_endpoints: dict[PanelAddress, None] = {}
+        # False after one unanswered read, True once the endpoint is rejected.
+        self._rejected_endpoints: dict[PanelAddress, bool] = {}
         self._verified_http_peer: tuple[int, str, str] | None = None
         # Where the panel last said it was in an accepted session:
         # (remote, reported, listener port). Kept after the session ends, so a
         # panel that moved while disconnected is still looked for there.
         self._last_hello: tuple[str | None, tuple[str, ...], int | None] | None = None
         self._refused_hellos: dict[str, tuple[str | None, tuple[str, ...]]] = {}
-        # In the function to break the cycle through device and install_jobs;
-        # the package's __init__ imports vendor_recovery at module level, so
-        # this is a sys.modules hit and never loads a file on the event loop.
-        from .vendor_recovery import VendorRecovery
-
         self._vendor_recovery = VendorRecovery(self)
+        self._shelly_overlay_probe_key: tuple[str | None, str | None] | None = None
+        self._shelly_overlay_task: asyncio.Task[str | None] | None = None
         self._port_probe: tuple[PanelSession, float] | None = None
         # Since setup, or since the panel's last session ended; None while
         # it is connected.
@@ -272,6 +273,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             and (storage := async_get_panel_storage(self.hass)) is not None
         ):
             storage.async_observe(entry.entry_id, entry.unique_id, sample)
+            # A poll can end after its entry was disabled and its Repairs withdrawn.
+            if entry.disabled_by is None:
+                async_reconcile_storage_issue(self.hass, entry, sample)
+                history = storage.get(entry.entry_id, entry.unique_id)
+                if history is not None:
+                    async_reconcile_storage_writes_issue(self.hass, entry, history)
         super().async_update_listeners()
         if self._entry_id is not None:
             async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
@@ -347,13 +354,17 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     def rejected_endpoints(
         self, address: PanelAddress, did: str
     ) -> Collection[PanelAddress]:
-        """Return exact endpoints rejected by settled reads for this panel and route."""
+        """Return the endpoints that settled reads reject for this panel and route.
+
+        One that answered as another panel is rejected at once, one that did
+        not answer only when its next read fails too.
+        """
         if (
             self._rejected_endpoints
             and address == self.client.address
             and self._endpoint_evidence_scope == (self._address_revision, did)
         ):
-            return self._rejected_endpoints.keys()
+            return _left_out(self._rejected_endpoints)
         return ()
 
     def _record_endpoint_results(
@@ -361,6 +372,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         entry: ConfigEntry,
         *,
         rejected: Collection[PanelAddress] = (),
+        unanswered: Collection[PanelAddress] = (),
         accepted: Collection[PanelAddress] = (),
         notify: bool = True,
     ) -> None:
@@ -368,13 +380,17 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         previous = (
             self._rejected_endpoints if self._endpoint_evidence_scope == scope else {}
         )
-        if not previous and not rejected:
+        if not previous and not rejected and not unanswered:
             return
         current = previous.copy()
+        for endpoint in unanswered:
+            key = _endpoint_key(endpoint)
+            current.pop(key, None)
+            current[key] = key in previous
         for endpoint in rejected:
             key = _endpoint_key(endpoint)
             current.pop(key, None)
-            current[key] = None
+            current[key] = True
         for endpoint in accepted:
             current.pop(_endpoint_key(endpoint), None)
         while len(current) > _MAX_REJECTED_ENDPOINTS:
@@ -383,7 +399,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._rejected_endpoints = current
         if (
             notify
-            and current != previous
+            and _left_out(current) != _left_out(previous)
             and (
                 (session := async_get_sessions(self.hass).rendered(entry.entry_id))
                 is not None
@@ -422,45 +438,46 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         """Return bounded observations for the admin sidebar and support report."""
         entry = self._entry()
         did = entry.unique_id if entry is not None else None
-        attempt = self._health_poll_attempt
-        success = self._last_health_poll
-        recovery = self._health_recovery
-        scope = self._address_revision, did
-        return {
-            "live_session": self.connected,
-            "last_success": (
-                success[1].isoformat()
-                if success is not None and success[0] == did
-                else None
-            ),
-            "attempt": (
-                {"address": attempt[2], "outcome": attempt[3]}
-                if attempt is not None and attempt[:2] == scope
-                else None
-            ),
-            **(
-                {"recovery": recovery[2]}
-                if recovery is not None and recovery[:2] == scope and recovery[2]
-                else {}
-            ),
-        }
+        return self._connection_evidence.describe(
+            self._address_revision, did, connected=self.connected
+        )
 
     def _record_health_poll(self, outcome: str) -> None:
         entry = self._entry()
         did = entry.unique_id if entry is not None else None
-        self._health_poll_attempt = (
-            self._address_revision,
-            did,
-            str(self.client.health_url),
-            outcome,
+        self._connection_evidence.record_poll(
+            self._address_revision, did, str(self.client.health_url), outcome
         )
-        self._health_recovery = None
-        if outcome == "answered":
-            self._last_health_poll = did, dt_util.utcnow()
 
     @property
     def reported_storage_usage(self) -> StorageUsage | None:
         """Return the latest storage report while its carrier is current."""
+        status = self._current_status()
+        return status.storage_usage if status is not None else None
+
+    @property
+    def reported_update_room(self) -> int | None:
+        """Bytes an app update may use, without what Android keeps free.
+
+        An app that reports no storage usage, as a 1.0, still has its daily
+        storage check.
+        """
+        status = self._current_status()
+        if status is None:
+            return None
+        free: object
+        total: object
+        if (usage := status.storage_usage) is not None:
+            free, total = usage.available_bytes, usage.total_bytes
+        else:
+            health = status.storage_health or {}
+            free, total = health.get("usable_bytes"), health.get("total_bytes")
+        if not isinstance(free, int) or not isinstance(total, int):
+            return None
+        return max(0, free - low_storage_reserve(total))
+
+    def _current_status(self) -> PanelStatus | None:
+        """The latest status, while what carried it still speaks for this panel."""
         if (
             self.last_update_success
             and not self.identity_mismatch
@@ -482,7 +499,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 session = self._session()
                 current = session is not None and session.token == carrier
             if current:
-                return self.data.status.storage_usage
+                return self.data.status
         return None
 
     @property
@@ -505,12 +522,20 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         ):
             return False
         health = snapshot.health
+        record = entry.data.get(CONF_DEVICE_SETUP)
         return (
             health.installation_identity
             and health.discovery_id == entry.unique_id == session.did
             and health.setup_complete
             and health.home_pending_known
-            and not health.home_pending
+            and (
+                not health.home_pending
+                or (
+                    isinstance(record, dict)
+                    and record.get("did") == health.discovery_id
+                    and record.get("home_screen") == HOME_SCREEN_KEPT
+                )
+            )
             and health.package == session.app_package
             and health.package in LAUNCH_COMPONENTS
         )
@@ -548,9 +573,28 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     @property
     def unreached_ha_url(self) -> str | None:
         """Return the address a signed-in panel that never connected is trying."""
-        if self.certificate_untrusted or not self._awaiting_session(True):
+        if (
+            self.certificate_untrusted
+            or self.sign_in_refused
+            or not self._awaiting_session(True)
+        ):
             return None
         return self._saved_account.trying
+
+    @property
+    def sign_in_refused(self) -> bool:
+        """Return whether Home Assistant refused the sign-in the panel holds now.
+
+        The panel's own report. An open session can outlive it, so a connected
+        panel can say so too: its dashboard then has no way to sign in.
+        """
+        return (
+            self.data is not None
+            and self.last_update_success
+            and not self.identity_mismatch
+            and self.data.health.sign_in_refused
+            and (self.connected or self._awaiting_session(True))
+        )
 
     def _awaiting_session(self, asked: bool = False) -> bool:
         """Return whether the panel answers polls but has not connected for a while.
@@ -560,10 +604,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         online. An app too old to connect, or one waiting on a user binding,
         has its own Repair and is left to it.
         """
-        from .repairs_upgrade import runs_old_app, speaks_this_protocol
-        from .transport import _panel_did
-        from .transport_binding import async_binding_request
-
         since = self._no_session_since
         entry = self._entry()
         if (
@@ -581,6 +621,25 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             speaks_this_protocol(health)
             and not runs_old_app(health)
             and not async_binding_request(self.hass, _panel_did(entry))
+        )
+
+    def _asks_for_new_account(self, snapshot: PanelSnapshot) -> bool:
+        """Return whether the panel waits for its new account to be confirmed.
+
+        Its own word that it was refused, and the open Repair that can help it.
+        An account no administrator can confirm is refused without a Repair.
+        """
+        return (
+            self._entry_id is not None
+            and snapshot.status is not None
+            and snapshot.status.transport_refusal == ERR_PANEL_USER_MISMATCH
+            and (
+                issue := ir.async_get(self.hass).async_get_issue(
+                    DOMAIN, binding_issue_id(self._entry_id)
+                )
+            )
+            is not None
+            and issue.active
         )
 
     @property
@@ -606,8 +665,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         return async_get_sessions(self.hass).get(self._entry_id)
 
     def _panel_name(self) -> str:
-        from .device import panel_display_name
-
         entry = self._entry()
         return panel_display_name(self.hass, entry) if entry else str(self._entry_id)
 
@@ -615,6 +672,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         if self._entry_id is None:
             return None
         return self.hass.config_entries.async_get_entry(self._entry_id)
+
+    def _still_serves(self, entry: ConfigEntry | None) -> bool:
+        """Whether the entry a read began for was neither removed nor disabled."""
+        return self._entry() is entry and (entry is None or entry.disabled_by is None)
 
     @callback
     def async_follow_session(self) -> Callable[[], None]:
@@ -945,6 +1006,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     ):
                         self._follow_managed_address(session, entry)
                     async_delete_address_issue(self.hass, entry.entry_id)
+                    clear_unreachable_install_failure(self.hass, snapshot.health)
             if (
                 isinstance(health, PanelHealth)
                 and session_unavailable
@@ -953,8 +1015,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             ):
                 # A snapshot deadline also covers optional diagnostics. Keep the
                 # health this same panel just answered, without another request.
-                await self._async_clear_update_failure(health, is_current=probe_current)
+                await self._async_clear_update_failure(
+                    health, is_current=probe_current, observed_renderer=None
+                )
                 if probe_current():
+                    clear_unreachable_install_failure(self.hass, health)
                     self.identity_mismatch = False
                     snapshot = PanelSnapshot(
                         health=health, status=None, status_error="unavailable"
@@ -972,6 +1037,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             if withheld and entry is not None and probe_current():
                 self._report(entry, *withheld[-1])
             self._vendor_recovery.observe(snapshot)
+            self._maybe_observe_shelly_overlay(snapshot)
             await self._async_keep_recovery(snapshot)
             return snapshot
         if (
@@ -991,13 +1057,59 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # stays current until the poll actually loses proof.
         self._reachability = self._address_revision, False
         snapshot = await self._async_poll_address()
+        if self._no_session_since is not None and self._asks_for_new_account(snapshot):
+            # Home Assistant answered it, and an administrator has its Repair.
+            # The wait starts again, so a fault that follows is still reported.
+            self._no_session_since = dt_util.utcnow()
         if self._awaiting_session() and (entry := self._entry()) is not None:
-            await self._saved_account.async_read(
+            answered = await self._saved_account.async_read(
                 self.client, entry.title, snapshot.status
             )
+            if answered:
+                async_retire_left_ha(
+                    self.hass, entry.entry_id, self._saved_account.address
+                )
         self._vendor_recovery.observe(snapshot)
+        self._maybe_observe_shelly_overlay(snapshot)
         await self._async_keep_recovery(snapshot)
         return snapshot
+
+    def _maybe_observe_shelly_overlay(self, snapshot: PanelSnapshot) -> None:
+        """Schedule one quiet read-only ADB check per session when state is unknown."""
+        entry = self._entry()
+        if (
+            entry is None
+            or not snapshot.health.setup_complete
+            or not snapshot.health.discovery_id
+            or snapshot.health.discovery_id != entry.unique_id
+            or self.identity_mismatch
+            or self.hass.is_stopping
+        ):
+            return
+        async_reconcile_shelly_overlay_issue(self.hass, entry, snapshot=snapshot)
+        if (
+            not has_shelly_launcher(entry, snapshot=snapshot)
+            or shelly_overlay_shown(entry)
+            or CONF_DEVICE_SETUP_OWED in entry.data
+            or shelly_overlay_observed(entry) is not None
+        ):
+            return
+        session = self._session()
+        key = (
+            snapshot.health.discovery_id,
+            None if session is None else session.token,
+        )
+        if self._shelly_overlay_probe_key == key or (
+            self._shelly_overlay_task is not None
+            and not self._shelly_overlay_task.done()
+        ):
+            return
+        self._shelly_overlay_probe_key = key
+        self._shelly_overlay_task = entry.async_create_background_task(
+            self.hass,
+            async_observe_shelly_overlay(self.hass, entry, snapshot=snapshot),
+            f"{DOMAIN} check Shelly overlay on {entry.title}",
+        )
 
     async def _async_keep_recovery(self, snapshot: PanelSnapshot) -> None:
         """Start a rooted panel's missing helper, at most twice per panel boot.
@@ -1016,13 +1128,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         update or a Repair the owner confirms (device_setup.py), and no on-panel
         approval is ever requested.
         """
-        from . import adb_protocol as adb
-        from . import local_adb
-        from .adb_credentials import AdbCredentialError
-        from .install_network import InstallNetworkError
-        from .panel_operations import claim_panel_operation, release_panel_operation
-        from .vendor_recovery import async_session_observation
-
         health = snapshot.health
         entry = self._entry()
         recorded = None if entry is None else entry.data.get(CONF_DEVICE_SETUP)
@@ -1163,6 +1268,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             await self._async_clear_update_failure(
                 health,
                 webview_completed=_webview_done(status),
+                observed_renderer=running_renderer(status),
                 read_home_proof=partial(
                     carrier.async_get_status, home_proof=True, session=session
                 ),
@@ -1174,9 +1280,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     and self._session() is session
                 ),
             )
-        # An entry removed during the awaits above has no owner left to clear
-        # a Repair raised from this observation.
-        if self._entry() is not entry:
+        # An entry removed or disabled during the awaits above has no owner left
+        # to clear a Repair raised from this observation.
+        if not self._still_serves(entry):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
             )
@@ -1191,11 +1297,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             entry is not None
             and setup_revision is not None
             and status.device_setup_complete
+            and await async_setup_update_pending(self.hass, entry.entry_id, health)
         ):
-            from .repairs_failure import async_setup_update_pending
-
-            if await async_setup_update_pending(self.hass, entry.entry_id, health):
-                setup_revision = None
+            setup_revision = None
         return PanelSnapshot(
             health=health,
             status=status,
@@ -1274,7 +1378,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             # Recovery fences its own answer (entry, address and session) after
             # its I/O, and moves the address when it adopts one.
             health = await self._async_recover_address(
-                stored_failed=True, withheld=withheld, record_poll=poll
+                stored_failure=outcome, withheld=withheld, record_poll=poll
             )
             if health is None:
                 return None
@@ -1323,10 +1427,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         except HaPaneldError as err:
             recovered = None
             if not retired():
-                self._record_health_poll(_health_failure(err))
+                outcome = _health_failure(err)
+                self._record_health_poll(outcome)
                 self.reachable = False
                 recovered = await self._async_recover_address(
-                    stored_failed=True, record_poll=True
+                    stored_failure=outcome, record_poll=True
                 )
             if recovered is None:
                 # An HTTP status or a dropped reply means something answered.
@@ -1377,7 +1482,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
         def status_current() -> bool:
             return (
-                self._entry() is entry
+                self._still_serves(entry)
                 and self._address_revision == status_revision
                 and self.client.address == status_client_address
                 and (
@@ -1398,8 +1503,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             )
 
         if self._entry_id is not None:
-            await self._async_clear_update_failure(health, is_current=proof_current)
+            await self._async_clear_update_failure(
+                health, is_current=proof_current, observed_renderer=None
+            )
             async_delete_address_issue(self.hass, self._entry_id)
+            clear_unreachable_install_failure(self.hass, health)
             if not self.connected:
                 sessions = async_get_sessions(self.hass)
                 if health.restart is None:
@@ -1419,7 +1527,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             return PanelSnapshot(
                 health=health, status=None, status_error="invalid_response"
             )
-        # An entry removal, move or identity change retires the observation.
+        # Removing, disabling, moving or re-identifying the entry retires the
+        # observation.
         if not status_current():
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
@@ -1428,6 +1537,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             health,
             is_current=proof_current,
             webview_completed=_webview_done(status),
+            observed_renderer=running_renderer(status),
             read_home_proof=partial(self.client.async_get_status, home_proof=True),
             setup_revision=setup_revision if entry is setup_entry else None,
         )
@@ -1472,10 +1582,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # Stamps when the cached health and status were read, for reports.
         super()._async_refresh_finished()
         entry = self._entry()
-        if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
-            from .device_setup import async_observe_completion
-
+        if entry is None:
+            return
+        if CONF_DEVICE_SETUP_OWED in entry.data:
             async_observe_completion(self.hass, entry)
+        if self.last_update_success:
+            async_observe_home(self.hass, entry, self.data.health)
 
     async def _async_clear_update_failure(
         self,
@@ -1483,6 +1595,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
+        observed_renderer: str | RendererNotGiven | None = NOT_GIVEN,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:
@@ -1495,12 +1608,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             health,
             is_current=is_current,
             webview_completed=webview_completed,
+            observed_renderer=observed_renderer,
             read_home_proof=read_home_proof,
             setup_revision=setup_revision,
         )
         if (entry := self._entry()) is not None:
-            from .device_setup import async_confirm_awaited_update
-
             await async_confirm_awaited_update(self.hass, entry, health, is_current)
 
     async def _async_withdraw_update_failure(
@@ -1509,17 +1621,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
+        observed_renderer: str | RendererNotGiven | None = NOT_GIVEN,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:
         if self._entry_id is None:
             return
-        from .repairs_failure import (
-            async_awaited_replacement_pending,
-            async_clear_update_failure_if_installed,
-            async_setup_update_pending,
-            panel_failure_issue_id,
-        )
 
         entry_id = self._entry_id
         issue_id = panel_failure_issue_id(f"update:{entry_id}")
@@ -1604,6 +1711,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             verified_current_code=current_code,
             is_current=is_current,
             webview_completed=webview_completed,
+            observed_renderer=observed_renderer,
             installed_package=health.package,
             verified_successor=verified_successor,
             verified_stable_code=verified_stable_code,
@@ -1653,7 +1761,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     async def _async_recover_address(
         self,
         *,
-        stored_failed: bool = False,
+        stored_failure: str | None = None,
         report: bool = True,
         withheld: list[tuple[str, str]] | None = None,
         record_poll: bool = False,
@@ -1669,16 +1777,20 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         unavailable, which the failed poll already says. A caller that passes
         ``withheld`` gets the report there instead, to raise once the session
         has proved itself live. If the caller just tried the stored endpoint,
-        include that failure with the settled candidate results.
+        ``stored_failure`` is how that failed, recorded with the settled
+        candidate results.
         """
         session = self._session()
         entry = self._entry()
         if entry is None:
             return None
         stored = self.client.address
-        rejected = [stored] if stored_failed else []
+        rejected = [stored] if stored_failure == "identity" else []
+        unanswered = [stored] if stored_failure and not rejected else []
         if not is_installation(entry) or not self._session_owns_address(entry, session):
-            self._record_endpoint_results(entry, rejected=rejected)
+            self._record_endpoint_results(
+                entry, rejected=rejected, unanswered=unanswered
+            )
             return None
         if session is not None:
             hellos = [(session.remote, session.addresses, session.http_port)]
@@ -1698,7 +1810,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             )
         )
         if not candidates:
-            self._record_endpoint_results(entry, rejected=rejected)
+            self._record_endpoint_results(
+                entry, rejected=rejected, unanswered=unanswered
+            )
             if session is not None and report:
                 self._report_or_withhold(
                     entry,
@@ -1732,36 +1846,31 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         chosen: tuple[PanelAddress, PanelHealth] | None = None
         for candidate, health in zip(candidates, answers, strict=True):
             same_panel = health is not None and health.discovery_id == did
-            (accepted if same_panel else rejected).append(candidate)
+            if health is None:
+                unanswered.append(candidate)
+            else:
+                (accepted if same_panel else rejected).append(candidate)
             if (
                 chosen is None
                 and health is not None
                 and (same_panel or reinstalled(self.hass, entry, health))
             ):
                 chosen = candidate, health
+        if chosen is not None or stored_failure is None:
+            # The next refresh does not read these again: the panel is polled
+            # at the endpoint just adopted, or this was the hourly port probe.
+            # Their one failure settles them.
+            rejected += unanswered
+            unanswered = []
 
         if chosen is None:
             if record_poll:
-                self._health_recovery = (
-                    revision,
-                    did,
-                    [
-                        {
-                            "address": str(candidate.base_url.with_path(HEALTH_PATH)),
-                            "outcome": (
-                                _health_failure(failures[candidate])
-                                if candidate in failures
-                                else "identity"
-                                if health is not None
-                                else "failed"
-                            ),
-                        }
-                        for candidate, health in zip(
-                            candidates[:8], answers[:8], strict=True
-                        )
-                    ],
+                self._connection_evidence.record_recovery(
+                    revision, did, candidates, answers, failures
                 )
-            self._record_endpoint_results(entry, rejected=rejected, accepted=accepted)
+            self._record_endpoint_results(
+                entry, rejected=rejected, unanswered=unanswered, accepted=accepted
+            )
             if session is not None and report:
                 self._report_or_withhold(
                     entry,
@@ -1803,8 +1912,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
     @callback
     def _report(self, entry: ConfigEntry, issue: str, session_address: str) -> None:
-        from .device import panel_display_name
-
         if session_manages(self._session()):
             # A session that began during the failed read is a working route.
             return

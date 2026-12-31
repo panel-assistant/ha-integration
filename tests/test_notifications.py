@@ -1,6 +1,7 @@
 """Notify callers create native pending records; panel arrival is best effort."""
 
 from dataclasses import replace
+from datetime import date
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -206,6 +207,11 @@ async def test_native_queue_subscription_and_panel_arrival_share_identity(
         ({"message": "🙂" * 1025}, "invalid"),
         ({"message": "x", "title": "🙂" * 65}, "invalid"),
         ({"message": "x", "data": {"unknown": "x" * 16384}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera."}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera.Front Door"}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera." + "a" * 249}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera.porch\n"}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera.porch\u0661"}}, "invalid"),
     ],
 )
 async def test_unsupported_content_and_invalid_payloads_never_leave_ha(
@@ -224,6 +230,19 @@ async def test_unsupported_content_and_invalid_payloads_never_leave_ha(
         payload,
         error,
     )
+
+
+async def test_a_value_that_cannot_be_sent_is_named(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    payload = {"message": "x", "data": {"when": date(2026, 9, 14)}}
+    raised = await _raised(_call(hass, "notify", _service(entry), payload))
+    assert raised.translation_key == "notification_invalid"
+    assert raised.translation_placeholders == {
+        "reason": "message, title or data contains a value that cannot be sent, "
+        "such as a date"
+    }
 
 
 async def _assert_rejected_payload(
@@ -667,6 +686,56 @@ async def test_same_ha_image_reaches_capable_panel_and_text_reaches_older_one(
     ]
 
 
+@pytest.mark.parametrize(
+    ("capabilities", "features", "entity_id", "carried"),
+    [
+        # An app that plays the camera, one that cannot, and one older still.
+        (["notification_rich_v1"], ["notification_camera_v1"], "camera.porch", True),
+        (["notification_rich_v1"], [], "camera.porch", False),
+        ([], [], "camera.porch", False),
+        # The Companion field names other entities too; the card has no use for them.
+        (["notification_rich_v1"], ["notification_camera_v1"], "light.porch", False),
+        (["notification_rich_v1"], ["notification_camera_v1"], ["camera.a"], False),
+    ],
+)
+async def test_a_camera_reaches_only_an_app_that_plays_it(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    capabilities: list[str],
+    features: list[str],
+    entity_id: Any,
+    carried: bool,
+) -> None:
+    """Every other panel still gets the same card, without the camera."""
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "notifications_v2", *capabilities],
+        features=features,
+    )
+    call = _call(
+        hass,
+        "notify",
+        _service(entry),
+        {"message": "Someone is at the door", "data": {"entity_id": entity_id}},
+    )
+    event = (await _receive(panel.client))["event"]
+    expected = {
+        "id": event["command_id"],
+        "message": "Someone is at the door",
+        "prominence": "passive",
+    }
+    if carried:
+        expected["camera"] = "camera.porch"
+    assert event["notification"] == expected
+    await panel.answer(event["command_id"], "applied")
+    await call
+
+
 ACTIONS_PANEL = ["state", "notifications_v2", "notification_rich_v1"]
 GARAGE: dict[str, Any] = {
     "message": "Garage door open",
@@ -972,27 +1041,24 @@ async def test_one_panels_traffic_never_evicts_another_panels_live_card(
     assert (await _tap(panel, ids[-1], "t", action="OK"))["success"]
 
 
-async def test_a_timed_out_card_cannot_emit_and_its_record_stays_listed(
+async def test_a_button_still_works_when_a_talk_has_outlasted_the_cards_timeout(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
 ) -> None:
+    """The panel takes a card away at its timeout, and keeps it while somebody talks."""
     entry = await _setup(hass, hass_read_only_user.id)
     panel = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
     )
-    notifier = hass.data[DOMAIN]["notifications"]
     timed = {**GARAGE, "data": {**GARAGE["data"], "timeout": 30}}
     nid = (await _deliver(hass, entry, panel, timed))["notification"]["id"]
-    expires = notifier.callbacks[nid].expires_at
-    assert expires is not None and 29 < expires - hass.loop.time() <= 30
     fired = async_capture_events(hass, "mobile_app_notification_action")
-    with patch.object(hass.loop, "time", return_value=expires):
-        assert not (await _tap(panel, nid, "late", action="CLOSE_GARAGE"))["success"]
+    with patch.object(hass.loop, "time", return_value=hass.loop.time() + 45):
+        assert (await _tap(panel, nid, "t", action="CLOSE_GARAGE"))["success"]
     await hass.async_block_till_done()
-    assert fired == [] and nid not in notifier.callbacks
-    assert nid in await _pending(hass, hass_ws_client)
+    assert [event.data["action"] for event in fired] == ["CLOSE_GARAGE"]
 
 
 async def test_several_uri_buttons_are_admitted_like_the_companion_app(

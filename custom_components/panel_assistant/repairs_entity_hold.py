@@ -21,6 +21,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name, sidebar_url
 from .status import PanelStatus
 
 _LOGGER = logging.getLogger(__name__)
@@ -56,7 +57,6 @@ def async_reconcile_entity_hold_issue(
         since.pop(entry.entry_id, None)
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
-    from .device import panel_display_name, sidebar_url
 
     now = dt_util.utcnow()
     if entry.entry_id not in since:

@@ -47,10 +47,8 @@ from custom_components.panel_assistant.adb_credentials import (
     AdbCredential,
     AdbCredentialMissingError,
 )
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-)
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,
@@ -67,6 +65,7 @@ from custom_components.panel_assistant.panel_operations import (
 from custom_components.panel_assistant.status import parse_status_response
 from tests.test_repair_links import assert_repair_links
 
+from .patch_bindings import patch_everywhere
 from .test_transport import (
     DID,
     OTHER_DID,
@@ -381,7 +380,9 @@ def _holding(credential: Any) -> Any:
         if isinstance(credential, Exception)
         else AsyncMock(return_value=credential)
     )
-    return patch.object(adb_credentials, "async_get_durable_adb_credential", answer)
+    return patch_everywhere(
+        f"{adb_credentials.__name__}.async_get_durable_adb_credential", answer
+    )
 
 
 @pytest.fixture
@@ -773,7 +774,7 @@ async def test_closed_adb_changes_nothing_and_tells_the_owner_once(
         assert issue.translation_key == "ha_certificate_untrusted_owner"
         assert_repair_links(issue)
         text = await _text(hass, issue)
-        assert "[Home Assistant address on the panel]" in text
+        assert "Home Assistant address under **Configure**" in text
         assert "cfg-network_adb" not in text
         assert "Panel Assistant could not fix this automatically" in text
         (warning,) = _logged(caplog, logging.WARNING)

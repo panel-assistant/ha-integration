@@ -175,7 +175,10 @@ def panels(draw):
         )
     )
     voice = SimpleNamespace(
-        microphone=microphone, central=draw(st.booleans()), missing=missing
+        microphone=microphone,
+        central=draw(st.booleans()),
+        missing=missing,
+        enabled=draw(st.booleans()),
     )
     return name, SimpleNamespace(
         capabilities=[CAPABILITY_VOICE],
@@ -184,7 +187,7 @@ def panels(draw):
     )
 
 
-def _run_status(rows, phrases):
+def _run_status(rows, phrases, available=()):
     entries = [
         SimpleNamespace(entry_id=f"e{i}", title=name)
         for i, (name, _) in enumerate(rows)
@@ -199,7 +202,7 @@ def _run_status(rows, phrases):
         patch.object(vs, "async_get_sessions", lambda _h: sessions),
         patch.object(vs, "panel_display_name", lambda _h, e: e.title),
     ):
-        return vs._status(hass, phrases)
+        return vs._status(hass, phrases, available)
 
 
 @given(
@@ -207,15 +210,14 @@ def _run_status(rows, phrases):
     st.dictionaries(POOL, st.text(max_size=12), max_size=4),
 )
 def test_status_partitions_microphone_panels_and_sorts_names(rows, phrases):
-    """Each counted microphone panel is in exactly one group, and names are sorted.
+    """Each microphone panel is in one group, or in none while its voice is off.
 
     Promised by ``voice_settings._status``: which panels with a microphone
     follow the settings, which wait and which cannot.
     """
     status = _run_status(rows, phrases)
-    groups = status["following"] + status["waiting"] + status["cannot_follow"]
-    assert status["microphones"] == len(groups)
     expected = {"following": [], "waiting": [], "cannot_follow": []}
+    microphones = 0
     for name, session in rows:
         voice = getattr(session, "voice", None)
         if (
@@ -225,12 +227,14 @@ def test_status_partitions_microphone_panels_and_sorts_names(rows, phrases):
             or (voice.microphone is not None and voice.microphone.presence == "absent")
         ):
             continue
+        microphones += 1
         if not session.voice_central:
             expected["cannot_follow"].append(name)
-        elif not voice.central:
-            expected["waiting"].append(name)
-        else:
+        elif voice.central:
             expected["following"].append(name)
+        elif voice.enabled:
+            expected["waiting"].append(name)
+    assert status["microphones"] == microphones
     for key, names_ in expected.items():
         assert sorted(status[key]) == sorted(names_)
     for key in ("following", "waiting", "cannot_follow"):
@@ -244,14 +248,16 @@ def test_status_partitions_microphone_panels_and_sorts_names(rows, phrases):
 @given(
     st.lists(panels(), max_size=8),
     st.dictionaries(POOL, st.text(max_size=12), max_size=4),
+    st.sets(POOL),
 )
-def test_status_names_missing_words_by_phrase(rows, phrases):
+def test_status_names_missing_words_by_phrase(rows, phrases, available):
     """Words a following panel lacks are shown by phrase, or by id when unknown.
 
-    Promised by ``voice_settings._status`` ``installing`` rows.
+    Promised by ``voice_settings._status``: ``installing`` rows name the words
+    Panel Assistant can send, ``no_copy`` rows the rest.
     """
-    status = _run_status(rows, phrases)
-    expected = {}
+    status = _run_status(rows, phrases, available)
+    expected = {"installing": [], "no_copy": []}
     for name, session in rows:
         if (
             session is not None
@@ -265,15 +271,15 @@ def test_status_names_missing_words_by_phrase(rows, phrases):
             and session.voice.central
             and session.voice.missing
         ):
-            expected.setdefault(name, []).append(
-                [phrases.get(w, w) for w in session.voice.missing]
-            )
-    got = {}
-    for row in status["installing"]:
-        got.setdefault(row["panel"], []).append(row["words"])
-    assert {k: sorted(v) for k, v in got.items()} == {
-        k: sorted(v) for k, v in expected.items()
-    }
+            for key, sendable in (("installing", True), ("no_copy", False)):
+                missing = [
+                    w for w in session.voice.missing if (w in available) is sendable
+                ]
+                if missing:
+                    expected[key].append((name, [phrases.get(w, w) for w in missing]))
+    for key, wanted in expected.items():
+        got = [(row["panel"], row["words"]) for row in status[key]]
+        assert sorted(got) == sorted(wanted)
 
 
 def test_word_id_with_trailing_newline_is_refused():

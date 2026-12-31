@@ -1,14 +1,23 @@
 """Shared pytest fixtures for ha-paneld."""
 
+import asyncio.constants
+import importlib
+import pkgutil
+import sys
+import threading
+import traceback
 from collections.abc import Callable, Generator, Sequence
 from copy import deepcopy
 from functools import cache
 from pathlib import Path
 from shutil import copytree, ignore_patterns
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, NonCallableMock, patch
 
 import pytest
+from aiosendspin.server import push_stream
+from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import get_test_config_dir
 
 # Pin the Home Assistant test client whatever order pytest loads its plugins in:
@@ -16,14 +25,19 @@ from pytest_homeassistant_custom_component.common import get_test_config_dir
 from pytest_homeassistant_custom_component.plugins import (  # noqa: F401
     aiohttp_client,
 )
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
+)
 
+from custom_components import panel_assistant
 from custom_components.panel_assistant import (
     browser_panel,
     config_flow,
+    failure_store,
     feed_coordinator,
+    known_panel_search,
     profile_discovery_runtime,
     profile_library,
-    repairs_failure,
     update_policy,
 )
 from custom_components.panel_assistant.client import (
@@ -32,9 +46,31 @@ from custom_components.panel_assistant.client import (
     PanelSetupState,
 )
 
+from . import CORE_DEPRECATIONS, connection_messages
+
+# Before any test: a module first loaded while a test has replaced a function
+# would keep that stand-in for every later test.
+for _module in pkgutil.iter_modules(panel_assistant.__path__):
+    importlib.import_module(f"{panel_assistant.__name__}.{_module.name}")
+
+# Every real reply has these; Home Assistant's mocked one lacks them on some of
+# the tested versions, and the integration's bounded reader checks both.
+for _name, _value in (("history", ()), ("content_length", None)):
+    if not hasattr(AiohttpClientMockResponse, _name):
+        setattr(AiohttpClientMockResponse, _name, _value)
+
+# Home Assistant's test plugin runs every event loop in asyncio's debug mode, which
+# records the stack of each callback, future and task. Whole stacks took a third of
+# test_transport.py's time. Every debug check stays on. asyncio drops up to three
+# frames of its own, so six still name the line that left a task or timer behind.
+asyncio.constants.DEBUG_STACK_DEPTH = 6
+traceback.extract_stack.__defaults__ = (None, 6)
+
 
 @pytest.fixture(autouse=True)
-def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
+def _no_multicast_sockets(
+    mock_async_zeroconf: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Keep HA's zeroconf dependency at the declared test network boundary.
 
     Discovery tests supply service announcements explicitly. Loading a panel
@@ -42,11 +78,43 @@ def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
     """
     browser = MagicMock()
     browser.async_cancel = AsyncMock()
-    with patch(
-        "custom_components.panel_assistant.profile_discovery_runtime.AsyncServiceBrowser",
-        return_value=browser,
+    monkeypatch.setattr(
+        profile_discovery_runtime,
+        "AsyncServiceBrowser",
+        MagicMock(return_value=browser),
+    )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _converter_threads() -> None:
+    """Start aiosendspin's shared audio threads before a test can.
+
+    They serve every server in the process and never end, so the first test to
+    play audio would be told that it left them behind.
+    """
+    together = threading.Barrier(push_stream._DSP_WORKERS)
+    list(
+        push_stream._DSP_EXECUTOR.map(
+            lambda _: together.wait(5), range(together.parties)
+        )
+    )
+
+
+@pytest.fixture(autouse=True)
+def _no_background_panel_search(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Never arm the background search for known panels, except in its own tests.
+
+    It is on by default and runs 15 minutes after start. A test that moves a
+    frozen clock past that would wait forever for its idle test, whose short
+    sleeps never end while the clock stands still.
+    """
+    if request.path.name not in (
+        "test_known_panel_search.py",
+        "test_upgrade_from_released.py",
     ):
-        yield
+        monkeypatch.setattr(known_panel_search, "async_at_started", lambda *_: None)
 
 
 _stock_profiles = cache(profile_library._stock)
@@ -92,9 +160,9 @@ def _stock_profiles_parsed_once(
     pure-Python parser, which was a third of a loaded entry's setup. Each worker
     still runs the real parser over the real files once and hands every test its
     own copy, so a test that mutates what it gets cannot affect another. The
-    start-cost budget measures a real setup, so it parses every time.
+    cost budgets measure the real parses, so they do every one.
     """
-    if request.path.name == "test_startup_cost.py":
+    if request.path.name in ("test_startup_cost.py", "test_steady_state_cost.py"):
         return
     monkeypatch.setattr(profile_library, "_stock", lambda: deepcopy(_stock_profiles()))
     monkeypatch.setattr(profile_discovery_runtime, "_document_rules", _rules_of)
@@ -131,7 +199,7 @@ def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
     """
 
     async def save_if_current(
-        store: repairs_failure._AcknowledgedStore,
+        store: failure_store._AcknowledgedStore,
         data: dict[str, Any],
         when: Callable[[], bool],
     ) -> bool:
@@ -141,27 +209,52 @@ def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
         return True
 
     with patch.object(
-        repairs_failure._AcknowledgedStore, "async_save_if_current", save_if_current
+        failure_store._AcknowledgedStore, "async_save_if_current", save_if_current
     ):
         yield hass_storage
 
 
+@pytest.fixture
+def fill_disk(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+    """Make direct saves of a key raise, as Core 2027.1 does on a full disk.
+
+    Standing in for the raise here keeps the older supported Cores, which log it,
+    testing the same promise.
+    """
+
+    def fill(key: str) -> None:
+        save = Store.async_save
+
+        async def full(self: Store[Any], data: Any) -> None:
+            if self.key.startswith(key):
+                raise WriteError(f"controlled full disk for {self.key}")
+            await save(self, data)
+
+        monkeypatch.setattr(Store, "async_save", full)
+
+    return fill
+
+
+@pytest.fixture
+def load_registries(request: pytest.FixtureRequest) -> bool:
+    """Only tests that ask for Core, directly or via a fixture, need registries."""
+    return "hass" in request.fixturenames
+
+
 @pytest.fixture(autouse=True)
-def _enable_custom_integrations(
-    enable_custom_integrations: None,
-) -> Generator[None]:
-    """Allow Home Assistant to load the integration under test."""
-    yield
+def _enable_custom_integrations(request: pytest.FixtureRequest) -> None:
+    """Keep Core's loop, time zone and teardown checks in every test."""
+    # A static dependency here adds hass to every test's fixture list.
+    # Request it after load_registries can see the test's own dependencies.
+    request.getfixturevalue("enable_custom_integrations")
 
 
 @pytest.fixture(autouse=True)
 def _prerelease_panel_assistant(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run as a pre-release Panel Assistant unless a test says otherwise.
 
-    The update fixtures offer pre-release panel builds, which a stable Panel
-    Assistant admits only on a panel's opt-in. Pinning the channel here keeps the
-    suite independent of the release being numbered; the stable channel has its
-    own tests that set the version explicitly.
+    The update fixtures offer pre-release panel builds. Pin the channel
+    independently of the manifest and set a stable version in channel tests.
     """
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.0.0-test")
 
@@ -179,6 +272,8 @@ def _no_stable_release_from_github(
         "test_lan_staged_update.py",
         "test_session_first.py",
         "test_session_update.py",
+        "test_steady_state_cost.py",
+        "test_upgrade_from_released.py",
     ) and request.node.name != (
         "test_coordinator_routes_by_package_and_ignores_the_old_app"
     ):
@@ -208,7 +303,11 @@ def _stub_panel_update_operation_in_lifecycle_tests(
     """Keep lifecycle tests on their declared local panel fixtures."""
     # Both of these exercise the real client contract rather than a flow that
     # merely needs a panel to answer, so stubbing it out would test the stub.
-    if request.path.name not in {"test_client.py", "test_ha_url.py"}:
+    if request.path.name not in {
+        "test_client.py",
+        "test_ha_url.py",
+        "test_upgrade_from_released.py",
+    }:
         monkeypatch.setattr(
             HaPaneldClient,
             "async_get_panel_install_status",
@@ -248,6 +347,7 @@ def _no_saved_foreign_account_unless_served(
         "test_client.py",
         "test_ha_url.py",
         "test_foreign_ha.py",
+        "test_upgrade_from_released.py",
     }:
         monkeypatch.setattr(
             HaPaneldClient,
@@ -269,7 +369,10 @@ def _profile_following_only_with_its_native_endpoint(
     Worker tests construct their own real owner; only runtime construction is
     replaced here, so their convergence and native Auto checks stay intact.
     """
-    if request.path.name != "test_profile_runtime.py":
+    if request.path.name not in (
+        "test_profile_runtime.py",
+        "test_upgrade_from_released.py",
+    ):
         from custom_components.panel_assistant import profile_runtime
 
         monkeypatch.setattr(
@@ -277,6 +380,75 @@ def _profile_following_only_with_its_native_endpoint(
             "ProfileConvergence",
             MagicMock(return_value=MagicMock(spec=profile_runtime.ProfileConvergence)),
         )
+
+
+@pytest.fixture(autouse=True)
+def _panel_messages_are_the_shared_ones(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[None]:
+    """Fail a test in which Panel Assistant sends a panel an unlisted message."""
+    found = connection_messages.watch(monkeypatch)
+    yield
+    assert found == [], "not in tests/fixtures/connection_messages_v5.json"
+
+
+def _stand_ins() -> set[str]:
+    """What tests have put in the place of Panel Assistant's own code."""
+
+    def ours(value: Any) -> bool:
+        module = getattr(getattr(value, "__func__", value), "__module__", None)
+        return isinstance(value, NonCallableMock) or str(module).startswith("tests.")
+
+    return {
+        f"{holder.__name__}.{name}"
+        for key, module in list(sys.modules.items())
+        if key.startswith("custom_components.panel_assistant")
+        for holder in (
+            module,
+            *(
+                held
+                for held in vars(module).values()
+                if isinstance(held, type) and held.__module__ == key
+            ),
+        )
+        for name, value in list(vars(holder).items())
+        if ours(value)
+    }
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _panel_assistant_is_itself_again() -> Generator[None]:
+    """Fail a file that leaves a stand-in behind, which later files would meet.
+
+    A fixture that uses patch() where its tests use monkeypatch does that: pytest
+    undoes monkeypatch last, which puts the fixture's stand-in back.
+    """
+    before = _stand_ins()
+    yield
+    assert _stand_ins() <= before
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_makereport(
+    call: pytest.CallInfo[None],
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Fail the test after which Home Assistant has blamed Panel Assistant.
+
+    On the report of its teardown, which also covers what the fixtures log as
+    they end, a teardown that fails by itself and a test expected to fail. A
+    deprecated import fails the first test each worker runs.
+    """
+    report = yield
+    if call.when == "teardown" and CORE_DEPRECATIONS.found:
+        found = "\n".join(CORE_DEPRECATIONS.found)
+        CORE_DEPRECATIONS.found.clear()
+        report.outcome = "failed"
+        report.longrepr = (
+            f"Home Assistant blames Panel Assistant:\n{found}\n{report.longrepr or ''}"
+        )
+        if hasattr(report, "wasxfail"):
+            del report.wasxfail
+    return report
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

@@ -27,7 +27,7 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
 )
 from custom_components.panel_assistant.local_account import (
-    _DATA,
+    DATA_LOCAL_ACCOUNTS,
     LocalAccountBinding,
 )
 
@@ -65,7 +65,7 @@ class FakeAuth:
 
 def make_hass(accounts=None, tokens=None):
     return SimpleNamespace(
-        data={_DATA: accounts} if accounts is not None else {},
+        data={DATA_LOCAL_ACCOUNTS: accounts} if accounts is not None else {},
         auth=FakeAuth(tokens or {}),
         config_entries=FakeEntries(),
     )

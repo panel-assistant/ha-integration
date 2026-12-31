@@ -7,12 +7,11 @@ import contextlib
 import errno
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from functools import partial
 from typing import Any, Final, Self
 
 import voluptuous as vol
-from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 from aiohttp import ClientPayloadError, ClientResponseError, ServerDisconnectedError
 from homeassistant.config_entries import (
     SOURCE_IGNORE,
@@ -23,11 +22,9 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import (
     AbortFlow,
-    FlowHandler,
-    FlowResult,
     FlowResultType,
     UnknownFlow,
 )
@@ -45,7 +42,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
-from . import local_adb
+from .adb_authorization import _install_network_error, async_wait_for_adb_allow
 from .adb_credentials import (
     AdbCredentialError,
     async_get_adb_credential,
@@ -57,25 +54,29 @@ from .announced_addresses import hand_over_addresses
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import PANEL_PATH, async_register_browser_panel
 from .client import (
-    CannotConnectError,
     HaPaneldClient,
+    PanelAddress,
+    PanelHealth,
+    normalize_address,
+    refused_as_rest_off,
+)
+from .client_errors import (
+    CannotConnectError,
     HaPaneldError,
     InvalidAddressError,
     InvalidResponseError,
     NoAnswerError,
-    PanelAddress,
-    PanelHealth,
     RequestRefusedError,
-    is_valid_discovery_id,
-    normalize_address,
-    refused_as_rest_off,
 )
 from .const import (
+    _SETUP_POLL_SECONDS,
+    _SETUP_WATCH_SECONDS,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     INSTALL_RECOVERY_PLACEHOLDERS,
     SOURCE_USB_INSTALL,
+    help_address,
     help_url,
 )
 from .device_setup import OWED_INSTALL, async_mark_owed
@@ -85,7 +86,6 @@ from .device_setup import (
     async_request_at_setup as async_request_device_setup_at_setup,
 )
 from .discovery import (
-    CONFIRMED,
     MigrationTarget,
     _apply_discovery_title,
     _entry_holds_its_address,
@@ -97,20 +97,19 @@ from .discovery import (
     async_integration_discovery,
     async_offer_migration_targets,
     async_zeroconf,
-    close_offers,
     closes_when_done,
     configured_entries_for_host,
     markdown_literal,
 )
+from .discovery_cards import CONFIRMED, close_offers
+from .failure_issues import clear_install_failure_of
 from .foreign_ha import async_connected_to_other_ha, async_raise_foreign_ha_issue
 from .ha_url import async_offer_ha_url
-from .identity import (
+from .identity import accept_health, has_historical_owner, reinstalled
+from .identity_records import (
     CONF_INSTALL_IDENTITY,
-    accept_health,
-    has_historical_owner,
     has_local_account_custody,
     is_installation,
-    reinstalled,
 )
 from .install_adb import async_installed_artifact_size, async_preflight_install
 from .install_executor import (
@@ -123,19 +122,23 @@ from .install_network import (
     InstallNetworkError,
     InstallNetworkErrorCode,
     PinnedPanelTarget,
-    async_pin_entry_target,
     async_pin_install_target,
     async_revalidate_install_target,
 )
 from .install_plan import InstallPlanError, build_install_plan
 from .install_receipt import (
     HEALTH_UNREACHABLE_SUBCODE,
+    PANEL_INSTALL_ENDINGS,
     InstallJobConflictError,
     InstallJobError,
     InstallJobReceipt,
     InstallPhase,
     InstallResultCode,
 )
+from .install_renderer import InstallPanel
+from .local_account import async_local_accounts
+from .options_flow import HaPaneldOptionsFlow
+from .panel_names import panel_display_name
 from .provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -148,10 +151,10 @@ from .release import (
 )
 from .release_catalog import async_list_install_choices, async_resolve_install_choice
 from .removed_panels import RemovedPanels, async_load_removed_panels
-from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
-from .repairs_update_route import async_confirm_update_route
+from .renderer_switch import async_use_bundled_engine
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
-from .transport import _panel_did
+from .replacement_flow import ReplacementDialog
+from .status import web_viewer_too_old
 from .transport_binding import (
     BindingRequest,
     async_confirmable_user,
@@ -161,9 +164,11 @@ from .transport_binding import (
 from .update_policy import prereleases_allowed
 from .webview import WEBVIEW_STEP_SECONDS
 
-# The old_app_installed text links to the same steps as its Repair.
+# The old_app_installed text names the same steps as its Repair: a link in an
+# abort, an address in a form error.
 _OLD_APP_PLACEHOLDERS = {
-    "old_app_help_url": help_url("repair", issue=ISSUE_OLD_APP_NEEDS_090)
+    "old_app_help_url": help_url("repair", issue=ISSUE_OLD_APP_NEEDS_090),
+    "old_app_help_address": help_address(f"repair?issue={ISSUE_OLD_APP_NEEDS_090}"),
 }
 _LOGGER = logging.getLogger(__name__)
 
@@ -180,7 +185,6 @@ _FAILED_ABORT_REASONS = {
     InstallResultCode.TRANSPORT_FAILED: "install_transport_failed",
     InstallResultCode.INSTALL_FAILED: "install_package_failed",
     InstallResultCode.LAUNCH_FAILED: "install_launch_failed",
-    InstallResultCode.HEALTH_CHECK_FAILED: "install_health_check_failed",
 }
 _RECOVERY_ABORT_REASONS = {
     InstallResultCode.AMBIGUOUS_MUTATION: "install_ambiguous_mutation",
@@ -197,6 +201,7 @@ _QUIET_ABORTS = frozenset(
         "invalid_discovery",
         "not_panel",
         "reinstall_successful",
+        "replacement_successful",
         "usb_installed",
     }
 )
@@ -208,12 +213,7 @@ _CONF_RELEASE_CANDIDATE = "release_candidate"
 # The recommended stable release's option value. The frontend treats an empty
 # value as unfilled, so a required selector offering "" can never be submitted.
 _STABLE_CHOICE = "stable"
-_SETUP_POLL_SECONDS = 3
-# Long enough to walk to the panel and answer Android's Allow prompt.
-_ADB_APPROVAL_SECONDS = 120.0
-_ADB_ALLOW_POLL_SECONDS = 3.0
 _HOST_PROBE_SECONDS = 3
-_SETUP_WATCH_SECONDS = 60 * 60
 # The install's phases before its browser-engine step, in order, and the
 # share of the progress ring they fill; that step fills the rest.
 _INSTALL_PROGRESS_PHASES = (
@@ -237,17 +237,13 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle an ha-paneld config flow."""
 
     VERSION = 1
-    # 2: the authority option is gone (see ``async_migrate_entry``).
-    # 3: the device setup record (``CONF_DEVICE_SETUP``) is kept.
-    MINOR_VERSION = 3
+    # See async_migrate_entry for the minor version history.
+    MINOR_VERSION = 4
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Return the flow that chooses who owns a panel's commands."""
-        # Imported here: the options flow imports from this module.
-        from .options_flow import HaPaneldOptionsFlow
-
         return HaPaneldOptionsFlow()
 
     _pending_reinstall_entry: ConfigEntry | None = None
@@ -264,6 +260,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     _pending_probe: InstallTargetProbe | None = None
     _pending_probe_state: str | None = None
     _pending_release: ReleaseArtifact | None = None
+    _default_release: ReleaseArtifact | None = None
     _pending_rc_tag: str | None = None
     _pending_install_target: PinnedPanelTarget | None = None
     _pending_job_id: str | None = None
@@ -290,10 +287,16 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     _setup_watch: asyncio.Task[None] | None = None
     _setup_waiter: asyncio.Task[bool] | None = None
     _setup_waited = False
+    _setup_incomplete_panel: tuple[str, str | None] | None = None
+    _device_setup_owed = False
     _release_catalog_error: str | None = None
     _migration_targets: list[MigrationTarget] | None = None
     _migration_target: MigrationTarget | None = None
     _usb_installer_url = ""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._replacement = ReplacementDialog()
 
     def is_matching(self, other_flow: Self) -> bool:
         """Enrich the pending card when the app follows its vendor announcement."""
@@ -378,17 +381,30 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ResultT:
         """Ask the receipt store; an install nobody is advancing never refuses.
 
-        When an unfinished install of the same panel stands in the way, the
-        ones whose time is up, or whose worker cannot run again, are ended and
-        the question is asked once more. One still being advanced is raised to
-        the caller, which offers to carry on with it or cancel it.
+        When an unfinished install of the same panel stands in the way, it is
+        ended if its worker cannot run again, as is every install whose time is
+        up, and the question is asked once more. One still being advanced is raised to
+        the caller, which offers to carry on with it or cancel it; one ended here
+        that may have changed the panel is raised too, to show how it ended.
         """
         try:
             return await attempt()
-        except InstallJobConflictError:
+        except InstallJobConflictError as err:
             executor = await async_get_install_executor(self.hass)
-            if not await executor.async_end_stalled_jobs(stopped_now=True):
+            ended = await executor.async_end_stalled_jobs(
+                stopped_serial=err.receipt.target.adb_serial if err.receipt else None
+            )
+            if not ended:
                 raise
+            for job in ended:
+                if (
+                    err.receipt is not None
+                    and job.job_id == err.receipt.job_id
+                    and _may_have_changed_the_panel(job)
+                ):
+                    # The panel may still be installing: its owner is told to
+                    # look first, and the next attempt starts.
+                    raise InstallJobConflictError(job) from err
             return await attempt()
 
     async def _async_show_unfinished_install(
@@ -411,6 +427,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if receipt is None:
             self._refusal_cause = "unfinished install unknown"
             return self._show_add_panel_form(typed, {"base": "install_receipt_error"})
+        if receipt.is_terminal:
+            self._pending_job_id = receipt.job_id
+            return await self.async_step_install_result()
         self._unfinished_job_id = receipt.job_id
         self._unfinished_input = typed
         try:
@@ -496,7 +515,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="install_receipt_error")
         if receipt is None or self._unfinished_input is None:
             return self.async_abort(reason="unknown")
-        if receipt.is_terminal:
+        if receipt.is_terminal and not _may_have_changed_the_panel(receipt):
             # It ended while the menu was open; nothing owns the panel now.
             return await self.async_step_add_panel(self._unfinished_input)
         return await self._async_show_unfinished_install(
@@ -521,7 +540,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if receipt is None or self._unfinished_input is None:
             return self.async_abort(reason="unknown")
         if receipt.is_terminal:
-            return await self.async_step_add_panel(self._unfinished_input)
+            return await self.async_step_install_unfinished()
         self._reset_pending_panel()
         self._pending_address = normalize_address(receipt.target.address)
         self._pending_install_target = PinnedPanelTarget(
@@ -644,7 +663,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             next(
                 (
                     entry
-                    for entry in self.hass.config_entries.async_entries(DOMAIN)
+                    for entry in self._entries_nearest_first(health)
                     # USB replaces an Ignored card rather than aborting on it.
                     if (
                         health.discovery_id is not None
@@ -820,6 +839,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             state = await self._found_client().async_get_setup_state()
             needs_user = not state.complete
+            if needs_user:
+                self._note_setup_incomplete()
         except RequestRefusedError as err:
             if removed is not None and refused_as_rest_off(err):
                 return await self.async_step_reconnect_removed()
@@ -854,7 +875,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         ):
             return None
-        from .local_account import async_local_accounts
 
         # After removing the last entry, the integration may not have started
         # on this Core boot. Let explicit Add recover that panel's removal.
@@ -977,7 +997,13 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         # Only this wait's own reads say why it ended.
         self._setup_refusal = None
         # Inside the wait, so closing the dialog cancels the offer too.
-        await async_offer_ha_url(self.hass, client)
+        if await async_offer_ha_url(self.hass, client) in (
+            "handed_over",
+            "handed_over_without_url",
+            "handover_unsupported",
+            "handover_refused",
+        ):
+            self._note_setup_incomplete()
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         if self._setup_waited:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
@@ -986,6 +1012,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             try:
                 if await client.async_get_setup_complete():
                     return True
+                self._note_setup_incomplete()
             except RequestRefusedError as err:
                 # A refusal is not "not finished yet": the form names it.
                 self._setup_refusal = err
@@ -1015,6 +1042,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 refusal, complete = err, False
             except HaPaneldError:
                 complete = False
+            else:
+                if not complete:
+                    self._note_setup_incomplete()
             self._setup_refusal = refusal
             if complete:
                 if self._after_panel_setup_step() == "install_result":
@@ -1028,8 +1058,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # Submit can never get past a refusal unless the person and the
             # log are told what the panel answered.
             self._refusal_cause = refusal
-            errors["base"] = "panel_setup_refused"
-            placeholders["refusal"] = str(refusal)
+            if refused_as_rest_off(refusal):
+                errors["base"] = "panel_setup_rest_api_off"
+            else:
+                errors["base"] = "panel_setup_refused"
+                placeholders["refusal"] = str(refusal)
         return self.async_show_form(
             step_id="panel_setup_check",
             data_schema=vol.Schema({}),
@@ -1037,17 +1070,62 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def _async_unblock_dashboard(
+        self, client: HaPaneldClient, *, awaits_web_viewer: bool
+    ) -> bool:
+        """Try to give a panel stuck on its WebView its own browser engine.
+
+        The USB installer sends the default build and cannot exchange it, so
+        its watcher does, over the network ADB that install approved. Waiting
+        until the panel says so keeps the owner's setup wizard undisturbed.
+        Return whether to poll again after a restart or a failed attempt.
+        """
+        try:
+            status = await client.async_get_status()
+            if not awaits_web_viewer and not web_viewer_too_old(status):
+                return False
+            launch = await async_use_bundled_engine(
+                self.hass,
+                await async_pin_install_target(self.hass, client.address),
+                await client.async_get_health(),
+                status.webview,
+            )
+            return not awaits_web_viewer or launch is not None
+        except HaPaneldError:
+            return awaits_web_viewer
+        except Exception as err:
+            _LOGGER.warning(
+                "The panel's own browser engine could not be installed: "
+                "panel=%s cause=%s",
+                client.address.stored_value,
+                getattr(err, "code", None) or type(err).__name__,
+            )
+        return True
+
     async def _async_watch_setup(self) -> None:
         """Move the flow on by itself as soon as the panel reports setup done."""
         client = self._found_client()
+        engine_tries, engine_after = _ENGINE_TRIES, 0.0
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         while asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
             try:
-                complete = await client.async_get_setup_complete()
+                state = await client.async_get_setup_state()
             except HaPaneldError:
                 continue
-            if complete:
+            # The last answer completes the wizard even when the dashboard
+            # cannot open. Give the replacement app a chance before adding it.
+            if engine_tries and (not state.complete or state.awaits_web_viewer):
+                now = asyncio.get_running_loop().time()
+                if now < engine_after:
+                    continue
+                if await self._async_unblock_dashboard(
+                    client, awaits_web_viewer=state.awaits_web_viewer
+                ):
+                    engine_tries -= 1
+                    engine_after = now + _ENGINE_RETRY_SECONDS
+                    continue
+            if state.complete:
                 # USB may finish its background flow inside this callback.
                 # Removing that completed flow must not cancel its own watcher.
                 self._setup_watch = None
@@ -1098,6 +1176,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_job_id = None
         self._authorization_errors = None
         self._typed_address = None
+        self._setup_waited = False
+        self._setup_incomplete_panel = None
+        self._device_setup_owed = False
+        self._replacement.reset()
 
     async def async_step_add_panel(
         self, user_input: dict[str, Any] | None = None
@@ -1264,7 +1346,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if custom_port or target is None:
             return self._show_add_panel_form(
                 user_input,
-                {"base": "invalid_install_address"},
+                {"base": "custom_port_no_panel"},
                 cause=f"port_{address.port}={app_port}",
             )
 
@@ -1393,20 +1475,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._show_choose_version(
                 {_CONF_RELEASE_CANDIDATE: "invalid_release_candidate"}
             )
-        if tag == "" and not releases:
-            return self._show_choose_version({"base": "release_selection_required"})
         self._pending_rc_tag = tag or None
         try:
-            self._pending_release = await async_resolve_install_choice(
+            self._default_release = await async_resolve_install_choice(
                 self.hass, self._pending_rc_tag
             )
+            self._pending_release = self._default_release
         except ReleaseResolutionError:
             return self._show_choose_version({"base": "cannot_resolve_release"})
         except Exception:
             _LOGGER.exception("Unexpected exception while resolving ha-paneld release")
             return self._show_choose_version({"base": "unknown"})
         if self._pending_release.descriptor is None:
-            return self._show_release_preview_only()
+            return self._show_choose_version({"base": "cannot_resolve_release"})
         if self._pending_probe_state == "adb_unauthorized":
             return await self._async_authorize_adb()
         return await self._async_show_install_candidate_preview()
@@ -1531,6 +1612,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 if self._pending_address is not None
                 else "",
                 **INSTALL_RECOVERY_PLACEHOLDERS,
+                **_OLD_APP_PLACEHOLDERS,
             },
             errors=errors,
         )
@@ -1543,11 +1625,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._pending_address is None
             or self._pending_probe is None
             or self._pending_release is None
+            or self._pending_release.descriptor is None
             or self._pending_install_target is None
         ):
             return self.async_abort(reason="unknown")
-        if self._pending_release.descriptor is None:
-            return self._show_release_preview_only()
         if user_input is None:
             return await self._async_show_install_candidate_preview()
 
@@ -1600,6 +1681,18 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             )
 
+        if self._default_release is not None:
+            try:
+                selected = self._install_build(probe)
+            except ReleaseResolutionError as err:
+                self._refusal_cause = err
+                return self._show_choose_version({"base": "cannot_resolve_release"})
+            if selected.sha256 != self._pending_release.sha256:
+                self._pending_probe = probe
+                return await self._async_show_install_candidate_preview(
+                    {"base": "install_candidate_changed"}
+                )
+
         if probe.state is InstallTargetState.INSTALLED:
             adb_target = probe.adb_target(target.pinned)
             assert adb_target is not None
@@ -1639,15 +1732,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 expected_rc_tag=self._pending_rc_tag,
             )
             manager = await async_get_install_job_manager(self.hass)
-            receipt, _created = await self._async_unblocked(
-                partial(
-                    manager.async_create_or_join,
-                    plan.target,
-                    plan.artifact,
-                    plan.plan_sha256,
-                    plan.adb_credential_id,
+            executor = await async_get_install_executor(self.hass)
+            try:
+                receipt, _created = await self._async_unblocked(
+                    partial(
+                        manager.async_create_or_join,
+                        plan.target,
+                        plan.artifact,
+                        plan.plan_sha256,
+                        plan.adb_credential_id,
+                    )
                 )
-            )
+            finally:
+                executor.async_look_soon()
         except InstallJobConflictError as err:
             # The panel's serial is known only now, so this is where a second
             # card, or another address of the same panel, meets its install.
@@ -1671,6 +1768,18 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_job_id = receipt.job_id
         return await self._async_show_install_progress(receipt)
 
+    def _install_build(self, probe: InstallTargetProbe) -> ReleaseArtifact:
+        assert self._default_release is not None
+        panel = InstallPanel(
+            probe.model or "",
+            probe.device_name,
+            (probe.primary_abi or "",),
+            probe.android_sdk,
+            probe.available_bytes,
+            self._pending_reinstall_entry,
+        )
+        return panel.select(self.hass, self._default_release)
+
     async def _async_show_install_candidate_preview(
         self, errors: dict[str, str] | None = None
     ) -> ConfigFlowResult:
@@ -1678,12 +1787,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._pending_address is not None
         assert self._pending_probe is not None
         assert self._pending_release is not None
+        if self._default_release is not None:
+            try:
+                self._pending_release = self._install_build(self._pending_probe)
+            except ReleaseResolutionError as err:
+                self._refusal_cause = err
+                return self._show_choose_version({"base": "cannot_resolve_release"})
         placeholders = _install_candidate_placeholders(self._pending_probe)
         assert placeholders is not None
         placeholders.update(
             {
                 "address": self._pending_address.stored_value,
-                "version": self._pending_release.version,
+                "version": self._pending_release.version
+                + (" (GeckoView)" if self._pending_release.renderer == "gecko" else ""),
                 "tag": self._pending_release.tag,
                 "sha256": self._pending_release.sha256,
                 "portal_note": await self._async_portal_note(),
@@ -1700,7 +1816,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._pending_reinstall_entry is not None:
             # Say which entry the panel rejoins; a fresh address keeps its text.
             step_id = step_id.replace("confirm_install_", "confirm_reinstall_")
-            placeholders["entry_title"] = self._pending_reinstall_entry.title
+            placeholders["entry_title"] = panel_display_name(
+                self.hass, self._pending_reinstall_entry
+            )
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({}),
@@ -1744,33 +1862,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         """The release-candidate offer for a panel that rejoins its entry."""
         return await self.async_step_confirm_install_candidate(user_input)
 
-    async def async_step_release_preview_only(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Explain why an authenticated legacy release cannot be installed."""
-        if self._pending_address is None or self._pending_release is None:
-            return self.async_abort(reason="unknown")
-        if user_input is not None:
-            # This release can't be installed here; let the person pick another.
-            self._pending_release = None
-            return self._show_choose_version()
-        return self._show_release_preview_only()
-
-    def _show_release_preview_only(self) -> ConfigFlowResult:
-        """Present an authenticated release that lacks the signed install contract."""
-        assert self._pending_address is not None
-        assert self._pending_release is not None
-        return self.async_show_form(
-            step_id="release_preview_only",
-            data_schema=vol.Schema({}),
-            description_placeholders={
-                "address": self._pending_address.stored_value,
-                "version": self._pending_release.version,
-                "tag": self._pending_release.tag,
-                "sha256": self._pending_release.sha256,
-            },
-        )
-
     async def _async_show_install_progress(
         self, receipt: InstallJobReceipt
     ) -> ConfigFlowResult:
@@ -1811,7 +1902,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # here would loop. A job it will never advance is ended instead,
             # so its result is shown and the panel is free for a new attempt.
             try:
-                ended = await executor.async_end_stalled_jobs(stopped_now=True)
+                ended = await executor.async_end_stalled_jobs(
+                    stopped_serial=receipt.target.adb_serial
+                )
             except InstallJobError as err:
                 self._refusal_cause = err
                 ended = ()
@@ -1824,7 +1917,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="install_worker_stopped")
         self._progress_action = "installing"
         self._progress_waiter = self.hass.async_create_task(
-            executor.async_wait(receipt.job_id, until_webview=True),
+            executor.async_wait(receipt.job_id, while_step="installing"),
             f"wait for ha-paneld install {receipt.job_id}",
         )
         if self._progress_ticker is None or self._progress_ticker.done():
@@ -1863,7 +1956,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 (_INSTALL_PROGRESS_PHASES.index(phase) + 1)
                 / len(_INSTALL_PROGRESS_PHASES)
             )
-            if executor.is_updating_webview(job_id):
+            if executor.dialog_step(job_id) == "updating_webview":
                 webview_started = webview_started or loop.time()
                 fraction = _INSTALL_APP_SHARE + (1 - _INSTALL_APP_SHARE) * min(
                     (loop.time() - webview_started) / WEBVIEW_STEP_SECONDS, 0.95
@@ -1885,14 +1978,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             waiter is not None
             and waiter.done()
             and executor is not None
-            and self._progress_action == "installing"
-            and executor.is_updating_webview(self._pending_job_id)
+            and (step := executor.dialog_step(self._pending_job_id)) is not None
+            and step != self._progress_action
         ):
-            # The worker is updating the panel's browser engine; say so, then
-            # wait for the rest of the job.
-            self._progress_action = "updating_webview"
+            # The worker waits for a tap on the panel, or updates its browser
+            # engine; say so, then wait for the rest of the job.
+            self._progress_action = step
             waiter = self._progress_waiter = self.hass.async_create_task(
-                executor.async_wait(self._pending_job_id),
+                executor.async_wait(self._pending_job_id, while_step=step),
                 f"wait for ha-paneld install {self._pending_job_id}",
             )
         if waiter is not None and not waiter.done():
@@ -1957,22 +2050,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_finalize_healthy_install(
         self, receipt: InstallJobReceipt
     ) -> ConfigFlowResult:
-        """Create the entry a healthy receipt proves, under the executor's lease.
-
-        The executor re-proves the panel and owns the lease. This flow owns only
-        what Home Assistant asks of it: the duplicate checks, the entry, and what
-        the person is shown.
-        """
+        """Verify identity and finish entry setup under the executor's lease."""
         if self._flow_removed:
             return self.async_abort(reason="install_worker_stopped")
-        retained = next(
-            (
-                entry
-                for entry in self.hass.config_entries.async_entries(DOMAIN)
-                if entry.data.get(CONF_ADDRESS) == receipt.target.address
-            ),
-            None,
-        )
+        at_address = [
+            entry
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            if entry.data.get(CONF_ADDRESS) == receipt.target.address
+        ]
         executor = self._install_executor
         if executor is None:
             try:
@@ -2006,7 +2091,21 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         if outcome is not FinalizationOutcome.VERIFIED or result.health is None:
             return self.async_abort(reason="install_receipt_error")
-        if self._address_is_configured(receipt.target.address):
+        retained = next(
+            (
+                entry
+                for entry in self._entries_nearest_first(result.health)
+                if entry in at_address
+            ),
+            None,
+        )
+        silent = retained is not None and await self.async_is_silent(
+            retained, result.health
+        )
+        if retained is None or silent:
+            # Not the panel this address had, installed again, but another one.
+            self._pending_reinstall_entry = None
+        if not silent and self._address_is_configured(receipt.target.address):
             # Reuse only the entry that existed before verification, and only
             # when the ordinary identity authority accepts the installed panel.
             if (
@@ -2026,6 +2125,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._pending_reinstall_entry = retained
                 # Owed from here: closing the setup form leaves the Repair.
                 async_mark_owed(self.hass, retained, OWED_INSTALL)
+                if self.source == "repair_finalize":
+                    # No setup dialog will advance this flow. Closing it
+                    # exposes the owed setup Repair through async_remove.
+                    return self.async_abort(reason="reinstall_successful")
                 self._pending_address = normalize_address(receipt.target.address)
                 self._pending_health = result.health
                 return await self.async_step_panel_setup()
@@ -2066,11 +2169,23 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
 
         health = result.health
         did = health.discovery_id
-        known = (
-            self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, did)
-            if did is not None
-            else None
-        )
+        known = self._entry_of(health)
+        if known is None or known.source == SOURCE_IGNORE:
+            try:
+                step = await self._replacement.async_step(
+                    self, self._pending_address, health
+                )
+            except asyncio.CancelledError:
+                executor.release_finalizer(receipt.job_id, self.flow_id)
+                self._finalizer_job_id = None
+                raise
+            if self._flow_removed:
+                step = self.async_abort(reason="install_worker_stopped")  # type: ignore[unreachable]
+            if step is not None:
+                executor.release_finalizer(receipt.job_id, self.flow_id)
+                self._finalizer_job_id = None
+                return step
+            known = self._entry_of(health)
         data: dict[str, Any] = {CONF_ADDRESS: receipt.target.address}
         # Determine account handoff eligibility while historical Ignore still
         # exists and the flow still carries its original discovery identity.
@@ -2079,15 +2194,30 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             and health.installation_identity
             and did is not None
             and known is None
-            and retained is None
             and self._pending_reinstall_entry is None
-            and not self._address_is_configured(receipt.target.address)
+            and (
+                self._replacement.answered
+                or (
+                    retained is None
+                    and not self._address_is_configured(receipt.target.address)
+                )
+            )
             and not has_historical_owner(self.hass, health)
         ):
             data[CONF_LOCAL_ACCOUNT_SETUP_DID] = did
 
+        if self._replacement.takes_place and not self._replacement.is_listed_elsewhere(
+            known
+        ):
+            data[CONF_INSTALL_IDENTITY] = True
+            self._device_setup_owed = True
+            return await self._replacement.async_take_place(
+                self, self._pending_address, data
+            )
         if known is not None and known.source == SOURCE_IGNORE:
-            if self._address_is_configured(receipt.target.address):
+            if not self._replacement.answered and self._address_is_configured(
+                receipt.target.address
+            ):
                 executor.release_finalizer(receipt.job_id, self.flow_id)
                 self._finalizer_job_id = None
                 return self.async_abort(reason="already_configured")
@@ -2117,6 +2247,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             known = await self.async_set_unique_id(did, raise_on_progress=False)
             if health.installation_identity:
                 data[CONF_INSTALL_IDENTITY] = True
+        elif self.unique_id is not None:
+            # An earlier look in this window left another panel's.
+            await self.async_set_unique_id(None)
         if known is not None:
             if known.source == SOURCE_IGNORE:
                 executor.release_finalizer(receipt.job_id, self.flow_id)
@@ -2133,7 +2266,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             close_offers(self.hass, receipt.target.address, self.flow_id, pressed=True)
             self._owe_device_setup(known)
             return self.async_abort(reason="already_configured")
-        if self._address_is_configured(receipt.target.address):
+        if not self._replacement.answered and self._address_is_configured(
+            receipt.target.address
+        ):
             executor.release_finalizer(receipt.job_id, self.flow_id)
             self._finalizer_job_id = None
             return self.async_abort(reason="already_configured")
@@ -2182,25 +2317,31 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 executor.release_finalizer(job_id, self.flow_id)
             self._finalizer_job_id = None
         result = await super().async_on_create_entry(result)
-        if isinstance(entry, ConfigEntry) and (
-            job_id is not None or self.source == SOURCE_USB_INSTALL
-        ):
-            self._owe_device_setup(entry)
-        if isinstance(entry, ConfigEntry) and isinstance(
-            address := entry.data.get(CONF_ADDRESS), str
-        ):
-            client = HaPaneldClient(
-                async_get_clientsession(self.hass), normalize_address(address)
-            )
-            if await async_connected_to_other_ha(
-                self.hass, client
-            ) and async_raise_foreign_ha_issue(self.hass, entry):
+        if isinstance(entry, ConfigEntry):
+            if job_id is not None or self.source == SOURCE_USB_INSTALL:
+                self._device_setup_owed = True
+            if await self._async_panel_added(entry):
                 result["description"] = "another_home_assistant"
         # No options flow follows: Home Assistant's dialog opens a new options
         # flow for one, so the owner met the panel's menu, and the flow made
         # here was never closed. The panel signs in by itself once its setup
         # is done, which binds the account it signs in as.
         return result
+
+    async def _async_panel_added(self, entry: ConfigEntry) -> bool:
+        """Start the owed setup; say whether another Home Assistant has the panel."""
+        if self._device_setup_owed:
+            self._owe_device_setup(entry)
+        address = entry.data.get(CONF_ADDRESS)
+        if not isinstance(address, str):
+            return False
+        client = HaPaneldClient(
+            async_get_clientsession(self.hass), normalize_address(address)
+        )
+        other = await async_connected_to_other_ha(self.hass, client)
+        return other is not None and async_raise_foreign_ha_issue(
+            self.hass, entry, other
+        )
 
     def async_remove(self) -> None:
         """Detach this UI flow without cancelling the process-owned worker."""
@@ -2228,14 +2369,53 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         super().async_remove()
 
-    def _owe_device_setup(self, entry: ConfigEntry | None) -> None:
-        """The install the owner started owes its panel the device setup pass.
+    def _note_setup_incomplete(
+        self,
+        address: PanelAddress | None = None,
+        health: PanelHealth | None = None,
+    ) -> None:
+        """Record a confirmed incomplete setup reading for this panel."""
+        addr = address or self._pending_address
+        hlth = health or self._pending_health
+        if addr is not None and hlth is not None:
+            self._setup_incomplete_panel = (addr.stored_value, hlth.discovery_id)
 
-        Only an install reaches here, once the panel reports its own setup
-        complete; adding a panel whose app was already installed does not.
+    def _owes_device_setup(self, address: PanelAddress, health: PanelHealth) -> bool:
+        """Whether adding this panel owes it the post-install setup pass.
+
+        Covers network installs, USB handover, and a panel added by its
+        address whose first-run install setup never finished (pending HOME
+        takeover from an offline USB install, or a confirmed incomplete setup
+        read for this panel in this flow). Never fires for a Zeroconf
+        discovery card, which promises no panel settings will change.
+        """
+        if self._finalizer_job_id is not None or self.source == SOURCE_USB_INSTALL:
+            return True
+        if self.source != SOURCE_USER:
+            return False
+        return health.home_pending or self._setup_incomplete_panel == (
+            address.stored_value,
+            health.discovery_id,
+        )
+
+    def _owe_device_setup(self, entry: ConfigEntry | None) -> None:
+        """Record and start the post-install setup pass for an owed panel.
+
+        Reached once an install, USB handover, or add-by-address panel with
+        pending HOME or confirmed incomplete setup reports setup complete.
         """
         if entry is not None:
             async_request_device_setup(self.hass, entry, OWED_INSTALL)
+
+    def _entries_nearest_first(self, health: PanelHealth) -> list[ConfigEntry]:
+        """Every entry, this panel's own before a silent one at its address."""
+        return sorted(
+            self.hass.config_entries.async_entries(DOMAIN),
+            key=lambda entry: (
+                entry.unique_id != health.discovery_id
+                and not reinstalled(self.hass, entry, health)
+            ),
+        )
 
     def _address_is_configured(self, address: str) -> bool:
         """Check the configured host without contacting the panel."""
@@ -2251,7 +2431,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         A panel that has not asked yet is bound when it does. A new panel on
         the old app id is refused: this release cannot move it.
         """
-        for existing in self.hass.config_entries.async_entries(DOMAIN):
+        for existing in self._entries_nearest_first(health):
             if (
                 reinstalled(self.hass, existing, health)
                 and not (
@@ -2269,6 +2449,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="already_configured")
             if existing.data.get(CONF_ADDRESS) == address.stored_value:
                 accepted = accept_health(self.hass, existing, health)
+                if not accepted and await self.async_is_silent(existing, health):
+                    self._pending_reinstall_entry = None
+                    continue
                 if (
                     existing is not self._pending_reinstall_entry
                     or self._pending_job_id is None
@@ -2276,7 +2459,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     return self.async_abort(reason="already_configured")
                 if not accepted:
                     return self.async_abort(reason="reinstall_identity_mismatch")
-                return self._async_finish_panel_entry(address, health)
+                return await self._async_finish_panel_entry(address, health)
         # A panel that reports its identity is known by it. Adding a known panel
         # again, at the address it has moved to, repairs its entry's stored
         # address rather than creating a second entry for one panel: health at
@@ -2315,6 +2498,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured(
                     updates={CONF_ADDRESS: address.stored_value}, reload_on_update=False
                 )
+        elif self.unique_id is not None:
+            # An earlier look in this window left another panel's.
+            await self.async_set_unique_id(None)
         if runs_old_app(health):
             return self.async_abort(
                 reason="old_app_installed",
@@ -2327,7 +2513,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             requires_proof = removed.managed(did)
             if not requires_proof:
                 self._setup_refusal = None
-                setup_complete = await self._async_new_panel_setup_complete(address)
+                setup_complete = await self._async_new_panel_setup_complete(
+                    address, health
+                )
             request = async_fresh_binding_request(self.hass, did)
             if not setup_complete and (
                 requires_proof
@@ -2341,19 +2529,51 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     and await self._async_confirm_readd_request(did, request)
                     and did in removed
                 ):
-                    return self._async_finish_panel_entry(
+                    return await self._async_finish_panel_entry(
                         address, health, request.user_id
                     )
                 return await self.async_step_reconnect_removed()
         else:
-            setup_complete = await self._async_new_panel_setup_complete(address)
+            setup_complete = await self._async_new_panel_setup_complete(address, health)
         if not setup_complete:
             self._pending_address = address
             self._pending_health = health
             return await self.async_step_panel_setup()
-        return self._async_finish_panel_entry(
+        return await self._async_finish_panel_entry(
             address, health, await self._async_asking_user_id(health)
         )
+
+    def _entry_of(self, health: PanelHealth) -> ConfigEntry | None:
+        """The entry with this panel's identity, which may be an ignored card's."""
+        if health.discovery_id is None:
+            return None
+        return self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, health.discovery_id
+        )
+
+    async def async_is_silent(self, entry: ConfigEntry, health: PanelHealth) -> bool:
+        """Whether this entry's own panel is gone from the address it had."""
+        return not reinstalled(
+            self.hass, entry, health
+        ) and entry.entry_id in await self._replacement.async_places_for(self, health)
+
+    async def async_step_replaces(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        self._replacement.choose(user_input)
+        return await self._async_look_again()
+
+    async def async_step_replace_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        self._replacement.confirm(user_input)
+        return await self._async_look_again()
+
+    async def _async_look_again(self) -> ConfigFlowResult:
+        """Repeat every check of the panel: a form can stay open for days."""
+        if self._after_panel_setup_step() == "install_result":
+            return await self.async_step_install_result()
+        return await self.async_step_connect_found()
 
     async def _async_confirm_readd_request(
         self, did: str, request: BindingRequest
@@ -2380,11 +2600,21 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             and async_fresh_binding_request(self.hass, did) is request
         )
 
-    async def _async_new_panel_setup_complete(self, address: PanelAddress) -> bool:
-        """Require the panel's own durable completion before adding its device."""
+    async def _async_new_panel_setup_complete(
+        self, address: PanelAddress, health: PanelHealth | None = None
+    ) -> bool:
+        """Require that the panel's setup has no question left before adding it."""
+        # A router alias may be refused by the panel. Read setup where
+        # health answered, keeping the typed name for setup tracking.
+        target = self._pending_install_target
+        read_at = (
+            target.pinned
+            if target is not None and target.original == address
+            else address
+        )
         try:
             state = await HaPaneldClient(
-                async_get_clientsession(self.hass), address
+                async_get_clientsession(self.hass), read_at
             ).async_get_setup_state()
         except RequestRefusedError as err:
             # The setup form that follows shows it and logs it.
@@ -2392,6 +2622,16 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return False
         except HaPaneldError:
             return False
+        # USB can first reach the panel after the last answer. The watcher
+        # returns here with a pending address even if no replacement fits.
+        if (
+            self.source == SOURCE_USB_INSTALL
+            and self._pending_address is None
+            and state.awaits_web_viewer
+        ):
+            return False
+        if not state.complete:
+            self._note_setup_incomplete(address, health)
         return state.complete
 
     async def _async_asking_user_id(self, health: PanelHealth) -> str | None:
@@ -2407,15 +2647,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         user = await async_confirmable_user(self.hass, request.user_id)
         return None if user is None else user.id
 
-    def _async_finish_panel_entry(
+    async def _async_finish_panel_entry(
         self,
         address: PanelAddress,
         health: PanelHealth,
         user_id: str | None = None,
     ) -> ConfigFlowResult:
         """Create the entry, bound to the panel's account or to none yet."""
-        async_discard_binding_request(self.hass, health.discovery_id)
         retained = self._pending_reinstall_entry
+        if retained is None and (
+            step := await self._replacement.async_step(self, address, health)
+        ):
+            return step
+        async_discard_binding_request(self.hass, health.discovery_id)
         if self._pending_job_id is not None and retained is not None:
             if (
                 self.hass.config_entries.async_get_entry(retained.entry_id)
@@ -2438,13 +2682,15 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             if self.unique_id is not None
             else None
         )
+        if self._replacement.is_listed_elsewhere(known):
+            # Core would delete that entry to make way for this one.
+            return self.async_abort(reason="already_configured")
+        self._device_setup_owed = self._owes_device_setup(address, health)
         if known is not None and known.source == SOURCE_IGNORE:
             # Core skips async_on_create_entry when it replaces Ignore. The
             # explicit flow is committing now, so its other cards can close.
             close_offers(self.hass, address.stored_value, self.flow_id, pressed=True)
-            if known.unique_id is not None and (
-                self._finalizer_job_id is not None or self.source == SOURCE_USB_INSTALL
-            ):
+            if known.unique_id is not None and self._device_setup_owed:
                 # The install still owes the panel its pass, which the new
                 # entry's first setup starts.
                 async_request_device_setup_at_setup(self.hass, known.unique_id)
@@ -2453,6 +2699,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # that install's Repair no longer holds. Matched by the serial the
             # app reports, never by address: an address can be another panel.
             clear_install_failure_of(self.hass, health.adb_serial)
+        if self._replacement.takes_place:
+            return await self._replacement.async_take_place(self, address, data)
         # A discovered panel keeps the name its card promised. A manually added one
         # has no advertisement to read, so it stays on the panel id.
         return self.async_create_entry(
@@ -2468,6 +2716,10 @@ for _name, _step in list(vars(HaPaneldConfigFlow).items()):
 
 
 _FRIENDLY_NAME_MAX_LENGTH = 64
+# How often a USB install tries to replace the build of a panel whose WebView
+# cannot open the dashboard; each try can download the whole app.
+_ENGINE_TRIES: Final = 5
+_ENGINE_RETRY_SECONDS: Final = 60
 # What a probe that finds ADB closed, or no longer allowing this Home
 # Assistant, is shown as once the panel's identity is known.
 _ADB_LOST_ERRORS: Final = {
@@ -2571,16 +2823,12 @@ async def _async_host_answers(address: PanelAddress) -> bool:
     return True
 
 
-def _install_network_error(error: InstallNetworkError) -> str:
-    """Map a privacy-safe network refusal to a translated flow error."""
-    return {
-        InstallNetworkErrorCode.INVALID_HOST: "invalid_install_address",
-        InstallNetworkErrorCode.RESOLUTION_FAILED: "install_resolution_failed",
-        InstallNetworkErrorCode.RESOLUTION_TIMEOUT: "install_resolution_timeout",
-        InstallNetworkErrorCode.TOO_MANY_RESULTS: "install_too_many_addresses",
-        InstallNetworkErrorCode.UNSAFE_TARGET: "unsafe_install_target",
-        InstallNetworkErrorCode.PINNED_TARGET_REMOVED: "install_target_changed",
-    }[error.code]
+def _may_have_changed_the_panel(receipt: InstallJobReceipt) -> bool:
+    """Whether an install ended without knowing what it did to the panel."""
+    return (
+        receipt.phase is InstallPhase.RECOVERY_REQUIRED
+        and receipt.failure_stage is not InstallPhase.HEALTHY_UNCLAIMED
+    )
 
 
 def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
@@ -2593,6 +2841,8 @@ def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
     if receipt.phase is InstallPhase.FAILED:
         if result_code is None:
             return "install_failed"
+        if ending := PANEL_INSTALL_ENDINGS.get(receipt.result_subcode or ""):
+            return ending
         return _FAILED_ABORT_REASONS.get(result_code, "install_failed")
     if receipt.phase is InstallPhase.RECOVERY_REQUIRED:
         if result_code is None:
@@ -2601,236 +2851,3 @@ def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
             return "install_health_unreachable"
         return _RECOVERY_ABORT_REASONS.get(result_code, "install_recovery_required")
     return "install_failed"
-
-
-async def async_wait_for_adb_allow(
-    address: PanelAddress,
-    signer: PythonRSASigner,
-    *,
-    still_requested: Callable[[], bool] | None = None,
-) -> InstallTargetProbe:
-    """Hold one key offer until a fresh connection is trusted.
-
-    Android may deliver a remembered Allow to another transport, leaving the
-    offering connection unopened after the owner allowed. While the offer is
-    pending, fresh connections that never offer the key are probed too, and
-    the first one the panel trusts ends the offer early.
-    """
-
-    async def watch_fresh_connections() -> InstallTargetProbe:
-        try:
-            while True:
-                await asyncio.sleep(_ADB_ALLOW_POLL_SECONDS)
-                fresh = await async_probe_install_target(address, signer)
-                if fresh.state not in (
-                    InstallTargetState.ADB_UNAUTHORIZED,
-                    InstallTargetState.ADB_UNREACHABLE,
-                ):
-                    return fresh
-        finally:
-            # A trusted connection or a failure ends the offer; a cancellation
-            # means the offer already ended.
-            task = asyncio.current_task()
-            if task is not None and not task.cancelling():
-                ends_offer.reschedule(asyncio.get_running_loop().time())
-
-    watcher: asyncio.Task[InstallTargetProbe] | None = None
-    try:
-        # The offer stays awaited here, so closing the dialog cancels it at once.
-        async with asyncio.timeout(None) as ends_offer:
-            watcher = asyncio.create_task(watch_fresh_connections())
-            consent: dict[str, Any] = (
-                {"still_requested": still_requested}
-                if still_requested is not None
-                else {}
-            )
-            offered = await async_probe_install_target(
-                address,
-                signer,
-                authorize=True,
-                approval_seconds=_ADB_APPROVAL_SECONDS,
-                **consent,
-            )
-    except TimeoutError:
-        if watcher is None or not watcher.done():
-            raise
-        return watcher.result()
-    finally:
-        if watcher is not None and not watcher.done():
-            watcher.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await watcher
-            # Closing the dialog during the watcher's connection close must
-            # still end this wait, not be absorbed with the watcher's own.
-            task = asyncio.current_task()
-            if task is not None and task.cancelling():
-                raise asyncio.CancelledError
-    if watcher.done() and not watcher.cancelled():
-        # A trusted connection that ended in the offer's own loop step wins.
-        return watcher.result()
-    if offered.state in (
-        InstallTargetState.ADB_UNAUTHORIZED,
-        InstallTargetState.ADB_UNREACHABLE,
-    ):
-        return offered
-    # Android allows the offering connection; every later operation opens its
-    # own, which works only if the panel remembered the key.
-    return await async_probe_install_target(address, signer)
-
-
-@dataclass
-class AdbAuthorization:
-    """One existing-panel wait, retained until its completion screen is shown."""
-
-    task: asyncio.Task[str | None] | None = None
-    #: Values the finished wait's error text names.
-    placeholders: dict[str, str] = field(default_factory=dict)
-
-
-async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
-    flow: FlowHandler[Any, ResultT, Any],
-    entry: ConfigEntry,
-    panel: str,
-    user_input: dict[str, Any] | None,
-    authorization: AdbAuthorization,
-    *,
-    done: bool = False,
-    still_requested: Callable[[], bool] | None = None,
-    failed: Callable[[str, dict[str, str]], vol.Schema] | None = None,
-) -> ResultT | None:
-    """Share the Options/Repairs wait; only the done step may finish it.
-
-    Core forwards progress input to the next step. That input must neither
-    offer the key again nor select an installer-failure menu action.
-
-    ``failed`` gives the form a Repair shows once the wait has failed.
-    """
-    error = None
-    task = authorization.task
-    if done:
-        if task is not None and task.done():
-            authorization.task = None
-            error = task.result()
-            if error is None:
-                async_clear_adb_authorization(flow.hass, entry.entry_id)
-                return None
-    else:
-        if task is not None and task.done():
-            return flow.async_show_progress_done(next_step_id="authorize_adb_done")
-        if task is None and user_input is not None:
-            task = authorization.task = flow.hass.async_create_task(
-                async_authorize_existing_panel_adb(
-                    flow.hass,
-                    entry,
-                    authorization.placeholders,
-                    still_requested=still_requested,
-                ),
-                "wait for the configured panel to allow Home Assistant",
-            )
-        if task is not None:
-            return flow.async_show_progress(
-                step_id="authorize_adb",
-                progress_action="authorize_adb",
-                description_placeholders={
-                    "panel": panel,
-                    "recovery_url": INSTALL_RECOVERY_PLACEHOLDERS["recovery_url"],
-                },
-                progress_task=task,
-            )
-    return flow.async_show_form(
-        step_id="authorize_adb",
-        data_schema=(
-            failed(error, authorization.placeholders)
-            if error and failed is not None
-            else vol.Schema({})
-        ),
-        description_placeholders={
-            "panel": panel,
-            **INSTALL_RECOVERY_PLACEHOLDERS,
-            **authorization.placeholders,
-        },
-        errors={"base": error} if error else None,
-    )
-
-
-async def async_authorize_existing_panel_adb(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    placeholders: dict[str, str] | None = None,
-    *,
-    still_requested: Callable[[], bool] | None = None,
-) -> str | None:
-    """Authorize the loaded entry's pinned panel through the existing ADB seam."""
-    if still_requested is not None and not still_requested():
-        return "panel_busy"
-
-    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
-    expected = getattr(getattr(coordinator, "data", None), "health", None)
-    if not isinstance(expected, PanelHealth):
-        return "cannot_connect"
-    # The entry identity survives an address change even if a recent
-    # coordinator read followed that address to a different panel.
-    entry_did = entry.unique_id
-    expected_did = (
-        entry_did
-        if entry_did is not None and is_valid_discovery_id(entry_did)
-        else _panel_did(entry)
-    )
-    try:
-        stored_address = entry.data[CONF_ADDRESS]
-        address = normalize_address(stored_address)
-        target = await async_pin_entry_target(hass, address, expected, expected_did)
-        if target is None:
-            return "panel_identity_changed"
-        await async_revalidate_install_target(hass, target)
-        credential = await async_get_adb_credential(hass)
-        if still_requested is not None and not still_requested():
-            return "panel_busy"
-        probe = await async_wait_for_adb_allow(
-            target.pinned, credential.signer, still_requested=still_requested
-        )
-        await async_revalidate_install_target(hass, target)
-        if probe.state is InstallTargetState.INSTALLED:
-            durable = await async_get_durable_adb_credential(hass)
-            if durable.generation_id != credential.generation_id:
-                return "adb_credential_error"
-    except InstallNetworkError as err:
-        return _install_network_error(err)
-    except CannotConnectError, InvalidResponseError:
-        return "cannot_connect"
-    except AdbCredentialError:
-        return "adb_credential_error"
-    except Exception:
-        _LOGGER.exception("Unexpected exception authorizing ADB for configured panel")
-        return "unknown"
-
-    if still_requested is not None and not still_requested():
-        return "panel_busy"
-    if probe.state is InstallTargetState.ADB_UNAUTHORIZED:
-        return "adb_still_unauthorized"
-    if probe.state in {
-        InstallTargetState.INSTALLED,
-        InstallTargetState.MIGRATION_CANDIDATE,
-    }:
-        if (
-            probe.state is InstallTargetState.INSTALLED
-            and hass.config_entries.async_get_entry(entry.entry_id) is entry
-            and entry.data.get(CONF_ADDRESS) == stored_address
-        ):
-            async_confirm_update_route(hass, entry)
-        if await hass.config_entries.async_reload(entry.entry_id):
-            return None
-        return "unknown"
-    if probe.state is InstallTargetState.ADB_UNREACHABLE and (
-        lease := await local_adb.async_held_lease(
-            hass, entry, target.pinned, "Allowing updates"
-        )
-    ):
-        error, found = lease.reason()
-        if placeholders is not None:
-            placeholders.update(found)
-        return error
-    return {
-        InstallTargetState.ADB_UNREACHABLE: "adb_unreachable",
-        InstallTargetState.RETAINED_OR_AMBIGUOUS: "retained_or_ambiguous",
-    }.get(probe.state, "panel_identity_changed")

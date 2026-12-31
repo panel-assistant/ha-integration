@@ -14,9 +14,6 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant.client import (
     DEFAULT_PORT,
-    InvalidAddressError,
-    InvalidResponseError,
-    UpdateBusyError,
     is_newer_stable_version,
     is_version_at_least,
     normalize_address,
@@ -24,6 +21,11 @@ from custom_components.panel_assistant.client import (
     parse_staged_apk,
     parse_update_start_response,
     refusal_code,
+)
+from custom_components.panel_assistant.client_errors import (
+    InvalidAddressError,
+    InvalidResponseError,
+    UpdateBusyError,
 )
 
 hosts = st.one_of(

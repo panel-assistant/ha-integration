@@ -1,6 +1,5 @@
 """The native Repair stays usable when HA cannot save its update report."""
 
-from dataclasses import asdict
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -12,10 +11,11 @@ from homeassistant.helpers.translation import async_get_translations
 from custom_components.panel_assistant import repairs
 from custom_components.panel_assistant.build_feed import feed_release_artifact
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_store import _failure_store
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 from tests.test_support_report_send import report_field
@@ -51,7 +51,7 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
         "Test panel",
         build.label,
         PanelInstallFailureError("Test panel", "no_space", "Panel storage was full"),
-        artifact=asdict(artifact),
+        artifact=artifact_record(artifact),
     )
     issue_id = panel_failure_issue_id("update:entry-id")
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
@@ -66,7 +66,8 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
     assert response.status == 200
     flow = await response.json()
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
-    response = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    response = await admin.post(url, json={"how_to_report": "manual"})
     assert response.status == 200
     original_report = report_field(await response.json())
     assert ".install_reason: no_space" in original_report
@@ -94,11 +95,11 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
     assert response.status == 200
     assert (await response.json())["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
-    response = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    response = await admin.post(url, json={"how_to_report": "manual"})
     assert response.status == 200
     report = report_field(await response.json())
     assert report == original_report

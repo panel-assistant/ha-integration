@@ -29,16 +29,16 @@ owner has changed them, every panel sending the hello field ``voice_central``
 receives them in each apply and adds nothing. A panel that cannot follow them
 is sent none and keeps its own.
 
-
 Each group of central settings (``central_settings``: the built-in renderer
-settings, ``renderer``, and the System settings, ``system``) starts unseeded:
-nothing is sent, and every panel keeps its own. A group is seeded once from
-the values most panels that can follow it use, at the first of its All panels
-card's first read and such a panel's hello once ten minutes have passed since
-Home Assistant started. Only a panel sending the group's hello field
-(``renderer_central``, ``system_central``) is sent it; it keeps any value it
-chose itself. Every group rides the one revision, so a refused delivery is
-sent again the same way whichever group changed.
+settings, ``renderer``, the System settings, ``system``, the Bluetooth proxy
+switch, ``bluetooth``, the Assist sounds, ``assist``, and the behaviour
+settings, ``behaviour``) starts unseeded: nothing is sent, and every panel keeps
+its own. A group is seeded once, by default from the values most panels that can
+follow it use, at the first of its All panels card's first read and such a
+panel's hello once ten minutes have passed since Home Assistant started. Only a
+panel sending the group's hello field (``renderer_central`` and so on) is sent
+it; it keeps any value it chose itself. Every group rides the one revision, so a
+refused delivery is sent again the same way whichever group changed.
 """
 
 from __future__ import annotations
@@ -61,6 +61,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .central_settings import async_read_panels, group, groups
 from .const import DOMAIN
 from .gestures import (
     DEFAULTS,
@@ -68,6 +69,10 @@ from .gestures import (
     runs_in_home_assistant,
     valid_action,
 )
+from .log_policy import validate_policy
+from .panel_names import panel_display_name
+from .runtime import DATA_SHARED_SETTINGS, async_get_log_router
+from .store_save import async_save_or_log
 from .transport_protocol import (
     COMMAND_TIMEOUT,
     MANAGE_TIMEOUT,
@@ -80,11 +85,11 @@ from .transport_sessions import (
     async_sidebar_changed,
     session_manages,
 )
+from .wire_values import WAKE_WORD_ID
 
 if TYPE_CHECKING:
     from .transport_sessions import PanelSession
 
-DATA_SHARED_SETTINGS: Final = "shared_settings"
 STORAGE_KEY: Final = f"{DOMAIN}.shared_settings"
 STORAGE_VERSION: Final = 1
 # The Store the fleet log policy lived in before shared settings; read once.
@@ -110,8 +115,6 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _wake_word_id(value: Any) -> bool:
-    from .wake_words import WAKE_WORD_ID
-
     return isinstance(value, str) and WAKE_WORD_ID.match(value) is not None
 
 
@@ -255,8 +258,6 @@ def _saved_voice(value: Any) -> dict[str, Any] | None:
 
 
 def _valid_logs(value: Any) -> dict[str, Any]:
-    from .panel_logs import validate_policy
-
     return validate_policy(value)
 
 
@@ -424,8 +425,8 @@ class SharedSettings:
         if isinstance(raw, dict) and self._adopt(raw):
             # The new Store was read back from disk, so the old one is no
             # longer needed. Removed here, never in the run that migrated:
-            # Home Assistant logs a failed write and returns, so only a
-            # later read proves the new Store exists.
+            # a failed write is only logged, so only a later read proves the
+            # new Store exists.
             await Store(self._hass, 1, LEGACY_LOGS_KEY).async_remove()
             return
         if raw is not None:
@@ -495,7 +496,7 @@ class SharedSettings:
         }
 
     async def _async_save(self) -> None:
-        await self._store.async_save(self._data())
+        await async_save_or_log(self._store, self._data())
 
     async def async_set_logs(self, policy: dict[str, Any]) -> bool:
         """Save a new fleet log policy and deliver it; False when unchanged."""
@@ -636,21 +637,20 @@ class SharedSettings:
         self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, stopping)
 
     def _adopt_central(self, settings: dict[str, Any], raw: dict[str, Any]) -> None:
-        from .central_settings import groups
-
-        for group in groups():
-            saved = settings.get(group.name)
+        for central in groups():
+            saved = settings.get(central.name)
             if saved is None:
                 continue
             try:
-                self._central[group.name] = group.valid(saved)
+                self._central[central.name] = central.valid(saved)
             except vol.Invalid:
                 _LOGGER.warning(
-                    "Ignoring invalid saved %s settings; they are unseeded", group.name
+                    "Ignoring invalid saved %s settings; they are unseeded",
+                    central.name,
                 )
                 continue
-            seeded_at = raw.get(f"{group.name}_seeded_at")
-            self._seeded_at[group.name] = (
+            seeded_at = raw.get(f"{central.name}_seeded_at")
+            self._seeded_at[central.name] = (
                 seeded_at if isinstance(seeded_at, str) else None
             )
 
@@ -660,8 +660,6 @@ class SharedSettings:
         False when unchanged. Unseeded settings are seeded by the owner's
         first choice: the defaults with that value.
         """
-        from .central_settings import group
-
         each = group(name)
         values = self._central.get(name)
         current = values if values is not None else dict(each.defaults)
@@ -688,8 +686,6 @@ class SharedSettings:
 
         False when already seeded, or when no such panel is connected.
         """
-        from .central_settings import async_read_panels, group
-
         each = group(name)
         async with self._seed_locks.setdefault(name, asyncio.Lock()):
             if self._central.get(name) is not None:
@@ -727,12 +723,19 @@ class SharedSettings:
             )
 
     def _withheld(self, entry_id: str) -> bool:
-        """Whether a following panel is sent no voice settings until it adds its own."""
-        return (
-            self._voice is not None
-            and self._voice["growing"]
-            and entry_id not in self._voice["contributed"]
-        )
+        """Whether a following panel is sent no voice settings until it adds its own.
+
+        A panel added after the first seed takes the household's settings instead.
+        """
+        if (
+            self._voice is None
+            or not self._voice["growing"]
+            or entry_id in self._voice["contributed"]
+        ):
+            return False
+        entry = self._hass.config_entries.async_get_entry(entry_id)
+        seeded_at = dt_util.parse_datetime(self._voice["seeded_at"] or "")
+        return entry is None or seeded_at is None or entry.created_at <= seeded_at
 
     @callback
     def voice_reported(self, session: PanelSession) -> None:
@@ -763,7 +766,6 @@ class SharedSettings:
             and session.entry_id not in self._voice["differed"]
         ):
             # A panel first seen after seeding: what following changes for it.
-            from .device import panel_display_name
 
             change = differs(
                 panel_display_name(self._hass, entry),
@@ -780,8 +782,6 @@ class SharedSettings:
 
     async def async_seed_voice(self, reported: str | None = None) -> bool:
         """Seed from all panels or add a report received during or after seeding."""
-        from .device import panel_display_name
-
         async with self.voice_command_lock, self._seed_lock, self._voice_lock:
             if self._voice is not None and (
                 reported is None or not self._withheld(reported)
@@ -846,8 +846,6 @@ class SharedSettings:
 
     @callback
     def _request_seed(self) -> None:
-        from .central_settings import groups
-
         sessions = async_get_sessions(self._hass)
         for each in groups():
             if self._central.get(each.name) is None and any(
@@ -866,8 +864,6 @@ class SharedSettings:
         value a hello also carries. A gesture change reaches panels that offer
         shared settings and leaves every other session alone.
         """
-        from .panel_logs import async_get_log_router
-
         sources = async_get_log_router(self._hass).sources()
         sessions = async_get_sessions(self._hass)
         for entry in self._hass.config_entries.async_entries(DOMAIN):
@@ -950,7 +946,6 @@ class SharedSettings:
             args["settings"]["voice"] = voice
         # Each group only to a panel that follows it; absence tells it to use
         # its own values.
-        from .central_settings import groups
 
         for each in groups():
             values = self._central.get(each.name)
@@ -998,7 +993,13 @@ class SharedSettings:
             # Only taking the current revision ends its resends: an older
             # answer arriving late leaves the current one's retry in place.
             if session.shared_settings_applied == self._revision:
+                resent = session.entry_id in self._retries
                 self._cancel_retry(session.entry_id)
+                if resent:
+                    # An open card still names this panel as waiting.
+                    for each in groups():
+                        if each.name in args["settings"]:
+                            async_sidebar_changed(self._hass, each.name)
         if (
             applied
             or session.shared_settings_applied == self._revision
@@ -1088,13 +1089,6 @@ async def _async_stop_word(hass: HomeAssistant, session: PanelSession) -> bool |
     if isinstance(value, str):
         value = {"true": True, "false": False}.get(value.lower())
     return value if type(value) is bool else None
-
-
-@callback
-def async_get_shared_settings(hass: HomeAssistant) -> SharedSettings:
-    """Return the installation's shared settings, loaded at domain setup."""
-    shared: SharedSettings = hass.data[DOMAIN][DATA_SHARED_SETTINGS]
-    return shared
 
 
 @callback

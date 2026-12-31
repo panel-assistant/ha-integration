@@ -10,6 +10,7 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
 from tests.test_entity_filter_manual_rework import _fail_file_write
@@ -41,7 +42,7 @@ async def test_manual_edit_requires_the_candidate_in_the_readable_file(
 
     with monkeypatch.context() as patch:
         patch.setattr(storage, "write_utf8_file_atomic", changed_after_write)
-        with pytest.raises(documents.ManualEditError) as refused:
+        with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
             await _edit(service, before)
         assert refused.value.code == "storage_error"
         assert await service.async_get_document("lovelace") == before
@@ -104,7 +105,7 @@ async def test_cancelled_edit_keeps_custody_until_readback_finishes(
             release.set()
             with pytest.raises(asyncio.CancelledError):
                 await asyncio.wait_for(first, 3)
-            with pytest.raises(documents.ManualEditError) as refused:
+            with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
                 await asyncio.wait_for(second, 3)
             assert refused.value.code == "conflict"
             current = await service.async_get_document("lovelace")

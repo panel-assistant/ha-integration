@@ -6,7 +6,7 @@ import asyncio
 import json
 import re
 from collections.abc import Callable, Collection
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, NoReturn
 
 from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
@@ -50,6 +50,8 @@ _REQUEST_TIMEOUT_SECONDS = 10.0
 _CONNECT_TIMEOUT_SECONDS = 5.0
 _READ_TIMEOUT_SECONDS = 5.0
 _RSA_SIGNATURE_BYTES = 256
+_MAX_RENDERER_APK_BYTES = 256 * 1024 * 1024
+_MAX_RENDERER_BYTES = 1024 * 1024
 _MAX_APK_BYTES = 64 * 1024 * 1024
 _MAX_ANDROID_SDK = 100
 _MAX_ANDROID_VERSION_CODE = 2**31 - 1
@@ -130,6 +132,15 @@ class ReleaseDownloadError(ReleaseResolutionError):
     """Raised when release data could not be downloaded at all."""
 
 
+class ReleaseNotFoundError(ReleaseDownloadError):
+    """Optional companion is unavailable on older sources."""
+
+
+def renderer_for_abis(abis: Collection[str]) -> str:
+    """Only Gecko APKs are distributed for a single ABI."""
+    return "gecko" if len(abis) == 1 else "webview"
+
+
 @dataclass(frozen=True, slots=True)
 class InstallDescriptor:
     """Signed installation and compatibility facts for one exact APK."""
@@ -148,6 +159,11 @@ class InstallDescriptor:
     database_compatibility: str
     launch_component: str
 
+    @property
+    def renderer(self) -> str:
+        """Bundled builds are always single-ABI."""
+        return renderer_for_abis(self.supported_abis)
+
 
 @dataclass(frozen=True, slots=True)
 class ReleaseArtifact:
@@ -161,6 +177,34 @@ class ReleaseArtifact:
     descriptor: InstallDescriptor | None = None
     protocol_min: int | None = None
     protocol_max: int | None = None
+    variants: tuple[ReleaseArtifact, ...] = ()
+    renderer: str = "webview"
+    abi: str | None = None
+    renderer_manifest: bytes = field(default=b"", repr=False)
+    renderer_signature: bytes = field(default=b"", repr=False)
+
+    def __post_init__(self) -> None:
+        """A persisted descriptor also identifies its renderer after restart."""
+        if (
+            isinstance(self.descriptor, InstallDescriptor)
+            and self.descriptor.renderer == "gecko"
+        ):
+            object.__setattr__(self, "renderer", "gecko")
+            object.__setattr__(self, "abi", self.descriptor.supported_abis[0])
+
+
+def artifact_record(artifact: ReleaseArtifact) -> dict[str, Any]:
+    """Keep only the selected APK in the existing persisted record format."""
+    return {
+        "tag": artifact.tag,
+        "version": artifact.version,
+        "apk_name": artifact.apk_name,
+        "apk_url": artifact.apk_url,
+        "sha256": artifact.sha256,
+        "descriptor": asdict(artifact.descriptor) if artifact.descriptor else None,
+        "protocol_min": artifact.protocol_min,
+        "protocol_max": artifact.protocol_max,
+    }
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -303,6 +347,10 @@ def _integer_within(value: object, maximum: int) -> bool:
     )
 
 
+def _gecko_name(tag: str, abi: str) -> str:
+    return f"ha-paneld-{tag}-{abi}.gecko.bin"
+
+
 def install_descriptor_valid(descriptor: object) -> bool:
     """The one install contract every typed descriptor meets before it is used."""
     return (
@@ -311,10 +359,14 @@ def install_descriptor_valid(descriptor: object) -> bool:
         and descriptor.schema in INSTALL_DESCRIPTOR_SCHEMAS
         and is_launch_component(descriptor.package_id, descriptor.launch_component)
         and descriptor.signer_certificate_sha256 == _RELEASE_SIGNER_CERTIFICATE_SHA256
-        and descriptor.supported_abis == _SUPPORTED_ABIS
+        and _integer_within(
+            descriptor.apk_size,
+            _MAX_APK_BYTES
+            if descriptor.supported_abis == _SUPPORTED_ABIS
+            else _MAX_RENDERER_APK_BYTES,
+        )
         and isinstance(descriptor.apk_sha256, str)
         and _SHA256_PATTERN.fullmatch(descriptor.apk_sha256) is not None
-        and _integer_within(descriptor.apk_size, _MAX_APK_BYTES)
         and _integer_within(descriptor.min_sdk, _MAX_ANDROID_SDK)
         and _integer_within(descriptor.version_code, _MAX_ANDROID_VERSION_CODE)
         and database_range_valid(descriptor.database_compatibility)
@@ -325,6 +377,7 @@ def install_descriptor_valid(descriptor: object) -> bool:
             descriptor.apk_name,
             descriptor.apk_sha256,
             descriptor.package_id,
+            descriptor.supported_abis,
         )
     )
 
@@ -336,6 +389,7 @@ def artifact_identity_matches(
     apk_name: object,
     apk_sha256: object,
     package_id: object = PACKAGE_ID,
+    supported_abis: tuple[str, ...] = _SUPPORTED_ABIS,
 ) -> bool:
     """The one rule binding an artifact's tag, version and file name together.
 
@@ -343,12 +397,22 @@ def artifact_identity_matches(
     its content-addressed file name. The old app's names still bind, so a
     receipt an earlier release stored about it reads back.
     """
+    gecko = supported_abis != _SUPPORTED_ABIS
+    if gecko and (
+        package_id != PACKAGE_ID
+        or supported_abis not in tuple((abi,) for abi in _SUPPORTED_ABIS)
+    ):
+        return False
     if is_install_release_tag(release_tag):
         assert isinstance(release_tag, str)
         return (
             package_id in (PACKAGE_ID, LEGACY_PACKAGE_ID)
             and version_name == release_tag.removeprefix("v")
-            and apk_name in release_apk_names(release_tag, package_id)
+            and (
+                apk_name == _gecko_name(release_tag, supported_abis[0])
+                if gecko
+                else apk_name in release_apk_names(release_tag, package_id)
+            )
         )
     code = feed_build_code(release_tag)
     return (
@@ -497,6 +561,8 @@ async def _async_fetch_bounded(
                         redirects += 1
                         continue
 
+                    if response.status == 404:
+                        raise ReleaseNotFoundError("HTTP 404")
                     if response.status != 200:
                         raise ReleaseDownloadError(f"HTTP {response.status}")
 
@@ -575,8 +641,15 @@ def _parse_release_metadata(
     descriptor_names = frozenset({descriptor_name, f"{descriptor_name}.sig"})
     protocol_name = release_protocol_name(tag)
     protocol_names = frozenset({protocol_name, f"{protocol_name}.sig"})
+    manifest_name = f"ha-paneld-{tag}-renderers.json"
+    renderer_names = {
+        manifest_name,
+        f"{manifest_name}.sig",
+        *(_gecko_name(tag, abi) for abi in _SUPPORTED_ABIS),
+    }
     relevant_names = (
-        descriptor_names
+        renderer_names
+        | descriptor_names
         | protocol_names
         | {
             name
@@ -612,7 +685,10 @@ def _parse_release_metadata(
     selected = {
         name: url
         for name, url in selected.items()
-        if name in required_names or name in descriptor_names or name in protocol_names
+        if name in renderer_names
+        or name in required_names
+        or name in descriptor_names
+        or name in protocol_names
     }
     selected_descriptor_names = descriptor_names.intersection(selected)
     if selected_descriptor_names and selected_descriptor_names != descriptor_names:
@@ -622,6 +698,8 @@ def _parse_release_metadata(
     if selected_protocol_names and selected_protocol_names != protocol_names:
         raise ReleaseResolutionError
 
+    if renderer_names.intersection(selected) and not renderer_names.issubset(selected):
+        raise ReleaseResolutionError
     return tag, apk_name, selected
 
 
@@ -929,4 +1007,164 @@ async def _async_resolve_release(
         )
         ranges = parse_protocol_metadata(protocol_body, protocol_signature)
         artifact = _bind_release_protocol(artifact, ranges)
+    manifest_name = f"ha-paneld-{tag}-renderers.json"
+    if manifest_name in assets:
+        if descriptor is None:
+            raise ReleaseResolutionError
+        body = await _async_fetch_bounded(
+            session,
+            assets[manifest_name],
+            _MAX_RENDERER_BYTES,
+            allow_release_redirects=True,
+            headers=_ASSET_HEADERS,
+        )
+        sig = await _async_fetch_bounded(
+            session,
+            assets[f"{manifest_name}.sig"],
+            _MAX_SIGNATURE_RESPONSE_BYTES,
+            allow_release_redirects=True,
+            headers=_ASSET_HEADERS,
+        )
+        groups = parse_renderer_manifest(body, sig, "release", tag)
+        if set(groups) != {sha256}:
+            raise ReleaseResolutionError
+        variants = renderer_variants(groups[sha256], descriptor)
+        artifact = replace(
+            artifact,
+            variants=tuple(
+                replace(
+                    artifact,
+                    apk_name=v["apkPath"],
+                    apk_url=str(assets[v["apkPath"]]),
+                    sha256=v["apkSha256"],
+                    protocol_min=v["protocolMin"],
+                    protocol_max=v["protocolMax"],
+                    renderer_manifest=body,
+                    renderer_signature=sig,
+                    descriptor=replace(
+                        descriptor,
+                        apk_name=v["apkPath"],
+                        apk_sha256=v["apkSha256"],
+                        apk_size=v["apkSize"],
+                        min_sdk=v["minSdk"],
+                        supported_abis=(v["abi"],),
+                    ),
+                )
+                for v in variants
+            ),
+        )
     return artifact, metadata
+
+
+def parse_renderer_manifest(
+    body: bytes, signature: bytes, channel: str, tag: str | None = None
+) -> dict[str, dict[str, Any]]:
+    """Validate the signed companion before looking up any default digest."""
+    if len(body) > _MAX_RENDERER_BYTES:
+        raise ReleaseResolutionError
+    _verify_detached_signature(body, signature)
+    try:
+        doc = json.loads(
+            body.decode("ascii"), **strict_json_hooks(ReleaseResolutionError)
+        )
+        canonical = (
+            json.dumps(doc, sort_keys=True, separators=(",", ":")) + "\n"
+        ).encode("ascii")
+    except (ValueError, RecursionError) as err:
+        raise ReleaseResolutionError from err
+    if (
+        body != canonical
+        or not isinstance(doc, dict)
+        or doc.keys() != {"schema", "channel", "builds"}
+        or doc["schema"] != "panel-assistant-renderers-v1"
+        or doc["channel"] != channel
+        or not isinstance(doc["builds"], list)
+        or len(doc["builds"]) > 500
+    ):
+        raise ReleaseResolutionError
+    groups = {}
+    seen: set[str] = set()
+    for group in doc["builds"]:
+        if (
+            not isinstance(group, dict)
+            or group.keys()
+            != {
+                "defaultSha256",
+                "packageId",
+                "versionCode",
+                "versionName",
+                "commit",
+                "variants",
+            }
+            or group["packageId"] != PACKAGE_ID
+            or not isinstance(group["commit"], str)
+            or not re.fullmatch("[0-9a-f]{40}", group["commit"])
+            or not isinstance(group["versionName"], str)
+            or not _VERSION_NAME_PATTERN.fullmatch(group["versionName"])
+            or not isinstance(group["variants"], list)
+            or len(group["variants"]) != len(_SUPPORTED_ABIS)
+        ):
+            raise ReleaseResolutionError
+        _bounded_integer(group["versionCode"], 1, _MAX_ANDROID_VERSION_CODE)
+        digest = group["defaultSha256"]
+        if (
+            not isinstance(digest, str)
+            or not _SHA256_PATTERN.fullmatch(digest)
+            or digest in seen
+        ):
+            raise ReleaseResolutionError
+        seen.add(digest)
+        groups[digest] = group
+        abis: set[str] = set()
+        for item in group["variants"]:
+            if (
+                not isinstance(item, dict)
+                or item.keys()
+                != {
+                    "renderer",
+                    "abi",
+                    "apkPath",
+                    "apkSize",
+                    "apkSha256",
+                    "signerCertificateSha256",
+                    "minSdk",
+                    "protocolMin",
+                    "protocolMax",
+                }
+                or item["renderer"] != "gecko"
+                or item["abi"] not in _SUPPORTED_ABIS
+                or item["abi"] in abis
+                or item["signerCertificateSha256"] != _RELEASE_SIGNER_CERTIFICATE_SHA256
+            ):
+                raise ReleaseResolutionError
+            abis.add(item["abi"])
+            sha = item["apkSha256"]
+            if (
+                not isinstance(sha, str)
+                or not _SHA256_PATTERN.fullmatch(sha)
+                or sha in seen
+            ):
+                raise ReleaseResolutionError
+            seen.add(sha)
+            name = _gecko_name(tag, item["abi"]) if tag else f"apks/{sha}.apk"
+            if item["apkPath"] != name:
+                raise ReleaseResolutionError
+            _bounded_integer(item["apkSize"], 1, _MAX_RENDERER_APK_BYTES)
+            _bounded_integer(item["minSdk"], 1, _MAX_ANDROID_SDK)
+            low = _bounded_integer(item["protocolMin"], 1, _MAX_ANDROID_VERSION_CODE)
+            _bounded_integer(item["protocolMax"], low, _MAX_ANDROID_VERSION_CODE)
+    return groups
+
+
+def renderer_variants(
+    group: dict[str, Any], default: InstallDescriptor
+) -> tuple[dict[str, Any], ...]:
+    """Bind the chosen signed group to the exact release descriptor."""
+    if (
+        group["versionName"] != default.version_name
+        or group["versionCode"] != default.version_code
+        or group["packageId"] != default.package_id
+        or group["defaultSha256"] != default.apk_sha256
+    ):
+        raise ReleaseResolutionError
+    return tuple(group["variants"])

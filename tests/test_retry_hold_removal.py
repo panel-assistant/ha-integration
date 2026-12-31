@@ -16,8 +16,8 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    update_failure_entry_id,
 )
+from custom_components.panel_assistant.saved_updates import update_failure_entry_id
 from tests.test_failure_repair_flow import repairs_ready  # noqa: F401
 from tests.test_retry_during_running_update import (  # noqa: F401
     ISSUE_ID,

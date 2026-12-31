@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { tick, mount as mountSidebar, UPDATES_TYPE } from './fixtures/sidebar-harness.mjs';
 import { DOCUMENT, PROOF, fail, entity, document, server, openSets } from './fixtures/entity-filter-document.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from '../src/entity-filter.mjs';
+import { frontendMessages } from '../src/frontend-localization.mjs';
 
 const SUBSCRIBE = DOCUMENT + 'subscribe';
 const settle = async () => { for (let n = 0; n < 4; n++) await tick(); };
@@ -159,8 +160,70 @@ test('hints during an edit wait for settled storage and authoritative readback w
   assert.ok(calls(current, 'get').length > before);
   assert.equal(mode($, 'sensor.future').value, 'pinned');
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
-  assert.match($('#ef-status').textContent, /stored|saved/i);
-  assert.doesNotMatch($('#ef-status').textContent, /applied|serving/i);
+  assert.equal($('#ef-status').textContent, frontendMessages('entityFilter', 'en').saved);
+});
+
+test('a choice made while the page refreshes itself is saved, and the older facts of that refresh cannot undo it', async () => {
+  const current = live(); const { $ } = current; current.view.show(); await settle();
+  current.hass.handlers[DOCUMENT + 'set_mode'] = message => { const reply = current.write(message); current.feeds[0].hint(); return reply; };
+  // A refresh names no incarnation, an edit's readback does. Each refresh is held with the facts of its request.
+  const refreshes = [];
+  current.hass.handlers[DOCUMENT + 'get'] = message => {
+    const reply = current.read(message);
+    if (message.incarnation !== undefined) return reply;
+    const gate = deferred(); refreshes.push(gate);
+    return gate.promise.then(() => reply);
+  };
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  assert.equal(refreshes.length, 1, 'the refresh after the first edit is still reading');
+  changeMode($, 'sensor.indoor', 'pinned'); await settle();
+  refreshes[0].resolve(); await settle();
+  assert.deepEqual({ sent: calls(current, 'set_mode').map(message => message.entity_id), shown: mode($, 'sensor.indoor').value, status: $('#ef-status').textContent },
+    { sent: ['sensor.future', 'sensor.indoor'], shown: 'pinned', status: frontendMessages('entityFilter', 'en').saved });
+});
+
+test('a refresh that finds the analysis gone says so instead of keeping the last saved choice', async () => {
+  const current = live(); const { $ } = current; const doc = current.get('lovelace'); doc.add_only = false;
+  current.hass.handlers[DOCUMENT + 'set_add_only'] = ({ add_only }) => {
+    Object.assign(doc, { add_only, edit_revision: doc.edit_revision + 1, revision: doc.revision + 1 });
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, add_only, changed: true, stored: true, serving: false };
+  };
+  current.view.show(); await settle();
+  $('#ef-add-only').checked = true; $('#ef-add-only').fire('change', { target: $('#ef-add-only') }); await settle();
+  const messages = frontendMessages('entityFilter', 'en');
+  assert.equal($('#ef-status').textContent, messages.addOnlySaved);
+  doc.analysis_available = false; current.feeds[0].hint(); await settle();
+  assert.equal($('#ef-status').textContent, messages.unavailable);
+});
+
+test('a refresh that brings someone else\'s change no longer says the last choice was saved', async () => {
+  const current = live(); const { $ } = current; current.view.show(); await settle();
+  const messages = frontendMessages('entityFilter', 'en');
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  current.feeds[0].hint(); await settle();
+  assert.equal($('#ef-status').textContent, messages.saved, 'the refresh the save itself causes keeps it');
+  const doc = current.get('lovelace'); const row = doc.entities.find(entity => entity.entity_id === 'sensor.future');
+  Object.assign(row, { pinned: false, manual: null }); doc.edit_revision++; doc.revision++;
+  current.feeds[0].hint(); await settle();
+  assert.equal(mode($, 'sensor.future').value, 'automatic');
+  assert.equal($('#ef-status').textContent, messages.refreshed);
+});
+
+test('a choice made while someone else\'s change is being read is refused without emptying the page', async () => {
+  const current = live(); const { $ } = current; current.view.show(); await settle();
+  const gate = deferred(); let held = 0;
+  current.hass.handlers[DOCUMENT + 'get'] = message => {
+    if (message.incarnation === undefined && !held++) return gate.promise.then(() => current.read(message));
+    return current.read(message);
+  };
+  const theirs = current.get('lovelace'); theirs.edit_revision++; theirs.revision++;
+  current.feeds[0].hint(); await settle();
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  assert.equal($('#ef-status').textContent, frontendMessages('entityFilter', 'en').conflict);
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  gate.resolve(); await settle();
+  assert.equal(mode($, 'sensor.future').value, 'pinned', 'the page was read again, so the second try is stored');
+  assert.equal($('#ef-status').textContent, frontendMessages('entityFilter', 'en').saved);
 });
 
 for (const error of ['conflict', 'exclusion_confirmation_required']) {
@@ -183,6 +246,54 @@ for (const error of ['conflict', 'exclusion_confirmation_required']) {
   });
 }
 
+for (const lost of ['the first read', 'a later page', 'another dashboard', 'a read whose tab was then hidden']) {
+  test(`${lost} lost with the connection is read again when Home Assistant is back`, async () => {
+    const current = live(); const { $, hass } = current;
+    const read = hass.handlers[DOCUMENT + 'get'], list = hass.handlers[DOCUMENT + 'list'];
+    const drop = () => {
+      hass.connection.connected = false;
+      hass.handlers[DOCUMENT + 'get'] = hass.handlers[DOCUMENT + 'list'] = () => Promise.reject(3);
+    };
+    if (lost === 'a later page') { current.view.show(); await settle(); drop(); click($('#ef-sort-entity_id')); }
+    else if (lost === 'another dashboard') { current.view.show(); await settle(); drop(); choose($, 'rooms'); }
+    else { drop(); current.view.show(); }
+    await settle();
+    assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
+    if (lost.endsWith('hidden')) current.view.hide();
+    Object.assign(hass.handlers, { [DOCUMENT + 'get']: read, [DOCUMENT + 'list']: list });
+    hass.connection.connected = true;
+    current.reconnect();
+    if (lost.endsWith('hidden')) current.view.show();
+    await settle();
+    assert.ok(descendants($('#ef-entities')).some(element => element.getAttribute('data-entity')), 'the entities are shown without pressing Reload');
+    assert.notEqual($('#ef-status').getAttribute('data-kind'), 'error');
+  });
+}
+
+test('a read that failed for another reason waits for Reload across a reconnect and a hidden tab', async () => {
+  const current = live(); const { $, hass } = current;
+  const read = hass.handlers[DOCUMENT + 'get'];
+  hass.handlers[DOCUMENT + 'get'] = () => fail('storage_error');
+  current.view.show(); await settle();
+  hass.handlers[DOCUMENT + 'get'] = read;
+  const before = calls(current, 'get').length;
+  current.reconnect(); await settle();
+  current.view.hide(); current.view.show(); await settle();
+  assert.equal(calls(current, 'get').length, before);
+  assert.equal($('#ef-add').disabled, true);
+});
+
+test('an edit lost with the connection keeps the Reload hold, because it may have been stored', async () => {
+  const current = live(); const { $, hass } = current; current.view.show(); await settle();
+  hass.handlers[DOCUMENT + 'set_mode'] = () => { hass.connection.connected = false; return Promise.reject(3); };
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  const before = calls(current, 'get').length;
+  hass.connection.connected = true; current.reconnect(); await settle();
+  assert.equal(calls(current, 'get').length, before);
+  assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
+  assert.equal($('#ef-add').disabled, true);
+});
+
 for (const pending of [false, true]) {
   test(`reconnect protects reused subscription IDs from ${pending ? 'pending' : 'active'} old unsubscribe and callbacks`, async () => {
     const current = live({}, { pending }); current.view.show(); await settle();
@@ -200,6 +311,19 @@ for (const pending of [false, true]) {
     assert.equal(current.active.size, 0);
   });
 }
+
+test('a feed something else on the page ended is opened again once, and reads what changed meanwhile', async () => {
+  const current = live(); current.view.show(); await settle();
+  current.get('lovelace').entities.push(entity('sensor.arrived', { candidate: true }));
+  current.feeds[0].callback({ kind: 'ended' }); await settle();
+  assert.equal(current.feeds.length, 2);
+  assert.equal(current.feeds[0].unsubscribed, 0, 'Home Assistant has already ended it');
+  assert.ok(mode(current.$, 'sensor.arrived'));
+  current.view.hide(); await settle();
+  assert.equal(current.feeds[1].unsubscribed, 1);
+  current.feeds[1].callback({ kind: 'ended' }); await settle();
+  assert.equal(current.feeds.length, 2);
+});
 
 test('hide cleans a pending subscription on its captured live connection once and ignores late hints', async () => {
   const current = live({}, { pending: true }); current.view.show(); await settle();

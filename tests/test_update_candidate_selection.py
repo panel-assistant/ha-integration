@@ -21,10 +21,12 @@ from custom_components.panel_assistant.app_identity import (
     LAUNCH_COMPONENTS,
     PACKAGE_ID,
 )
+from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 
 from . import test_build_feed as feed_http
 from . import test_lan_staged_update as lan
+from .panel_client_double import PanelClientDouble
 
 key = lan.key
 trust = lan.trust
@@ -165,6 +167,20 @@ def _add_feed(
     return apks
 
 
+def answering(entity: Any, address: str = "panel.local") -> Any:
+    """Let the panel answer a new read with what the last one found."""
+    coordinator = entity.coordinator
+    coordinator.client = client = PanelClientDouble(
+        **vars(coordinator.client) | {"address": normalize_address(address)}
+    )
+    home_ui = client.async_get_status.return_value.home_ui
+    client.async_get_health = AsyncMock(side_effect=lambda **_: coordinator.data.health)
+    client.async_get_status = AsyncMock(
+        side_effect=lambda **_: replace(coordinator.data.status, home_ui=home_ui)
+    )
+    return client
+
+
 async def _panel(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -270,6 +286,47 @@ async def test_public_release_offers_newest_eligible_build(
     )
     assert entity.latest_version == expected
     assert entity.state == "on"
+
+
+@pytest.mark.parametrize("source", ["public", "feed"])
+@pytest.mark.parametrize(
+    ("installed", "versions", "expected"),
+    [
+        ("0.9.11", ["1.1.0", "1.0.11", "1.0.5"], "1.0.11"),
+        ("0.9.11", ["1.1.0-rc1", "1.0.11"], "1.0.11"),
+        ("0.9.11", ["1.1.0"], None),
+        ("0.9.11", ["1.1.0-rc1"], None),
+        ("1.0.0", ["1.1.0", "1.0.11"], "1.1.0"),
+    ],
+)
+async def test_a_pre_1_0_panel_is_offered_only_1_0_builds(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    source: str,
+    installed: str,
+    versions: list[str],
+    expected: str | None,
+) -> None:
+    """A newer line is neither offered nor admitted until the panel runs 1.0."""
+    candidates = [
+        (version, 2000 - index, (5, 5)) for index, version in enumerate(versions)
+    ]
+    github, _ = _public_pool(key, monkeypatch, candidates if source == "public" else [])
+    _add_feed(github, key, candidates if source == "feed" else [])
+    entity, client = await _panel(
+        hass, monkeypatch, github, installed=(installed, 1202), prerelease=True
+    )
+    offered = entity._offer.host_release()
+    assert (offered.version if offered else None) == expected
+    if expected is None:
+        assert entity.state == "off"
+        for version in (None, "2000"):
+            with pytest.raises(HomeAssistantError):
+                await entity.async_install(version, False)
+        client.async_stage_apk.assert_not_awaited()
+    entity._cancel_route_refresh()
 
 
 # The 0.9.11 line was briefly numbered 1.0.0-rc1 (builds 1117 to 1176), then
@@ -541,6 +598,13 @@ async def test_withdrawn_feed_candidate_cannot_return_verified_bytes(
     if task is not None:
         finish.set()
         assert await task is None
+        assert coordinator.verified_apk(build) is None
+        # Offering the build again must not hand out the bytes fetched while
+        # it was withdrawn, now that the origin has none.
+        _add_feed(github, key, [demanded])
+        github._responses[str(target_url)] = lan._Response(404, b"", target_url)
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
         assert coordinator.verified_apk(build) is None
     else:
         # Reintroducing metadata cannot resurrect revoked cached bytes when

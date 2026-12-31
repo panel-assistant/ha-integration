@@ -9,7 +9,8 @@
     "frontend",
     "intent",
     "lovelace",
-    "recorder"
+    "recorder",
+    "voice_support"
   ],
   "categories": ["ai_voice.voice_assistants", "sensors.motion_presence"],
   "codeowners": ["@maxlyth"],
@@ -20,8 +21,8 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/panel-assistant/ha-integration/issues",
   "loggers": ["adb_shell", "aiosendspin"],
-  "requirements": ["adb-shell[async]>=0.4.4", "aiosendspin[server]==10.3.0", "av"],
-  "version": "1.1.0-rc1",
+  "requirements": ["adb-shell[async]>=0.4.4", "aiosendspin[server]==14.0.1", "av", "bleak", "bleak-retry-connector", "habluetooth"],
+  "version": "1.1.0-rc2",
   "zeroconf": [
     "_adb._tcp.local.",
     "_ha-paneld._tcp.local.",

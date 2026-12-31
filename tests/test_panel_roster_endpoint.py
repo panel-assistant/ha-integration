@@ -9,16 +9,18 @@ from typing import Any
 import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     normalize_address,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 
 from .test_availability import _load
-from .test_management import MANAGED, _connect, _http_answers
+from .test_ha_facts import _answer, _next
+from .test_management import MANAGED, Panel, _connect, _http_answers
 from .test_panel_roster import (
     LOUNGE,
     ROSTER_APP,
@@ -49,6 +51,61 @@ def _http_health(answering: dict[str, PanelHealth]) -> Any:
         raise CannotConnectError
 
     return _http_answers(health)
+
+
+async def _study_and_lounge(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    users: tuple[str, str],
+    tokens: tuple[str, str],
+    saved_endpoint: str,
+    reported_addresses: list[str],
+    capabilities: list[str] = HELLO["capabilities"],
+) -> tuple[Any, Panel]:
+    """Connect the panel under test, then the one that is sent its endpoint."""
+    await _load(hass, users[0], unique_id=DID, address=LOUNGE)
+    study_entry = await _load(
+        hass,
+        users[1],
+        unique_id=OTHER_DID,
+        address=saved_endpoint,
+        health=STUDY_HEALTH,
+    )
+    hello = {
+        "app": ROSTER_APP,
+        "features": ROSTER_FEATURES,
+        "http_port": LISTENER_PORT,
+    }
+    await _connect(
+        hass,
+        hass_ws_client,
+        tokens[1],
+        capabilities,
+        did=OTHER_DID,
+        addresses=reported_addresses,
+        **hello,
+    )
+    lounge = await _connect(
+        hass, hass_ws_client, tokens[0], MANAGED, addresses=[LOUNGE], **hello
+    )
+    await hass.async_block_till_done()
+    return study_entry, lounge
+
+
+async def _study_pushes(
+    hass: HomeAssistant, lounge: Panel, fence: str
+) -> list[tuple[list[str], int] | None]:
+    """The study endpoint in every roster pushed before a new area's own push."""
+    await hass.async_block_till_done()
+    ar.async_get(hass).async_create(fence)
+    pushed = []
+    while (request := await _next(hass, lounge))["op"] != "ha_area.refresh":
+        await _answer(hass, lounge, request, "applied", result={})
+        if request["op"] == "ha_facts.update":
+            rows = [r for r in request["args"]["ha"]["panels"] if not r["self"]]
+            pushed.append((rows[0]["addresses"], rows[0]["port"]) if rows else None)
+    await _answer(hass, lounge, request, "applied")
+    return pushed
 
 
 @pytest.mark.parametrize(
@@ -365,7 +422,8 @@ async def test_roster_falls_back_to_global_report_until_private_forward_recovers
         # The reported global endpoint remains available to peers as a hint.
         # The coordinator only probes private candidates to adopt as its route.
         del answering[STUDY_FORWARD]
-        await study_entry.runtime_data.coordinator.async_refresh()
+        for _ in range(2):
+            await study_entry.runtime_data.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert study_entry.data[CONF_ADDRESS] == STUDY_FORWARD
         assert await _roster_push(hass, lounge) == direct
@@ -462,7 +520,8 @@ async def test_roster_excludes_rejected_routes_until_verified_health(
         if private_health is not None:
             answering[MOVED] = private_health
         reads_before_failure = len(reads)
-        await coordinator.async_refresh()
+        for _ in range(2):
+            await coordinator.async_refresh()
         await hass.async_block_till_done()
         assert MOVED in reads[reads_before_failure:]
         assert study_entry.data[CONF_ADDRESS] == STUDY_FORWARD
@@ -489,3 +548,123 @@ async def test_roster_excludes_rejected_routes_until_verified_health(
         verified = [own, _row(OTHER_DID, "study", reported, LISTENER_PORT)]
         assert await _roster_push(hass, reconnected) == verified
         assert GLOBAL_REPORTED not in reads
+
+
+@pytest.mark.parametrize(
+    "polls",
+    [
+        # What answers at the study's saved endpoint during each poll, and what
+        # the other panel is then sent for the study: the saved endpoint, the
+        # reported one in its place, or nothing.
+        pytest.param([(None, None), (STUDY_HEALTH, None)] * 3, id="alternating"),
+        pytest.param(
+            [(None, None), (None, "reported"), (None, None), (STUDY_HEALTH, "saved")],
+            id="keeps-failing",
+        ),
+        pytest.param(
+            [(None, None), (STUDY_HEALTH, None), (None, None), (None, "reported")],
+            id="good-read-starts-the-count-again",
+        ),
+    ],
+)
+async def test_roster_changes_only_when_an_endpoint_is_settled(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    polls: list[tuple[PanelHealth | None, str | None]],
+) -> None:
+    endpoints = {
+        "saved": ([STUDY], FORWARDED_PORT),
+        "reported": ([GLOBAL_REPORTED], LISTENER_PORT),
+    }
+    answering = {STUDY_FORWARD: STUDY_HEALTH, LOUNGE: HEALTH}
+    with _http_health(answering):
+        study_entry, lounge = await _study_and_lounge(
+            hass,
+            hass_ws_client,
+            (hass_admin_user.id, hass_read_only_user.id),
+            (hass_access_token, hass_read_only_access_token),
+            STUDY_FORWARD,
+            [GLOBAL_REPORTED],
+        )
+        pushed = []
+        for number, (answer, _) in enumerate(polls):
+            answering.pop(STUDY_FORWARD, None)
+            if answer is not None:
+                answering[STUDY_FORWARD] = answer
+            await study_entry.runtime_data.coordinator.async_refresh()
+            pushed.append(await _study_pushes(hass, lounge, f"Area {number}"))
+
+    assert pushed == [
+        [endpoints[change]] if change is not None else [] for _, change in polls
+    ]
+
+
+@pytest.mark.parametrize(
+    ("reported_answer", "expected"),
+    [
+        pytest.param(None, [], id="no-answer"),
+        pytest.param(HEALTH, [([STUDY], LISTENER_PORT)], id="another-panel"),
+    ],
+)
+async def test_reported_address_is_left_out_at_once_only_as_another_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    reported_answer: PanelHealth | None,
+    expected: list[tuple[list[str], int]],
+) -> None:
+    """The saved address failed only once, so it stays either way."""
+    answering = {STUDY: STUDY_HEALTH, LOUNGE: HEALTH}
+    with _http_health(answering):
+        study_entry, lounge = await _study_and_lounge(
+            hass,
+            hass_ws_client,
+            (hass_admin_user.id, hass_read_only_user.id),
+            (hass_access_token, hass_read_only_access_token),
+            STUDY,
+            [STUDY, IPV6],
+        )
+        del answering[STUDY]
+        if reported_answer is not None:
+            answering[f"[{IPV6}]"] = reported_answer
+        await study_entry.runtime_data.coordinator.async_refresh()
+        assert await _study_pushes(hass, lounge, "Hall") == expected
+
+
+async def test_a_silent_managed_panel_whose_address_is_another_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The address is read because the session did not answer, and left out."""
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT", 0.05
+    )
+    answering = {STUDY_FORWARD: STUDY_HEALTH, LOUNGE: HEALTH}
+    with _http_health(answering):
+        study_entry, lounge = await _study_and_lounge(
+            hass,
+            hass_ws_client,
+            (hass_admin_user.id, hass_read_only_user.id),
+            (hass_access_token, hass_read_only_access_token),
+            STUDY_FORWARD,
+            [GLOBAL_REPORTED],
+            MANAGED,
+        )
+        assert await _study_pushes(hass, lounge, "Hall") == []
+        answering[STUDY_FORWARD] = HEALTH
+        await study_entry.runtime_data.coordinator.async_refresh()
+        assert await _study_pushes(hass, lounge, "Porch") == [
+            ([GLOBAL_REPORTED], LISTENER_PORT)
+        ]

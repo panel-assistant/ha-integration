@@ -226,7 +226,9 @@ def test_read_firmware_returns_firmware_or_none_and_never_raises(
     async def fake_target(hass, entry):
         if failure == "target":
             raise removal.RemovalError(removal.REASON_ADB_UNREACHABLE)
-        return (object(), object()) if target_found else None
+        return (
+            (SimpleNamespace(local_commands=None), object()) if target_found else None
+        )
 
     async def fake_step(found, step):
         assert step is MoveStep.OBSERVE
@@ -258,6 +260,7 @@ def test_remove_app_claims_one_operation_and_always_releases(entry_id, held, fai
     """
     hass = SimpleNamespace(
         data={},
+        verify_event_loop_thread=lambda name: None,
         config_entries=SimpleNamespace(async_get_entry=lambda eid: entry),
     )
     entry = SimpleNamespace(entry_id=entry_id)

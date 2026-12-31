@@ -21,6 +21,8 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant import known_panel_search as kps
 from custom_components.panel_assistant.const import DOMAIN
 
+from ..patch_bindings import patch_everywhere
+
 MOD = "custom_components.panel_assistant.known_panel_search"
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -152,7 +154,7 @@ def test_set_enabled_saves_and_applies_the_choice(first, second) -> None:
     with (
         patch(f"{MOD}.dt_util.utcnow", return_value=T0),
         patch(f"{MOD}.async_call_later") as later,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.transport_sessions.async_sidebar_changed"
         ),
     ):

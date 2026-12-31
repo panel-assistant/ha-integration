@@ -3,8 +3,9 @@
 Four of a panel's System settings are kept once for every panel in the shared
 settings (``settings.system``): the interface language, panel notifications,
 the network warning on the dashboard and Keep ADB off. Per-panel settings
-(CPU profile, Bluetooth proxy, Zigbee router, Launcher app, REST API, Network
-ADB) stay with each panel; REST API is only ever the owner's.
+(CPU profile, Zigbee router, Launcher app, REST API, Network ADB) stay with each
+panel; REST API is only ever the owner's. The Bluetooth proxy switch is a group
+of its own (``bluetooth_settings``).
 
 A panel that follows them says so with the hello field ``system_central`` and
 reports, in its ``config.values`` answer, the block ``system_central``: the All
@@ -26,7 +27,8 @@ from typing import Any, Final
 
 import voluptuous as vol
 
-from .central_settings import CentralGroup, CentralPanel
+from .central_group import CentralGroup, CentralPanel
+from .transport_sessions import PanelSession
 
 TOPIC: Final = "system"
 LANGUAGE: Final = "ui_language"
@@ -80,7 +82,9 @@ def _keep_adb_off(votes: list[Any]) -> bool:
     return all(vote is True for vote in votes)
 
 
-def _extra(settings: Mapping[str, Any], _status: Mapping[str, Any]) -> dict[str, Any]:
+def _extra(
+    settings: Mapping[str, Any], _status: Mapping[str, Any], _session: PanelSession
+) -> dict[str, Any]:
     network_adb = panel_value(ADB_KEEP_OFF, settings.get(NETWORK_ADB))
     return {NETWORK_ADB: network_adb} if network_adb is not None else {}
 

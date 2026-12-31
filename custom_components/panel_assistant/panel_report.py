@@ -1,4 +1,4 @@
-"""A report about one panel, sent from its Configure menu.
+"""A report about one panel, sent from its Configure menu or the sidebar.
 
 For a problem no Repair names (a sensor reading unknown, voice, the display),
 the owner sends what Panel Assistant holds about the panel, the panel's own
@@ -16,14 +16,10 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .client import (
-    HaPaneldClient,
-    HaPaneldError,
-    InvalidAddressError,
-    normalize_address,
-)
+from .client import HaPaneldClient, normalize_address
+from .client_errors import HaPaneldError, InvalidAddressError
 from .diagnostics import hide_panel_identifiers, panel_report_section
-from .repairs_failure import _async_panel_logs
+from .failure_evidence import _async_panel_logs
 from .support_report import compact_support_report, render_support_report
 
 # The panel's whole log backlog the session hands over (its last 400 lines), at
@@ -59,7 +55,9 @@ async def _async_diag(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]
     return {"status": "captured", "text": text}
 
 
-async def async_panel_report(hass: HomeAssistant, entry: ConfigEntry) -> str:
+async def async_panel_report(
+    hass: HomeAssistant, entry: ConfigEntry, message: str = ""
+) -> str:
     """The full report sent to the developer; read now, never redacted."""
     diag = await _async_diag(hass, entry)
     logs = await _async_panel_logs(
@@ -73,6 +71,7 @@ async def async_panel_report(hass: HomeAssistant, entry: ConfigEntry) -> str:
             "panel_logs": logs,
         },
         for_upload=True,
+        message=message,
     )
 
 

@@ -59,7 +59,8 @@ from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from yarl import URL
 
-from .client import HaPaneldClient, HaPaneldError
+from .client import HaPaneldClient
+from .client_errors import HaPaneldError
 from .const import DOMAIN
 from .ha_certificate import async_handover_address
 from .local_https import async_local_https
@@ -139,7 +140,7 @@ async def async_offer_ha_url(hass: HomeAssistant, client: HaPaneldClient) -> str
     # A certificate is for the selected HTTPS address. Do not offer panel
     # setup an HTTP alternate that can win its address probe.
     alternates = (
-        await async_panel_alternate_urls(hass, ha_url)
+        async_panel_alternate_urls(hass, ha_url)
         if state.accepts_alternates and certificates is None
         else []
     )
@@ -176,8 +177,9 @@ async def _async_takes_certificates(
     return FEATURE_HA_TRUSTED_CERTIFICATES in status.features
 
 
-async def async_panel_alternate_urls(
-    hass: HomeAssistant, primary: str | None
+@callback
+def async_panel_alternate_urls(
+    hass: HomeAssistant, primary: str | None, *, private_only: bool = False
 ) -> list[str]:
     """Every other plain-HTTP address of this Home Assistant, for the panel to try.
 
@@ -193,6 +195,9 @@ async def async_panel_alternate_urls(
     nothing when Core terminates TLS, because an IP address fails the
     certificate's host check. Link-local and loopback addresses are dropped by
     the same origin filter the post-sign-in route list uses.
+
+    A signed-in panel is told them again in every hello, with ``private_only``:
+    its sign-in would travel to a public interface address over plain HTTP.
     """
     api = hass.config.api
     if api is None or api.use_ssl:
@@ -200,13 +205,15 @@ async def async_panel_alternate_urls(
     candidates: list[str] = []
     if hass.config.internal_url:
         candidates.append(hass.config.internal_url)
-    adapters = await network.async_get_adapters(hass)
+    adapters = network.async_get_loaded_adapters(hass)
     ordered = sorted(adapters, key=lambda adapter: not adapter["default"])
     addresses = [entry["address"] for adapter in ordered for entry in adapter["ipv4"]]
     addresses += [entry["address"] for adapter in ordered for entry in adapter["ipv6"]]
     for raw in addresses:
         with suppress(ValueError):
             address = ip_address(str(raw).split("%")[0])
+            if private_only and not address.is_private:
+                continue
             candidates.append(
                 str(URL.build(scheme="http", host=str(address), port=api.port))
             )

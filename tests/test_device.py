@@ -15,9 +15,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
 from custom_components.panel_assistant.const import CONF_INSTALL_AREA_PENDING, DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.device import (
     async_refresh_panel_device,
     panel_reported_name,
@@ -28,6 +27,7 @@ from custom_components.panel_assistant.device import (
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import (
     PanelDevice,
     PanelStatus,
@@ -103,10 +103,11 @@ def test_a_silent_panel_still_produces_a_usable_card() -> None:
     for snapshot in (_snapshot(None), _snapshot(None, with_status=False)):
         info = panel_device_info("entry-1", snapshot)
 
-        assert info["name"] == "alpha_panel"
         assert info["sw_version"] == "0.9.7-rc4"
         # Unstated, so left out: the registry keeps what the panel last said
         # rather than being told the product is this integration's app.
+        # Without a status the panel may have a name it could not say.
+        assert info.get("name") == ("alpha_panel" if snapshot.status else None)
         assert "model" not in info
         assert "manufacturer" not in info
         assert "suggested_area" not in info
@@ -137,7 +138,7 @@ def test_the_card_never_shows_an_older_apps_android_first_hardware_line() -> Non
         _snapshot(None),
         None,
     ):
-        info = panel_device_info("entry-1", snapshot, "alpha")
+        info = panel_device_info("entry-1", snapshot)
 
         assert "hw_version" not in info
         assert "serial_number" not in info
@@ -189,19 +190,17 @@ def test_the_firmware_line_preserves_the_exact_version_and_build() -> None:
 def test_the_session_names_the_build_even_when_the_address_is_silent() -> None:
     """A connected panel declared its version and build; the card uses them."""
     for snapshot in (None, _snapshot(None, health=replace(HEALTH, version_code=812))):
-        info = panel_device_info(
-            "entry-1", snapshot, "alpha", app_build=("0.9.8-rc2", 904)
-        )
+        info = panel_device_info("entry-1", snapshot, app_build=("0.9.8-rc2", 904))
 
         assert info["sw_version"] == "0.9.8-rc2 (904)"
 
 
 def test_an_unknown_version_leaves_the_registered_one_alone() -> None:
     """Nobody has answered yet, so there is nothing to replace the last version with."""
-    info = panel_device_info("entry-1", None, "alpha")
+    info = panel_device_info("entry-1", None)
 
     assert "sw_version" not in info
-    assert info["name"] == "alpha"
+    assert "name" not in info
 
 
 async def test_a_registered_card_is_brought_up_to_date(hass: HomeAssistant) -> None:
@@ -234,7 +233,6 @@ async def test_a_registered_card_is_brought_up_to_date(hass: HomeAssistant) -> N
                 ),
                 status_error=None,
             ),
-            "alpha",
             ("0.9.8-rc2", 904),
         ),
     )
@@ -256,7 +254,7 @@ async def test_a_registered_card_is_brought_up_to_date(hass: HomeAssistant) -> N
 async def test_refreshing_never_creates_a_card(hass: HomeAssistant) -> None:
     """Only the entities register the device; a refresh before them is a no-op."""
     async_refresh_panel_device(
-        hass, "entry-1", panel_device_info("entry-1", None, "alpha", ("0.9.8", 1))
+        hass, "entry-1", panel_device_info("entry-1", None, ("0.9.8", 1))
     )
 
     assert (
@@ -435,6 +433,99 @@ async def test_setup_registers_the_card_before_any_entity_is_added(
     )
 
 
+async def _reload(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    *,
+    health: PanelHealth | Exception = HEALTH,
+    status: PanelStatus | Exception,
+) -> dr.DeviceEntry:
+    """Load the entry again, as a restart of Home Assistant does."""
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(side_effect=[health] * 9),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(side_effect=[status] * 9),
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    assert device is not None
+    return device
+
+
+@pytest.mark.parametrize("health", [CannotConnectError(), HEALTH])
+@pytest.mark.parametrize("owner_name", [None, "Office wall"])
+async def test_a_silent_panel_keeps_its_reported_name_when_the_entry_loads(
+    hass: HomeAssistant, health: PanelHealth | Exception, owner_name: str | None
+) -> None:
+    """A panel that is off, or answers only its health, is still recognisable."""
+    entry = _loaded_entry(hass)
+    device = await _card_after_setup(hass, entry, _status_body(None))
+    dr.async_get(hass).async_update_device(device.id, name_by_user=owner_name)
+
+    device = await _reload(hass, entry, health=health, status=CannotConnectError())
+
+    assert device.name == "Alpha panel"
+    assert device.name_by_user == owner_name
+
+    renamed = parse_status_response(
+        '{"warnings":[],"capabilities":[],'
+        '"panel_assistant_device":{"name":"Beta panel"}}'
+    )
+    device = await _reload(hass, entry, status=renamed)
+
+    assert device.name == "Beta panel"
+    assert device.name_by_user == owner_name
+
+
+async def test_a_panel_first_registered_while_silent_is_named_after_its_entry(
+    hass: HomeAssistant,
+) -> None:
+    """A new card is never nameless; the panel's own name follows once it answers."""
+    entry = _loaded_entry(hass)
+    with patch(
+        "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+        AsyncMock(side_effect=CannotConnectError),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    assert device is not None
+    assert device.name == "alpha"
+
+    # The first live poll can also teach an address-only entry its identity.
+    assert entry.unique_id is None
+    health = replace(HEALTH, discovery_id="f" * 64)
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=health),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(return_value=_status_body(None)),
+        ),
+    ):
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert entry.unique_id == health.discovery_id
+    assert dr.async_get(hass).async_get(device.id).name == "Alpha panel"
+
+    assert (
+        await _reload(hass, entry, health=health, status=_status_body(None))
+    ).name == "Alpha panel"
+
+
 async def test_a_panel_without_hardware_facts_keeps_the_card_it_had(
     hass: HomeAssistant,
 ) -> None:
@@ -471,14 +562,14 @@ async def test_the_card_follows_the_name_the_panel_reports_but_not_a_user_rename
         async_refresh_panel_device(
             hass,
             entry.entry_id,
-            panel_device_info(entry.entry_id, snapshot, entry.title),
+            panel_device_info(entry.entry_id, snapshot),
             panel_reported_name(snapshot),
         )
 
     refresh(_snapshot(PanelDevice(name="Shelly HA Panel")))
     assert registry.async_get(device.id).name == "Shelly HA Panel"
 
-    # Before the panel answers, the fallback never replaces what it reported.
+    # Before the panel answers, the card keeps what it reported.
     refresh(None)
     assert registry.async_get(device.id).name == "Shelly HA Panel"
 

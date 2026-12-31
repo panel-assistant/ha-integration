@@ -63,8 +63,9 @@ NATIVE_ONLY_PLATFORMS: Final = (
 )
 
 # Channels no native entity renders. The ha-paneld update already has its one
-# entity, keyed by config entry, so its channel adds no second one.
-NOT_RENDERED: Final = frozenset({"update_paneld"})
+# entity, keyed by config entry, so its channel adds no second one. Older panels
+# also describe a Companion app update, which Home Assistant cannot install.
+NOT_RENDERED: Final = frozenset({"update_companion", "update_paneld"})
 
 # A channel whose own entity is redundant while the channel named for it is
 # described: the media player shows and sets the volume through the volume
@@ -256,6 +257,7 @@ class NativeEntity(Entity):
     def _refresh(self) -> None:
         if (session := self.shown) is not None:
             self._descriptor = session.descriptors[self._channel]
+        self.handle_observation()
         self.async_write_ha_state()
 
     @callback
@@ -266,14 +268,14 @@ class NativeEntity(Entity):
 
     @callback
     def handle_observation(self) -> None:
-        """React to a newly stored observation before the state is written."""
+        """React to the observation now shown before the state is written."""
 
     async def async_command(self, value: Any) -> None:
         """Send this channel's command to the panel and wait for its outcome."""
         await async_send_command(self.hass, self.session, self._channel, value)
 
 
-type NativeFactory = Callable[[str, PanelSession, Mapping[str, Any]], Entity]
+type NativeFactory = Callable[[str, PanelSession, Mapping[str, Any]], Entity | None]
 
 
 @callback
@@ -306,8 +308,9 @@ def async_setup_native_platform(
             unique_id = native_unique_id(session.did, descriptor["unique_suffix"])
             if unique_id in added:
                 continue
-            added.add(unique_id)
-            new.append(factory(entry.entry_id, session, descriptor))
+            if (entity := factory(entry.entry_id, session, descriptor)) is not None:
+                added.add(unique_id)
+                new.append(entity)
         if new:
             async_add_entities(new)
 

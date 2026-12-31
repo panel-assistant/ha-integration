@@ -229,7 +229,7 @@ async def live(
         hass_read_only_access_token,
         {
             **HELLO,
-            "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 93280},
+            "app": {**HELLO["app"], "version": "1.1.0-rc2", "version_code": 93280},
             "managed_profiles": {"version": 1},
         },
     )

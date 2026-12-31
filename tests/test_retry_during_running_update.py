@@ -23,7 +23,7 @@ from custom_components.panel_assistant import update_progress, update_staging
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import PanelHealth, StagedApk
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
@@ -32,8 +32,8 @@ from custom_components.panel_assistant.release import _RELEASE_SIGNER_CERTIFICAT
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus
 from tests.test_failure_repair_flow import repairs_ready  # noqa: F401
 from tests.test_update_failure_repairs import _entity

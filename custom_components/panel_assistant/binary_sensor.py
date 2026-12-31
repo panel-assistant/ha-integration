@@ -10,8 +10,8 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import HaPaneldConfigEntry
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
+from .runtime import HaPaneldConfigEntry
 
 
 async def async_setup_entry(

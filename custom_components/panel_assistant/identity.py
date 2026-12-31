@@ -6,6 +6,7 @@ import logging
 import re
 from copy import deepcopy
 from hashlib import sha256
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
@@ -14,56 +15,37 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
-from .client import PanelHealth, is_valid_discovery_id
+from .client import PanelHealth
 from .const import (
     CONF_CUTOVER,
-    CONF_LOCAL_ACCOUNT_REFRESH_ID,
-    CONF_LOCAL_ACCOUNT_SETUP_DID,
+    CONF_REMOVAL_TARGET,
     DOMAIN,
     help_url,
 )
+from .discovery_cards import close_offers
+from .identity_records import (
+    CONF_IDENTITY_PENDING,
+    CONF_INSTALL_IDENTITY,
+    CONF_LEGACY_DID,
+    CONF_MOVE,
+    CONF_PREVIOUS_IDENTITY,
+    CONF_REPLACED,
+    _native_identities,
+    has_local_account_custody,
+    identity_available,
+    is_installation,
+)
+from .issue_ids import async_dismiss_removal_notification, removal_issue_id
+from .panel_names import panel_display_name
+from .panel_operations import claim_panel_operation, release_panel_operation
+from .repairs_offline import async_record_contact
+from .transport_binding import async_unbind_user
+from .transport_sessions import async_get_sessions
+from .wire_values import is_valid_discovery_id
 
-CONF_INSTALL_IDENTITY = "installation_identity"
-CONF_PREVIOUS_IDENTITY = "previous_installation_identity"
-CONF_IDENTITY_PENDING = "identity_pending"
-# The legacy identity the panel reported beside the entry's own identity. The
-# device keeps it across a clean reinstall, which mints a new installation
-# identity, so it is what links a reinstalled panel back to its entry.
-CONF_LEGACY_DID = "legacy_did"
 ISSUE_IDENTITY = "panel_identity_confirmation"
 _UID = re.compile(r"[0-9a-f]{32}")
 _LOGGER = logging.getLogger(__name__)
-
-
-def is_installation(entry: ConfigEntry) -> bool:
-    """Whether the saved identity was established by the installation protocol."""
-    return entry.data.get(CONF_INSTALL_IDENTITY) is True
-
-
-def has_local_account_custody(entry: ConfigEntry) -> bool:
-    """Whether an enrollment or its managed grant is tied to this installation."""
-    return (
-        entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) is not None
-        or entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None
-    )
-
-
-def identity_available(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
-    """Include unloaded entries when reserving an identity."""
-    return not any(
-        other.entry_id != entry.entry_id and other.unique_id == did
-        for other in hass.config_entries.async_entries(DOMAIN)
-    )
-
-
-def _native_identities(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
-    return {
-        item.unique_id[:64]
-        for item in er.async_entries_for_config_entry(
-            er.async_get(hass), entry.entry_id
-        )
-        if item.platform == DOMAIN and re.fullmatch(r"[0-9a-f]{64}_.+", item.unique_id)
-    }
 
 
 def has_historical_owner(hass: HomeAssistant, health: PanelHealth) -> bool:
@@ -133,6 +115,7 @@ def _linked_reinstall(
         and did != entry.unique_id
         and link is not None
         and entry.data.get(CONF_LEGACY_DID) == link
+        and did not in entry.data.get(CONF_REPLACED, {}).get("refuse", ())
         and identity_available(hass, entry, did)
     )
 
@@ -146,6 +129,23 @@ def _link_holders(
         for other in hass.config_entries.async_entries(DOMAIN)
         if other.entry_id != entry.entry_id and other.data.get(CONF_LEGACY_DID) == link
     ]
+
+
+def _known_device(
+    registry: dr.DeviceRegistry, device_id: str
+) -> dr.DeviceEntry | dr.DeletedDeviceEntry | None:
+    """Return a device, or what Core remembers of one that was deleted.
+
+    Core has no public way to read a deleted device, and reports the name that
+    2026.8 uses. Without either, the owner confirms the panel in a Repair instead.
+    """
+    if (device := registry.async_get(device_id)) is not None:
+        return device
+    deleted: Any = getattr(registry, "_deleted_devices", None)
+    if deleted is None:
+        deleted = getattr(registry, "deleted_devices", {})
+    known: dr.DeletedDeviceEntry | None = deleted.get(device_id)
+    return known
 
 
 def _prior_installation(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
@@ -171,9 +171,7 @@ def _prior_installation(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bo
         return False
     registry = dr.async_get(hass)
     for device_id in device_ids:
-        device = registry.async_get(device_id) or registry.deleted_devices.get(
-            device_id
-        )
+        device = _known_device(registry, device_id)
         if device is None:
             return False
         uids = {
@@ -307,7 +305,6 @@ def _commit_identity(
         for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         if item.platform == DOMAIN and item.unique_id.startswith(f"{entry.unique_id}_")
     ]
-    from .transport_sessions import async_get_sessions
 
     async_get_sessions(hass).close_entry(entry.entry_id, "entry_unloaded")
     pending = {
@@ -327,13 +324,15 @@ def _commit_identity(
     data[CONF_INSTALL_IDENTITY] = True
     data[CONF_PREVIOUS_IDENTITY] = entry.unique_id
     data.pop(CONF_IDENTITY_PENDING, None)
+    # A removal that stopped had bound the app this one replaces: the next
+    # removal binds the panel's app afresh, once it answers as this entry.
+    data.pop(CONF_REMOVAL_TARGET, None)
     hass.config_entries.async_update_entry(entry, unique_id=did, data=data)
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     if coordinator is not None:
         coordinator.async_installation_changed()
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_IDENTITY}_{entry.entry_id}")
     ir.async_delete_issue(hass, DOMAIN, f"panel_identity_mismatch_{entry.entry_id}")
-    from .discovery import close_offers
 
     close_offers(hass, entry.data[CONF_ADDRESS], "", pressed=True, discovery_id=did)
     if reload:
@@ -403,8 +402,6 @@ def _reject_health(
         ir.async_get(hass).async_get_issue(DOMAIN, f"{ISSUE_IDENTITY}_{entry.entry_id}")
         is None
     ):
-        from .device import panel_display_name
-
         placeholders = {
             "panel": panel_display_name(hass, entry),
             "address": entry.data[CONF_ADDRESS],
@@ -438,8 +435,6 @@ def _reject_health(
 @callback
 def _withdraw_authority(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Stop status, controls and the session until the identity is settled."""
-    from .transport_sessions import async_get_sessions
-
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     if coordinator is not None:
         coordinator.async_withdraw_identity()
@@ -451,7 +446,6 @@ def accept_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
     """Count accepted health from either coordinator or address recovery."""
     if not _admit_health(hass, entry, health):
         return False
-    from .repairs_offline import async_record_contact
 
     # A transition can replace entry.data. Callers capture ownership afterwards.
     async_record_contact(hass, entry, answered=True)
@@ -471,10 +465,12 @@ def _admit_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
             return _reject_health(hass, entry)
         if recorded:
             # Older address-created entries kept their identity only in owned
-            # registry records. Preserve it before considering updated health.
-            hass.config_entries.async_update_entry(
-                entry, unique_id=next(iter(recorded))
-            )
+            # registry records. Preserve it before considering updated health,
+            # unless the panel has been added again since.
+            own = next(iter(recorded))
+            if not identity_available(hass, entry, own):
+                return _reject_health(hass, entry)
+            hass.config_entries.async_update_entry(entry, unique_id=own)
     pending = entry.data.get(CONF_IDENTITY_PENDING)
     if isinstance(pending, dict):
         if pending == {
@@ -508,7 +504,6 @@ def _admit_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
             hass, entry, health
         ):
             return True
-        from .device import panel_display_name
 
         ir.async_create_issue(
             hass,
@@ -583,16 +578,10 @@ def _answers_as_itself(entry: ConfigEntry) -> bool:
 @callback
 def _adopt_reinstalled(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
     """Take the reinstalled panel's identity, unless an update holds the panel."""
-    from .panel_operations import claim_panel_operation, release_panel_operation
-    from .repairs_removal import (
-        async_dismiss_removal_notification,
-        removal_issue_id,
-    )
-    from .transport_binding import async_unbind_user
-
-    if not claim_panel_operation(hass, entry.entry_id):
+    if CONF_MOVE in entry.data or not claim_panel_operation(hass, entry.entry_id):
         # An update or a removal is changing the panel's app and proves the
-        # result itself; the next poll adopts what it finds.
+        # result itself, or the entry's last replacement is not saved in full;
+        # the next poll adopts what it finds.
         _withdraw_authority(hass, entry)
         return False
     try:

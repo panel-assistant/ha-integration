@@ -32,7 +32,6 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .client import is_version_at_least
 from .const import DOMAIN
-from .device import panel_display_name
 from .gestures import (
     DEFAULTS,
     IGNORE,
@@ -46,7 +45,8 @@ from .gestures import (
     valid_action,
 )
 from .lovelace_adapter import AnalysisUnavailable, async_list_dashboards
-from .shared_settings import async_get_shared_settings
+from .panel_names import panel_display_name
+from .runtime import async_get_shared_settings
 from .transport_protocol import MANAGE_SETTINGS, MANAGE_TIMEOUT, OUTCOME_APPLIED
 from .transport_sessions import (
     async_get_sessions,
@@ -121,10 +121,10 @@ def _predates_gestures(hass: HomeAssistant, entry_id: str) -> bool:
 
 async def _async_panel_gestures(
     hass: HomeAssistant, entry_id: str
-) -> tuple[dict[str, str] | None, frozenset[str]]:
+) -> tuple[dict[str, str] | None, frozenset[str] | None]:
     """Read overrides and performed actions together in one management request."""
     if _predates_gestures(hass, entry_id):
-        return None, frozenset()
+        return None, None
     session = async_get_sessions(hass).get(entry_id)
     if not session_manages(session):
         return None, _LEGACY_ACTIONS
@@ -213,7 +213,7 @@ async def _async_menu(
 
 async def _async_fleet_gestures(
     hass: HomeAssistant, bindings: dict[str, str]
-) -> tuple[dict[str, list[dict[str, str]]], frozenset[str]]:
+) -> tuple[dict[str, list[dict[str, str]]], frozenset[str], list[str]]:
     """Per trigger, the connected panels whose own choice is not the fleet's."""
     entries = hass.config_entries.async_entries(
         DOMAIN, include_ignore=False, include_disabled=False
@@ -222,7 +222,10 @@ async def _async_fleet_gestures(
         *(_async_panel_gestures(hass, entry.entry_id) for entry in entries)
     )
     differs: dict[str, list[dict[str, str]]] = {}
-    for entry, (overrides, _) in zip(entries, read, strict=True):
+    older = []
+    for entry, (overrides, actions) in zip(entries, read, strict=True):
+        if actions is None:
+            older.append(panel_display_name(hass, entry))
         for trigger, choice in (overrides or {}).items():
             if choice != bindings[trigger]:
                 differs.setdefault(trigger, []).append(
@@ -236,13 +239,19 @@ async def _async_fleet_gestures(
         rows.sort(key=lambda row: (row["panel"].casefold(), row["entry_id"]))
     # A shared binding must work on every panel, including disconnected ones
     # for which we can only assume the original gesture set.
-    reports = [actions for _, actions in read]
-    return differs, frozenset.intersection(*reports) if reports else _LEGACY_ACTIONS
+    if older:
+        return differs, frozenset(), sorted(older, key=str.casefold)
+    reports = [actions for _, actions in read if actions is not None]
+    return (
+        differs,
+        frozenset.intersection(*reports) if reports else _LEGACY_ACTIONS,
+        older,
+    )
 
 
 async def _async_view(hass: HomeAssistant) -> dict[str, Any]:
     bindings = async_get_shared_settings(hass).gestures["bindings"]
-    differs, performed = await _async_fleet_gestures(hass, bindings)
+    differs, performed, older = await _async_fleet_gestures(hass, bindings)
     bound = {*bindings.values()} | {
         row["action"] for rows in differs.values() for row in rows
     }
@@ -252,6 +261,7 @@ async def _async_view(hass: HomeAssistant) -> dict[str, Any]:
         "bindings": bindings,
         "menu": await _async_menu(hass, bound, performed),
         "differs": differs,
+        "older": older,
     }
 
 

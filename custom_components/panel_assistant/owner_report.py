@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from .build import INTEGRATION_BUILD
 from .const import INTEGRATION_VERSION
-from .coordinator import PanelSnapshot
+from .runtime import PanelSnapshot
 
 _BEHAVIORS = (
     "dashboard",
@@ -87,3 +87,23 @@ def owner_report_issue_url(snapshot: PanelSnapshot | None) -> str:
             "body": body,
         }
     )
+
+
+def setup_feedback(snapshot: PanelSnapshot) -> dict[str, str]:
+    """Keep the public discussion separate from the more detailed hardware draft."""
+    device = snapshot.status.panel_assistant_device if snapshot.status else None
+    model = device.model if device and device.model else "unknown"
+    query = urlencode(
+        {
+            "category": "general",
+            "title": f"My {model} setup" if model != "unknown" else "My panel setup",
+            "body": (
+                f"Panel model: {model}\nPanel Assistant: {INTEGRATION_VERSION}"
+                f"\nApp: {snapshot.health.version}"
+            ),
+        }
+    )
+    return {
+        "discussion": f"https://github.com/panel-assistant/ha-integration/discussions/new?{query}",
+        "report": owner_report_issue_url(snapshot),
+    }

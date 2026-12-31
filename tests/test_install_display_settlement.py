@@ -25,11 +25,13 @@ from custom_components.panel_assistant.adb_protocol import (
     LaunchOutcome,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
-    NoAnswerError,
     PanelHealth,
     PanelSetupState,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    NoAnswerError,
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.display_provisioning import (

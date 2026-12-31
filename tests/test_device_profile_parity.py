@@ -42,7 +42,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "9cbd812ab15ff777dfecf8ef63ae350f58445cf08a353f8b58575f76f9b721e2"
     ),
     "meta-portal-10-gen2.yaml": (
-        "2927dfce784b9beb9ed30a9b82338297b648a7d73bcd4a0326d137941f52cd33"
+        "2f5ebd8765551e211f5e1e6aecd20003f585ee43413f87f0f2c58491d07de746"
     ),
     "meta-portal-go.yaml": (
         "414a13248292791f32e257ab442e6d5240c54ea4820f184154ecbc24e5a34e54"
@@ -54,12 +54,12 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "2ea15bb298b4533cafa1cf96c9a58c26112499d88d77bb1117348a3cc5d3e411"
     ),
     "nspanel-pro-gen2.yaml": (
-        "ce93d84541a3b9d62a0d4bac6a247123c248666b6e83d0d608b32315c600921d"
+        "4c46439a226e8123b2eaa827208ae59db178683ba8863fbb4f0ba1d34332ce16"
     ),
     "nspanel-pro.yaml": (
         "229515a941c6c7531daa0a69b24c27cf206a41b510523e2237d0f830f6335843"
     ),
-    "s9e.yaml": ("93076b408f615f7494768d8502c51361d3e09ffaf6df13375d9a2df925134c3a"),
+    "s9e.yaml": ("09af9f45c98613b55925e87aa1b1cc67fe3567f8a960d29136ed85b443cbdcbe"),
     "shelly-wall-display-d1.yaml": (
         "226c2c075b07f451fd44dc97c605c071227565fa44a1b150452c6e58048a5eeb"
     ),
@@ -70,16 +70,16 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "68520dc16295d169039c61f02df9aa38a39c28f47da6cefe7cb01b9d3caa117b"
     ),
     "shelly-wall-display-x1.yaml": (
-        "15859d49a5655923258ba3ddd0964dab605b946e7a4f6e4a581307cb56e9a97b"
+        "d5e81ffe2c180bceca2eb354852a323e849ca9c5fe0f78c05357c12bd38b785b"
     ),
     "shelly-wall-display-x1i.yaml": (
         "7b48d01a568636f91a7108424f4a7d33e612b44830106fb32bcadb8b795893f7"
     ),
     "shelly-wall-display-x2.yaml": (
-        "bc2dc72cd1f68e4babdab69277d1e02330b17e95b93184d333c152defc7807ba"
+        "66445cfe143a0731b9fbbfa7b4585f40ea104e13ba713e82ccf9e79f87d55329"
     ),
     "shelly-wall-display-x2i.yaml": (
-        "7065c4ec52c170262d86da7fe6cfbc8723288e53d038067d6ed2aaea9701fd73"
+        "67a8be95c836b7b9a532f67d7dcd36a140d1d3ae797ce2cc406a8d74b293fb92"
     ),
     "shelly-wall-display-xl.yaml": (
         "18b5a68b1e692d6bc0e4f8dbd1ae1d53daea57d3388a7561f88aa729515d70b9"
@@ -88,21 +88,21 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "8e9b5db87620de5756888198c7232d16b33f1fe345c57dff7d830e4f0680c4f7"
     ),
     "smatek-t6e-s6e.yaml": (
-        "4d0d5946f6af74a40a397a31d42c187a49ab20fbb1acb8ed252f0846af9963c3"
+        "f48b59bc2e1fb1af86a4f4a73599763d6fef0dbdaaaf17e2a57ef7752bc5425d"
     ),
     "smt1019.yaml": (
-        "59f2694919a30ebdeb60b0a5321a09416b5f5ba09967647877497ebcf882a76b"
+        "496e23be4f9efb02797a2d8b1edac91903a0c352642245acfc668acd49011f62"
     ),
     "sunworld-p76s01.yaml": (
         "7eca6a4e1e280ea6c1d3860e0de2740d256dc25704ff6469f640032d22234ef1"
     ),
     "sznaner-px30.yaml": (
-        "b62f1f7f91099cc6b569b57f2a675e8663237e721b2753d01e62158ea5b5f52d"
+        "7fb8999d72dc613cc27ddb7c6caaf6899246780a4c0803492414feb1cf0f8939"
     ),
     "sznaner-q10-pro.yaml": (
-        "546320a7b8965e51adbb2c59d7f6c5155d45460b2a506184318f30e1eea1af40"
+        "7580cb4da067e40717810eb3f42ce58db25e770fe68ae54e4cc8f8c000199500"
     ),
-    "tpa10.yaml": ("1c485c579ef647f8efd03a238c8d50a288b594c11d0017abc2b3d11aeb23fd58"),
+    "tpa10.yaml": ("f0837229508e73e8fc98a14cb8f42ec7d15ed34b112eaf48b2da77143d386d18"),
     "wf1589t.yaml": (
         "d899f9fce75bcd5dc55f10a546896a0164642ba3e4b93aec0300bbb217bfd0a2"
     ),

@@ -87,7 +87,7 @@ def test_profile_revision_changes_with_any_byte(
 def test_profile_refuses_other_schema(
     profile_id: str, version: str, name: str, schema: int
 ) -> None:
-    """Only schema 2 is accepted ('This library accepts schema 2 profiles')."""
+    """Only schema 2 is accepted."""
     document = _doc(profile_id, version, name).replace("schema: 2", f"schema: {schema}")
     with pytest.raises(ValueError):
         _profile(document, "custom")

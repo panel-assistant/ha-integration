@@ -18,9 +18,9 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant import update_progress as up
 from custom_components.panel_assistant.client import (
     PanelInstallStatus,
-    UpdateRejectedError,
     legacy_staged_install_refusal_label,
 )
+from custom_components.panel_assistant.client_errors import UpdateRejectedError
 from custom_components.panel_assistant.update_errors import (
     PanelInstallFailureError,
     _UpdateRefusalError,

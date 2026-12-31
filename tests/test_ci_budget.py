@@ -3,16 +3,25 @@
 import importlib.util
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-_SPEC = importlib.util.spec_from_file_location(
-    "check_ci_budget", ROOT / ".github/scripts/check_ci_budget.py"
-)
-assert _SPEC and _SPEC.loader
-check_ci_budget = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(check_ci_budget)
+
+
+def _load(name: str) -> Any:
+    spec = importlib.util.spec_from_file_location(
+        name, ROOT / f".github/scripts/{name}.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+check_ci_budget = _load("check_ci_budget")
+next_core = _load("next_core")
 
 
 def _run(started: str, finished: str) -> dict[str, str]:
@@ -104,6 +113,77 @@ def test_every_workflow_cancels_superseded_runs_off_main() -> None:
         assert concurrency, f"{path.name} has no concurrency group"
         assert "github.ref" in concurrency["group"], path.name
         assert "refs/heads/main" in str(concurrency["cancel-in-progress"]), path.name
+
+
+def test_push_triggers_do_not_duplicate_same_repo_pull_request_branches() -> None:
+    """PR branches run via pull_request; push covers main, release branches and tags."""
+    import yaml
+
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        triggers = workflow.get(True, workflow.get("on", {}))
+        if not (isinstance(triggers, dict) and "push" in triggers):
+            continue
+        push = triggers["push"]
+        assert isinstance(push, dict), f"{path.name} uses a bare push trigger"
+        assert push.get("branches") == ["main", "release/**"], path.name
+        assert push.get("tags") == ["**"], path.name
+
+
+def test_python_tests_tag_gate_skips_off_tags_without_skipping_matrix() -> None:
+    """Non-tag runs skip the gate VM while still running tests and core."""
+    import yaml
+
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    assert jobs["gate"].get("if") == "startsWith(github.ref, 'refs/tags/')"
+    for name in ("tests", "core"):
+        assert jobs[name].get("needs") == "gate"
+        cond = str(jobs[name].get("if", ""))
+        assert "!cancelled()" in cond, name
+        assert "success()" not in cond, name
+        assert "!startsWith(github.ref, 'refs/tags/')" in cond, name
+        assert "needs.gate.outputs.run == 'true'" in cond, name
+    # The two scheduled jobs are skipped on a push, so the budget never waits for them.
+    assert set(jobs["budget"]["needs"]) == {
+        "gate",
+        "tests",
+        "core",
+        "next-version",
+        "next",
+    }
+
+
+def test_the_next_home_assistant_is_tested_on_a_schedule_only() -> None:
+    """An unfinished Home Assistant must not slow or block a push or a release."""
+    import yaml
+
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    assert workflow[True]["schedule"]
+    assert jobs["next-version"]["if"] == "github.event_name == 'schedule'"
+    assert jobs["next"]["needs"] == "next-version"
+    assert "if" not in jobs["next"]
+    for name in ("tests", "core"):
+        assert "github.event_name != 'schedule'" in jobs[name]["if"], name
+
+
+@pytest.mark.parametrize(
+    ("releases", "beta"),
+    [
+        (["2026.12.0b7", "2026.12.0", "2026.12.10", "2026.12.9"], None),
+        (["2026.12.10", "2027.1.0b9", "2027.1.0b10"], "2027.1.0b10"),
+        (["2027.1.0b10", "2027.1.0"], None),
+    ],
+)
+def test_a_beta_is_next_only_while_it_is_ahead_of_the_release(
+    releases: list[str], beta: str | None
+) -> None:
+    assert next_core.newest_beta(releases) == beta
 
 
 def test_a_renamed_workflow_is_not_reported_as_slow() -> None:

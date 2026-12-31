@@ -4,6 +4,7 @@ import json
 import time
 from datetime import timedelta
 from pathlib import Path
+from typing import Final
 
 from yarl import URL
 
@@ -28,7 +29,7 @@ REQUIRED_APP_VERSION = "1.0.0-rc1"
 # The app build released with this Panel Assistant (version name, versionCode),
 # which "Update panels automatically" installs. Set by the release that pairs
 # the two; None, as between releases, installs nothing automatically.
-PAIRED_APP: tuple[str, int] | None = ("1.1.0-rc1", 93305)
+PAIRED_APP: tuple[str, int] | None = None
 
 # Every outward link goes through the site's own redirect rather than a page
 # path, so pages can move. The version and build travel with it, so a later
@@ -42,12 +43,17 @@ def help_url(topic: str, **parameters: str) -> str:
     return str(URL(_HELP_REDIRECT + topic).with_query(query))
 
 
+def help_address(topic: str) -> str:
+    """Return the same redirect as an address a person can type."""
+    return _HELP_REDIRECT.removeprefix("https://") + topic
+
+
 # Every install failure names one page: as a link where Home Assistant renders
 # markdown (an abort), as a readable address where it shows plain text (a form
 # error).
 INSTALL_RECOVERY_PLACEHOLDERS = {
     "recovery_url": help_url("install-recovery"),
-    "recovery_address": _HELP_REDIRECT.removeprefix("https://") + "install-recovery",
+    "recovery_address": help_address("install-recovery"),
 }
 
 
@@ -113,6 +119,21 @@ CONF_SESSION_WRITES = "session_writes"
 CONF_AUTHORITY = "authority"
 # Off: a voice turn leaves the other media players in the panel's area alone.
 CONF_DUCK_PLAYERS = "duck_players"
+# Off: a reply that asks something back does not open the microphone again.
+CONF_FOLLOW_UP = "assist_follow_up"
+# Owner choice for Shelly's floating launcher buttons ("hidden" default or "shown").
+CONF_SHELLY_OVERLAY = "shelly_overlay"
+# Last observed appops mode for cloud.shelly.stargate SYSTEM_ALERT_WINDOW on this panel.
+CONF_SHELLY_OVERLAY_STATE = "shelly_overlay_state"
+# How many minutes a finished timer rings when nobody stops it: by default about
+# as long as the Voice Preview Edition.
+CONF_TIMER_RING_MINUTES = "timer_ring_minutes"
+DEFAULT_TIMER_RING_MINUTES = 15
+# Per-panel labels for on-board relay buttons shown while Home Assistant is
+# unreachable, keyed by 1-based relay index string ("1", "2", ...).
+CONF_RELAY_LABELS = "relay_labels"
+MAX_RELAY_LABELS = 16
+MAX_RELAY_LABEL_LENGTH = 64
 # The entry data key holding the record Panel Assistant 0.9.0 and earlier wrote
 # when they moved a panel's entities off MQTT: which entities moved, and whether
 # the move completed. Only read now.
@@ -128,6 +149,10 @@ DEVICE_SETUP_ADOPT = "adopt"
 # update ("update"), and removed when its device setup pass finishes. An entry
 # without it never gets the pass unless the owner confirms its Repair.
 CONF_DEVICE_SETUP_OWED = "device_setup_owed"
+# The last try of the newest pass that did not finish, kept beside the marker
+# above so the Repair's report still has it after a restart: {"at", "trigger",
+# "step", "route", "reason"} and what Android answered. Only ever reported.
+CONF_DEVICE_SETUP_LAST_TRY = "device_setup_last_try"
 # The build of an update whose Repair the owner cleared before Home Assistant
 # confirmed it: {"target_version", "observed_before"}, as its failure report
 # saved them. The pass that update owes waits until the panel runs that build.
@@ -136,6 +161,11 @@ CONF_DEVICE_SETUP_AWAITS = "device_setup_awaits"
 # cleared a Repair for an unfinished WebView step alone. That transaction does
 # not raise the Repair again; any other one does.
 CONF_WEBVIEW_DISMISSED = "webview_dismissed"
+# The physical target bound to the entry when the owner confirms removal.
+CONF_REMOVAL_TARGET = "removal_target"
+# Durable mirror of the panel's bounded WebView rollback ownership record,
+# retained across app uninstall until Remove from this panel settles rollback.
+CONF_WEBVIEW_OWNERSHIP = "webview_ownership"
 # Set together, only when an install Panel Assistant ran succeeds, and each
 # cleared once its default from the panel's previous setup is applied: the
 # card's Area and the offer of left-over apps. Updates and skips never set them.
@@ -151,3 +181,16 @@ def update_unique_id(entry_id: str) -> str:
 #: The config flow source the browser USB installer's handover starts, adding
 #: the panel it installed.
 SOURCE_USB_INSTALL = "usb_install"
+
+SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
+
+# How long a panel may answer polls without a session before it is reported as
+# not signed in: a fresh install signs in within this, and a restart reconnects.
+# It also applies again from the moment a once-connected panel's session ends:
+# twice the app's reconnect backoff ceiling, so a panel whose path to Home
+# Assistant works has always reconnected before it.
+NOT_SIGNED_IN_GRACE = timedelta(minutes=2)
+
+_SETUP_POLL_SECONDS = 3
+
+_SETUP_WATCH_SECONDS = 60 * 60

@@ -2,7 +2,8 @@
 
 A panel whose owner turned on its ``bluetooth_proxy`` switch sends the
 advertisements it hears in ``report_ble`` batches on its session. Each entry
-gets one remote scanner, registered on its first accepted batch; the
+gets one remote scanner, registered on its first accepted batch, and Home
+Assistant connects to devices through it while the panel can; the
 ``bluetooth`` component is set up only then, so a fleet without the switch on
 never loads it (its requirements are still installed with Panel Assistant's,
 as for every after-dependency).
@@ -16,24 +17,31 @@ unregisters it, so its remote-adapter entry survives a restart.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import logging
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 
 from .const import DOMAIN
+from .transport_sessions import async_get_sessions, async_manage_outcome
 
 if TYPE_CHECKING:
+    from .bluetooth_client import PanelBleakClient
     from .transport_sessions import PanelSession
 
 _LOGGER = logging.getLogger(__name__)
 
 CHANNEL: Final = "bluetooth_proxy"
 BLUETOOTH_VERSION: Final = 1
+# How long the panel may take to answer that it ended a connection.
+RELEASE_SECONDS: Final = 5.0
 DATA_BLUETOOTH_PROXIES: Final = f"{DOMAIN}_bluetooth_proxies"
 # What ``BluetoothAdapter.getAddress()`` returns to an ordinary app: never real.
 _HIDDEN_ADDRESS: Final = "02:00:00:00:00:00"
@@ -112,6 +120,67 @@ def adapter_disabled(hass: HomeAssistant, entry_id: str) -> bool:
     )
 
 
+class PanelConnections:
+    """The Bluetooth connections one session carries; they end with it."""
+
+    def __init__(self, hass: HomeAssistant, session: PanelSession) -> None:
+        """Start with none, until the panel says how many it can hold."""
+        self.hass = hass
+        self.session = session
+        self.limit: int | None = None
+        # The addresses the panel holds a slot for, as it last reported them.
+        self.allocated: list[str] = []
+        # Each attempt and connection of this session, by the name it was given.
+        self.clients: dict[str, PanelBleakClient] = {}
+
+    @property
+    def free(self) -> int:
+        """Slots left. An attempt counts before the panel has reported it."""
+        return max(0, (self.limit or 0) - max(len(self.allocated), len(self.clients)))
+
+    @callback
+    def report(self, msg: dict[str, Any]) -> None:
+        """Follow one validated ``report_gatt``."""
+        self.limit = msg["limit"]
+        self.allocated = msg["allocated"]
+        for event in msg["events"]:
+            if (client := self.clients.get(event["conn"])) is None:
+                continue
+            if "closed" in event:
+                client.lost()
+            else:
+                client.notified(event["handle"], event["value"])
+        async_get_bluetooth_proxies(self.hass).connections_changed(self.session)
+
+    @callback
+    def release(self, conn: str) -> None:
+        """Have the panel end a connection nothing here waits for any more."""
+        # A failed attempt counted until its answer was read, which the panel
+        # sends after its last report: without this its slot stays shown as used.
+        async_get_bluetooth_proxies(self.hass).connections_changed(self.session)
+        self.hass.async_create_background_task(
+            self._release(conn), "panel_assistant Bluetooth release"
+        )
+
+    async def _release(self, conn: str) -> None:
+        # A session that ended took the connection with it.
+        with contextlib.suppress(HomeAssistantError):
+            await async_manage_outcome(
+                self.hass,
+                self.session,
+                "bluetooth.disconnect",
+                RELEASE_SECONDS,
+                args={"conn": conn},
+            )
+
+    @callback
+    def close(self) -> None:
+        """The session has ended, and with it every connection."""
+        for client in list(self.clients.values()):
+            client.lost()
+        async_get_bluetooth_proxies(self.hass).connections_changed(self.session)
+
+
 def switch_on(session: PanelSession) -> bool:
     """Return whether the session's latest switch observation is on."""
     observation = session.observations.get(CHANNEL)
@@ -179,6 +248,13 @@ class BluetoothProxies:
                 # The panel now reports another source: the old one is gone.
                 self._stop(session.entry_id, remove=True)
                 proxy = None
+            # A session reports its connections before anything it hears.
+            connections = session.bluetooth_connections
+            connectable = connections is not None and bool(connections.limit)
+            if proxy is not None and proxy.scanner.connectable != connectable:
+                # Home Assistant reads this only when a scanner is registered.
+                self._stop(session.entry_id, remove=False)
+                proxy = None
             if proxy is None:
                 if "bluetooth" not in self._hass.config.components and not (
                     await async_setup_component(self._hass, "bluetooth", {})
@@ -201,10 +277,21 @@ class BluetoothProxies:
                         owner,
                     )
                     return
-                proxy = self._register(session, source)
+                proxy = self._register(session, source, connectable=connectable)
         from . import bluetooth_scanner
 
         bluetooth_scanner.ingest(proxy.scanner, msg["adverts"])
+
+    @callback
+    def connections_changed(self, session: PanelSession) -> None:
+        """Show what the entry's scanner can connect to now."""
+        if (scanner := self.scanner(session.entry_id)) is not None:
+            scanner.publish_allocations()
+
+    def _connections(self, entry_id: str) -> PanelConnections | None:
+        """Return the connections of the entry's live session, if it has any."""
+        session = async_get_sessions(self._hass).get(entry_id)
+        return None if session is None else session.bluetooth_connections
 
     def _current(self, session: PanelSession) -> bool:
         """Whether a batch may still act after a wait.
@@ -212,15 +299,15 @@ class BluetoothProxies:
         Unload and removal close the entry's sessions, and a supersede replaces
         it, so a live current session with the switch on means no teardown ran.
         """
-        from .transport_sessions import async_get_sessions
-
         return (
             session.closed_at is None
             and async_get_sessions(self._hass).get(session.entry_id) is session
             and switch_on(session)
         )
 
-    def _register(self, session: PanelSession, source: str) -> _Proxy:
+    def _register(
+        self, session: PanelSession, source: str, *, connectable: bool
+    ) -> _Proxy:
         from homeassistant.components.bluetooth import async_register_scanner
 
         from .bluetooth_scanner import PanelScanner
@@ -228,7 +315,11 @@ class BluetoothProxies:
         device = dr.async_get(self._hass).async_get_device_by_identifier(
             (DOMAIN, session.entry_id), session.entry_id
         )
-        scanner = PanelScanner(source)
+        scanner = PanelScanner(
+            source,
+            partial(self._connections, session.entry_id),
+            connectable=connectable,
+        )
         unregister = async_register_scanner(
             self._hass,
             scanner,
@@ -240,6 +331,7 @@ class BluetoothProxies:
         proxy = _Proxy(source, scanner, unregister, scanner.async_setup())
         self._proxies[session.entry_id] = proxy
         self._sources.setdefault(session.entry_id, set()).add(source)
+        scanner.publish_allocations()
         return proxy
 
     @callback

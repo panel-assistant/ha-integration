@@ -46,7 +46,7 @@ async def _open(hass, entry):
     bind_issue(flow, issue.issue_id)
     menu = await flow.async_step_init()
     # The Repair offers the confirmation first, then Send and the copy.
-    assert menu["menu_options"] == ["confirm_identity", "send_report", "support_report"]
+    assert menu["menu_options"] == ["confirm_identity", "support"]
     shown = await flow.async_step_confirm_identity()
     return flow, shown
 
@@ -100,7 +100,9 @@ async def test_changed_or_unavailable_member_prevents_any_batch_adoption(hass, c
             elif change == "target":
                 accept_health(hass, first[0], _health("f" * 64, "1" * 64))
             elif change == "unavailable":
-                from custom_components.panel_assistant.client import CannotConnectError
+                from custom_components.panel_assistant.client_errors import (
+                    CannotConnectError,
+                )
 
                 raise CannotConnectError
             else:

@@ -13,7 +13,7 @@ import gc
 import itertools
 import math
 from array import array
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from io import BytesIO
@@ -41,6 +41,7 @@ from aiosendspin.server.group import SendspinGroup
 from aiosendspin.server.push_stream import PushStream
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
 from homeassistant.components.assist_satellite import AssistSatelliteEntity
+from homeassistant.components.assist_satellite.entity import AssistSatelliteState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -50,7 +51,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, flush_
 from custom_components.panel_assistant import voice_stream as voice_stream_module
 from custom_components.panel_assistant.assist_satellite import PanelAssistSatellite
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
-from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
+from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 from custom_components.panel_assistant.voice import satellites
 from custom_components.panel_assistant.voice_stream import (
     STORAGE_KEY,
@@ -131,11 +132,11 @@ def _pcm(*names: str) -> bytes:
 
 
 def _whole(pcm: bytes) -> Any:
-    """The seconds a player hears of ``pcm`` played whole, to within 10 ms.
+    """The seconds a player hears of ``pcm`` played whole.
 
-    The server's converter holds back a few samples (under 5 ms in 8 s).
+    The server fills the last frame, 25 ms at most, with silence.
     """
-    return pytest.approx(len(pcm) / 2 / NATIVE_RATE, abs=0.01)
+    return pytest.approx(len(pcm) / 2 / NATIVE_RATE + 0.0125, abs=0.015)
 
 
 class _ClipView(HomeAssistantView):
@@ -155,6 +156,7 @@ class _ClipView(HomeAssistantView):
         # A clip named here arrives slowly for as long as anyone reads it,
         # as a long reply that is still being spoken does.
         self.trickle: set[str] = set()
+        self.scrap = (512, 0.05)  # its bytes at a time, and the wait after each
 
     async def get(self, request: web.Request, name: str) -> web.StreamResponse:
         self.fetched.append(name)
@@ -165,9 +167,12 @@ class _ClipView(HomeAssistantView):
             response = web.StreamResponse()
             await response.prepare(request)
             with suppress(ConnectionResetError):
-                for offset in range(0, len(body), 512):
-                    await response.write(body[offset : offset + 512])
-                    await asyncio.sleep(0.05)
+                offset = 0
+                while offset < len(body):
+                    size, wait = self.scrap
+                    await response.write(body[offset : offset + size])
+                    offset += size
+                    await asyncio.sleep(wait)
                 await response.write_eof()
             return response
         if (rest := self.split.get(name)) is not None:
@@ -314,6 +319,13 @@ class PanelSocket:
         )
         self._inbox.put_nowait((message, event["stream_id"], index))
 
+    def told_of_end(self, index: int) -> bool:
+        """Whether a voice_stream_end came after the frame at ``index``."""
+        return any(
+            (message.get("event") or {}).get("kind") == "voice_stream_end"
+            for message in self._wire.timeline[index + 1 :]
+        )
+
     async def receive(self) -> WSMessage:
         if self._closed:
             return WSMessage(WSMsgType.CLOSED, None, "")
@@ -382,6 +394,8 @@ class Speaker:
     device_info: DeviceInfo | None = None
     streams: list[Heard] = field(default_factory=list)
     ends: int = 0
+    # The timeline index of the frame that carried the last stream/end.
+    end_index: int = -1
     client: SendspinClient | None = None
     socket: PanelSocket | None = None
 
@@ -438,6 +452,7 @@ class Speaker:
 
     def _ended(self, socket: PanelSocket) -> None:
         self.ends += 1
+        self.end_index = socket.index
         if self.streams and self.streams[-1].end is None:
             self.streams[-1].end = (socket.label, socket.index)
 
@@ -453,7 +468,11 @@ class Speaker:
         return sum(size for _ts, size, _label in heard) / self.bytes_per_second
 
     async def ended(self, count: int) -> None:
+        """Wait for ``count`` streams to end, and for the panel to be told so."""
         await _until(lambda: self.ends >= count, 10)
+        socket = self.socket
+        assert socket is not None
+        await _until(lambda: socket.told_of_end(self.end_index))
 
     async def close(self) -> None:
         if self.client is not None:
@@ -742,6 +761,11 @@ async def test_a_session_without_the_grant_cannot_send_frames(
         {"type": "panel_assistant/voice_stream_frame", "frame": "AA==", "text": False},
         {"type": "panel_assistant/voice_stream_stop", "stream_id": "abc"},
         {"type": "panel_assistant/voice_stream_ready", "stream_id": "abc"},
+        {
+            "type": "panel_assistant/voice_stream_result",
+            "stream_id": "abc",
+            "outcome": "played",
+        },
         {"type": "panel_assistant/voice_stream_reset"},
     ):
         await client.send_json_auto_id(message | {"session": token})
@@ -1459,6 +1483,88 @@ async def test_a_streamed_reply_plays_before_its_speech_has_finished(
 
 
 @LINGERING
+async def test_a_reply_says_that_it_goes_on_while_its_agent_is_silent(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The app gives up a stream it has heard nothing of for 10 s."""
+    assert voice_stream_module.REPLY_WAITING_INTERVAL < 10
+    monkeypatch.setattr(voice_stream_module, "REPLY_WAITING_INTERVAL", 0.05)
+    monkeypatch.setitem(CLIPS, "spoken", _clip(3.0, "mp3"))
+    rest = asyncio.Event()
+    hass.data[_ClipView.name].split["spoken"] = rest
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/spoken")
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _turn_events(panel, run_id)
+    await _until(lambda: bool(speaker.streams) and bool(speaker.streams[0].chunks))
+    voice_stream = voice_stream_module.async_get_voice_stream(hass)
+    assert voice_stream is not None
+    for socket in voice_stream._by_client.values():
+        socket.speaker_ready = True
+    # Nothing more of the reply comes, and the panel is told again and again.
+    await _until(lambda: len(wire.progress) >= 5)
+    assert not rest.is_set() and not wire.ends
+
+    rest.set()
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
+
+
+@LINGERING
+async def test_a_reply_that_comes_in_scraps_says_that_it_goes_on(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No single silence is long, yet a second of speech takes far too long."""
+    monkeypatch.setattr(voice_stream_module, "REPLY_WAITING_INTERVAL", 1.0)
+    monkeypatch.setitem(CLIPS, "scraps", _clip(6.0, "mp3"))
+    view = hass.data[_ClipView.name]
+    view.trickle.add("scraps")
+    # The decoder hands on 1 KiB at a time, each half a second after the last,
+    # and a second of speech takes two.
+    view.scrap = (128, 0.06)
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/scraps")
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _turn_events(panel, run_id)
+    await _until(lambda: bool(speaker.streams) and bool(speaker.streams[0].chunks))
+    voice_stream = voice_stream_module.async_get_voice_stream(hass)
+    assert voice_stream is not None
+    for socket in voice_stream._by_client.values():
+        socket.speaker_ready = True
+    # Once for each second of speech would be three times.
+    await _until(lambda: len(wire.progress) >= 5)
+    assert not wire.ends
+
+    view.scrap = (4096, 0)
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
+
+
+@LINGERING
 @pytest.mark.parametrize("cut", ["stopped", "session-ended"])
 async def test_a_reply_cut_off_mid_download_stops_its_download_and_decoder(
     hass: HomeAssistant,
@@ -1611,6 +1717,50 @@ async def test_a_reply_the_panel_left_after_core_returned_never_plays(
         held.set()
     await asyncio.sleep(1)
     assert not speaker.streams, wire.ends
+
+
+@LINGERING
+async def test_a_reply_the_panel_left_as_it_began_leaves_the_panel_idle(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The owner closes the turn after the reply was sent, before it was heard.
+
+    The panel has no stream to stop then: it only leaves the turn.
+    """
+    monkeypatch.setitem(CLIPS, "spoken", _clip(5.0, "mp3"))
+
+    async def _agent_still_speaking() -> None:
+        await asyncio.Event().wait()
+
+    pipeline.events = _streaming_run(
+        f"{base}/test_voice_stream/spoken",
+        PipelineEvent(PipelineEventType.TTS_START, {"tts_input": "hello"}),
+        _agent_still_speaking,
+    )
+    panel, _wire, _speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    satellite = satellites(hass)[entry.entry_id]
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    async with asyncio.timeout(5):
+        while (await panel.receive()).get("event", {}).get("kind") != "play":
+            pass
+    await _until(lambda: satellite.state == AssistSatelliteState.RESPONDING)
+    await panel.client.send_json_auto_id(
+        {"type": "panel_assistant/voice_played", "session": panel.token}
+    )
+    await panel.client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": run_id}
+    )
+    await _until(lambda: satellite.state == AssistSatelliteState.IDLE)
 
 
 async def test_a_reply_whose_speaker_never_becomes_ready_closes_its_audio(
@@ -1813,12 +1963,15 @@ async def _native_voice_panel(
     *,
     speaker: Speaker | None = None,
     offer: dict[str, Any] | None = None,
+    did: str = DID,
+    also: Iterable[str] = (),
+    connect: bool = True,
 ) -> tuple[NativePanel, Wire, Speaker]:
     speaker = speaker or Speaker()
     client = await hass_ws_client(hass, token)
     await client.send_json_auto_id(
-        _native_hello(["state", "events", "commands", "approval", CAPABILITY])
-        | {CAPABILITY: {"client_id": speaker.client_id} | (offer or {})}
+        _native_hello(["state", "events", "commands", "approval", CAPABILITY, *also])
+        | {"did": did, CAPABILITY: {"client_id": speaker.client_id} | (offer or {})}
     )
     hello = await _receive(client)
     assert hello["success"], hello
@@ -1826,8 +1979,9 @@ async def _native_voice_panel(
     wire = Wire(client, panel.subscription, panel.token)
     wires.append((wire, speaker))
     await panel.sync(hass)
-    await speaker.connect(wire, hello["result"][CAPABILITY])
-    await _ready(hass, speaker)
+    if connect:
+        await speaker.connect(wire, hello["result"][CAPABILITY])
+        await _ready(hass, speaker)
     return panel, wire, speaker
 
 
@@ -1955,6 +2109,44 @@ async def test_native_announcement_waits_for_the_exact_speaker_ready_receipt(
     assert (
         wire.progress == [{"kind": "voice_stream_progress", "stream_id": stream_id}] * 3
     )
+
+
+@LINGERING
+async def test_an_announcement_ends_without_waiting_for_the_panels_report(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+) -> None:
+    """A panel that offers to report is told so; only a broadcast uses it."""
+    panel, wire, _speaker = await _native_voice_panel(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        wires,
+        offer={"playback_receipt": True},
+    )
+    grant = panel.result[CAPABILITY]
+    assert set(grant) == {"server_id", "psk", "playback_receipt"}
+    assert grant["playback_receipt"] is True
+    call = _play_native_announcement(hass, base, "speech")
+    value = await _stream_command(panel)
+    async with asyncio.timeout(5):
+        await call
+    await _until(lambda: bool(wire.ends))
+    answer = await _send(
+        panel.client,
+        {
+            "type": "panel_assistant/voice_stream_result",
+            "session": panel.token,
+            "stream_id": value["stream_id"],
+            "outcome": "failed",
+        },
+    )
+    assert answer["success"], answer
+    assert [end["outcome"] for end in wire.ends] == ["played"]
 
 
 @LINGERING

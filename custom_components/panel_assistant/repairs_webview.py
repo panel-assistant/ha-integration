@@ -12,9 +12,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
-from .client import CannotConnectError, InvalidResponseError
+from .client_errors import CannotConnectError, InvalidResponseError
 from .const import CONF_TRANSPORT_USER_ID, CONF_WEBVIEW_DISMISSED, DOMAIN
+from .issue_ids import panel_failure_issue_id
 from .panel_operations import claim_panel_operation, release_panel_operation
+from .repairs_failure import async_failure_events, async_record_update_failure
 from .status import PanelStatus
 from .transport_sessions import (
     PanelSession,
@@ -32,6 +34,7 @@ from .webview import (
     parse_webview,
     resolve_webview_policy,
 )
+from .webview_ownership import async_mirror_and_ack_webview_ownership
 from .webview_supply import SupplyError, async_offer_webview
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,6 +79,24 @@ def webview_offer_ready(
     )
 
 
+async def _async_try_mirror_ownership(
+    hass: HomeAssistant,
+    ownership: object,
+    *,
+    entry: ConfigEntry,
+    client: Any = None,
+) -> None:
+    """Best-effort durable mirror+ack; full disk keeps mirror_pending safely."""
+    try:
+        await async_mirror_and_ack_webview_ownership(
+            hass, ownership, entry=entry, client=client
+        )
+    except Exception:
+        _LOGGER.debug(
+            "WebView ownership mirror skipped for %s", entry.title, exc_info=True
+        )
+
+
 async def async_reconcile_webview_issue(
     hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus
 ) -> None:
@@ -86,16 +107,15 @@ async def async_reconcile_webview_issue(
     and older integration attempts already have a durable panel transaction.
     """
     # The coordinator imports this module before device helpers are initialised.
-    from .repairs_failure import (
-        async_failure_events,
-        async_record_update_failure,
-        panel_failure_issue_id,
-    )
-
     observation = status.webview
     if observation is not None:
         # Kept through a status read that fails, for Clear error.
         _last_transactions(hass)[entry.entry_id] = observation.request_id
+        if observation.ownership is not None:
+            client = getattr(getattr(entry, "runtime_data", None), "client", None)
+            await _async_try_mirror_ownership(
+                hass, observation.ownership, entry=entry, client=client
+            )
     if (
         CONF_TRANSPORT_USER_ID not in entry.data
         or observation is None
@@ -119,16 +139,14 @@ async def async_reconcile_webview_issue(
     ):
         # The owner cleared the Repair for this very transaction.
         return
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    events = await async_failure_events(hass, issue_id)
+    # Looked up before the claim, which turns the panel's action buttons unavailable.
+    if any(event.get("kind") == "update" for event in events):
+        return
     if not claim_panel_operation(hass, entry.entry_id):
         return
     try:
-        issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
-        events = await async_failure_events(hass, issue_id)
-        previous = next(
-            (event for event in reversed(events) if event.get("kind") == "update"), None
-        )
-        if previous is not None:
-            return
         await async_record_update_failure(
             hass,
             entry.entry_id,
@@ -216,6 +234,8 @@ async def async_update_webview(
             raise ConnectionError("panel_reconnecting")
         observed = parse_webview(await async_manage(hass, current, "webview.observe"))
         session()
+        if observed.ownership is not None:
+            await _async_try_mirror_ownership(hass, observed.ownership, entry=entry)
         return observed
 
     # Set once the panel holds WebView work: an install this step submitted,
@@ -250,6 +270,13 @@ async def async_update_webview(
                 if fresh.webview is None:
                     # Older apps omit the additive contract entirely.
                     return None
+                if fresh.webview.ownership is not None:
+                    await _async_try_mirror_ownership(
+                        hass,
+                        fresh.webview.ownership,
+                        entry=entry,
+                        client=coordinator.client,
+                    )
                 pending = fresh.webview.transaction_state in ACTIVE_STATES | {
                     "submitted_unknown"
                 }
@@ -337,6 +364,10 @@ async def async_update_webview(
                     await async_manage(hass, current, "webview.install", args=args)
                 )
                 session()
+                if status.ownership is not None:
+                    await _async_try_mirror_ownership(
+                        hass, status.ownership, entry=entry
+                    )
             # A received active transaction is progress, however long its
             # download or install takes. Only lost observation is bounded.
             contact_deadline.reschedule(asyncio.get_running_loop().time() + 120)

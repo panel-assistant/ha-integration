@@ -19,12 +19,16 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.panel_assistant import replacement
 from custom_components.panel_assistant.bluetooth_proxy import (
     async_get_bluetooth_proxies,
     derived_source,
 )
+from custom_components.panel_assistant.removed_panels import panel_place
+from custom_components.panel_assistant.replacement import async_replace
 from tests.test_transport import (
     DID,
+    OTHER_DID,
     SWITCH,
     WsClientFactory,
     _hello,
@@ -340,9 +344,9 @@ async def test_a_teardown_while_bluetooth_loads_wins(
     registered: list[str] = []
     real_register = bluetooth_proxy.BluetoothProxies._register
 
-    def recorded(self: Any, session: Any, source: str) -> Any:
+    def recorded(self: Any, session: Any, source: str, **kwargs: Any) -> Any:
         registered.append(session.entry_id)
-        return real_register(self, session, source)
+        return real_register(self, session, source, **kwargs)
 
     monkeypatch.setattr(bluetooth_proxy.BluetoothProxies, "_register", recorded)
     client, token, _ = await _connect(
@@ -589,7 +593,11 @@ async def test_two_panels_never_share_a_source(
 
     assert await async_setup_component(hass, "bluetooth", {})
     proxies = async_get_bluetooth_proxies(hass)
-    other = proxies._register(SimpleNamespace(entry_id="other-panel"), SOURCE)  # type: ignore[arg-type]
+    other = proxies._register(
+        SimpleNamespace(entry_id="other-panel"),  # type: ignore[arg-type]
+        SOURCE,
+        connectable=False,
+    )
 
     client, token, result = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
@@ -708,3 +716,31 @@ async def test_panel_removal_removes_the_scanner(
         for e in hass.config_entries.async_entries("bluetooth")
         if e.unique_id == SOURCE
     ]
+
+
+async def test_the_scanner_goes_with_a_panel_that_is_replaced(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Its radio is gone; the panel that has its place may never scan."""
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _switch(client, token, True)
+    assert (await _send(client, _batch(token)))["success"]
+    assert _registered(hass, SOURCE)
+    await client.close()
+    await hass.async_block_till_done()
+    # These tests have no files, and a replacement waits for its entry's.
+    monkeypatch.setattr(replacement, "_replacement_is_saved", lambda *_: True)
+
+    await async_replace(hass, panel_place(hass, entry), OTHER_DID, dict(entry.data))
+    await hass.async_block_till_done()
+
+    assert entry.unique_id == OTHER_DID
+    assert not _registered(hass, SOURCE)
+    entries = hass.config_entries
+    assert entries.async_entry_for_domain_unique_id("bluetooth", SOURCE) is None

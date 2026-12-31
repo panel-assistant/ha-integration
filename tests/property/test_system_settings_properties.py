@@ -8,13 +8,14 @@ and the first All panels values (``SYSTEM.seed``) built from them.
 from __future__ import annotations
 
 import re
+from typing import cast
 
 import pytest
 import voluptuous as vol
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.central_settings import CentralPanel
+from custom_components.panel_assistant.central_group import CentralPanel
 from custom_components.panel_assistant.system_settings import (
     ADB_KEEP_OFF,
     DEFAULTS,
@@ -30,6 +31,7 @@ from custom_components.panel_assistant.system_settings import (
     panel_value,
     valid_value,
 )
+from custom_components.panel_assistant.transport_sessions import PanelSession
 
 BOOL_KEYS = (NOTIFICATIONS, NETWORK_WARNING, ADB_KEEP_OFF)
 ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -198,12 +200,13 @@ def test_extra_reports_network_adb_only_when_readable(raw: object) -> None:
     """The extra read carries Network ADB exactly when it is a usable on/off.
 
     Promised by ``_extra`` through ``panel_value``; a missing or unusable value
-    adds nothing, and the status argument plays no part.
+    adds nothing, and the status and session arguments play no part.
     """
     expected = panel_value(ADB_KEEP_OFF, raw)
-    result = _extra({NETWORK_ADB: raw}, {})
+    session = cast(PanelSession, None)
+    result = _extra({NETWORK_ADB: raw}, {}, session)
     assert result == ({} if expected is None else {NETWORK_ADB: expected})
-    assert _extra({}, {}) == {}
+    assert _extra({}, {}, session) == {}
 
 
 def _panel(

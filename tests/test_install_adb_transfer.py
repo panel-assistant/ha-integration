@@ -25,11 +25,11 @@ from custom_components.panel_assistant.adb_protocol import (
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_adb import async_update_installed_apk
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import InstallDescriptor
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 
 from .install_adb_fakes import (
@@ -82,7 +82,7 @@ class StreamingDevice(FakeDevice):
         outputs = [
             _preflight_output(NONCES[0], **installed),
             _installed_package_output(NONCES[1]),
-            _single_output("PATH", NONCES[2], ["absent"], 0),
+            _cleanup_output(NONCES[2]),
         ]
         if failure is None:
             remote = {"size": descriptor.apk_size, "sha256": descriptor.apk_sha256}

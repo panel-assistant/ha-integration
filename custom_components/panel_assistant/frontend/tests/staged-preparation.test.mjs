@@ -103,7 +103,7 @@ test('both staged-file checks prepare the file before reading its mode', async (
   }
 });
 
-test('a lost upload\'s staged copy is matched to its release prefix and cleaned up by that digest', async t => {
+test('a lost upload\'s staged copy is compared with its release and cleaned up by the digest just read', async t => {
   const root = mkdtempSync(join(tmpdir(), 'prefix-cleanup-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
   mkdirSync(join(root, 'data/local/tmp'), {recursive: true});
@@ -112,12 +112,12 @@ test('a lost upload\'s staged copy is matched to its release prefix and cleaned 
   const target = {model: 'Test panel', serial: 'serial', primaryAbi: 'arm64-v8a', androidSdk: 34,
     rootMode: 'rootless', usbVendorId: 1, usbProductId: 2, usbSerial: 'usb'};
   const release = {kind: 'authenticated-apk-bytes', apk,
-    descriptor: {apkSize: 4, apkSha256: 'a'.repeat(64), packageId: PACKAGE_ID, minSdk: 21,
+    descriptor: {apkSize: 4, apkSha256: createHash('sha256').update('abcd').digest('hex'), packageId: PACKAGE_ID, minSdk: 21,
       supportedAbis: ['arm64-v8a', 'armeabi-v7a']}};
   const identity = {MODEL: target.model, SERIAL: target.serial, ABI: target.primaryAbi, SDK: '34',
     UID: '2000', SECURE: '1', DEBUGGABLE: '0', SU: 'absent'};
-  // The panel reports what it holds; 'xy' is a copy that is not this release's prefix.
-  for (const [copied, held] of [['ab', 'ab'], ['abcd', 'abcd'], ['ab', 'xy']]) {
+  // The panel reports what it holds; 'ab' is part of this release, 'xy' and 'wxyz' are damaged copies.
+  for (const held of ['ab', 'abcd', 'xy', 'wxyz']) {
     const digest = createHash('sha256').update(held).digest('hex');
     const cleanups = [];
     const adb = {async createSocket(command) {
@@ -140,7 +140,7 @@ test('a lost upload\'s staged copy is matched to its release prefix and cleaned 
       } else if (step === 'PREPARE') {
         return shell(`HAPANELD_PREPARE_BEGIN:${n}\nHAPANELD_PREPARE_END:${n}:0\n`);
       } else if (step === 'STAGED') {
-        lines = [...section('MODE', ['81a4']), ...section('SIZE', [String(copied.length)]),
+        lines = [...section('MODE', ['81a4']), ...section('SIZE', [String(held.length)]),
           ...section('SHA', [`${digest}  ${stagingPath(job)}`])];
       } else if (step === 'CLEANUP') {
         cleanups.push(command);
@@ -166,12 +166,8 @@ ${command.slice('shell:'.length).replaceAll('/data/', `${root}/data/`).replaceAl
     const ports = createUsbTransactionPorts({adb, usbDevice: {vendorId: 1, productId: 2, serialNumber: 'usb'},
       authenticate: async () => release, quarantine() {}});
     await ports.authenticate();
-    if (copied !== held) {
-      await assert.rejects(ports.inspect({id: job, phase: 'staging', target}, release), /staged_prefix_mismatch/);
-      continue;
-    }
     const inspected = await ports.inspect({id: job, phase: 'staging', target}, release);
-    assert.equal(inspected.staged, copied.length === 4, `${copied}: a whole copy is staged, a partial one is not`);
+    assert.equal(inspected.staged, held === 'abcd', `${held}: only a whole copy is staged`);
     await ports.cleanup({id: job, phase: 'cleanup_pending', target}, release);
     assert.equal(cleanups.length, 1);
   }

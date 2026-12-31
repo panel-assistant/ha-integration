@@ -9,39 +9,29 @@ import voluptuous as vol
 from homeassistant.components import persistent_notification
 from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
+from .adb_authorization import AdbAuthorization, async_authorize_adb_form
 from .const import DOMAIN, help_url
-from .device import panel_display_name
+from .issue_ids import (
+    ISSUE_REMOVE_FROM_PANEL,
+    async_dismiss_removal_notification,
+    removal_issue_id,
+    removal_notification_id,
+)
+from .panel_names import panel_display_name
 from .removal import (
     REASON_ADB_AUTHORIZATION,
     RemovalError,
     async_read_firmware,
     async_remove_app,
 )
-from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
+from .repairs_send import RepairReportFlow, async_report_choice
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
-
-ISSUE_REMOVE_FROM_PANEL = "remove_from_panel"
-
-
-def removal_issue_id(entry_id: str) -> str:
-    """Keep one owner-started removal request attached to its panel."""
-    return f"{ISSUE_REMOVE_FROM_PANEL}_{entry_id}"
-
-
-def removal_notification_id(entry_id: str) -> str:
-    """Name the notice that points the owner at the removal Repair."""
-    return f"{DOMAIN}_{ISSUE_REMOVE_FROM_PANEL}_{entry_id}"
-
-
-@callback
-def async_dismiss_removal_notification(hass: HomeAssistant, entry_id: str) -> None:
-    """Withdraw the notice once its Repair has ended."""
-    persistent_notification.async_dismiss(hass, removal_notification_id(entry_id))
+from .support_page import SUPPORT_STEP
 
 
 async def async_request_removal(
@@ -92,8 +82,6 @@ class RemoveFromPanelFlow(RepairReportFlow):
     """Keep an interrupted removal retryable until neither app remains."""
 
     def __init__(self, entry_id: str) -> None:
-        from .config_flow import AdbAuthorization
-
         self._entry_id = entry_id
         self._adb_authorization = AdbAuthorization()
 
@@ -109,7 +97,7 @@ class RemoveFromPanelFlow(RepairReportFlow):
             return await self.async_step_confirm()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm", *SEND_STEPS, "keep_app"],
+            menu_options=["confirm", SUPPORT_STEP, "keep_app"],
             description_placeholders={"panel": panel_display_name(self.hass, entry)},
         )
 
@@ -191,8 +179,6 @@ class RemoveFromPanelFlow(RepairReportFlow):
     async def _async_authorize_adb(
         self, user_input: dict[str, Any] | None, *, done: bool
     ) -> RepairsFlowResult:
-        from .config_flow import async_authorize_adb_form
-
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm()

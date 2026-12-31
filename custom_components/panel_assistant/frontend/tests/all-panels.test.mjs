@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, pushed, replaced, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, pushed, replaced, tick, row, fakeHass, mount, leaveSettings } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
-import { eventTime, RECORD_CAP, ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
+import { ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
+import { eventTime, RECORD_CAP } from '../src/logs-view.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const EVIL = '<b>Kitchen</b>';
@@ -92,6 +93,18 @@ test('the All panels Logs tab shows two panels\' lines newest first and filters 
   const [, again] = logSubs(subs);
   again.callback({ kind: 'backlog', epoch: 'router-one', records: [record('two', 'Office', 9)] });
   assert.deepEqual(lines($).map(line => line[3]), ['two at 9']);
+});
+
+test('the Logs tab announces an empty log only after it has been read', async () => {
+  const { $, subs } = await mount(withPolicy(fakeHass({ panels: [row('one')] })), false, '/all/logs');
+  await tick();
+  assert.equal($('#logs-empty').hidden, false);
+  assert.equal($('#logs-live').textContent, '');
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', epoch: 'router-one', records: [] });
+  assert.equal($('#logs-live').textContent, M.logsEmpty);
+  logs.callback({ kind: 'records', epoch: 'router-one', records: [record('one', 'One', 1)] });
+  assert.equal($('#logs-live').textContent, '');
 });
 
 test('a policy that sends nothing says so on the Logs tab with a link to Settings', async () => {
@@ -187,6 +200,30 @@ test('the Settings tab shows the fleet log policy and applies each row as it is 
   assert.equal($('#log-result').getAttribute('data-kind'), 'error');
 });
 
+test('a port outside the allowed range asks to check the host, URL and port', async () => {
+  const hass = withPolicy(fakeHass(), view({ destination: 'tcp' }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  hass.handlers['panel_assistant/fleet_log_policy/set'] = () => { throw Object.assign(Error('refused'), { code: 'invalid_format' }); };
+  $('#log-host').value = 'collector.lan';
+  commit($('#log-port'), '70000');
+  await tick(); await tick();
+  assert.equal(sets(hass)[0].port, 70000);
+  assert.equal($('#log-result').textContent, M.errorInvalid);
+});
+
+test('the Logging card stays hidden until its policy is read, so a change cannot replace it with empty values', async () => {
+  const hass = fakeHass();
+  hass.handlers['panel_assistant/fleet_log_policy'] = () => { throw Error('refused'); };
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  assert.equal($('#log-card').hidden, true);
+  const read = withPolicy(fakeHass());
+  const shown = await mount(read, false, '/all/settings');
+  await tick();
+  assert.equal(shown.$('#log-card').hidden, false);
+});
+
 test('a refresh leaves a host being typed alone', async () => {
   const hass = withPolicy(fakeHass(), view({ destination: 'udp' }));
   const { $ } = await mount(hass, false, '');
@@ -211,6 +248,76 @@ test('a reconnect reopens the Logs subscription without ending the one the socke
   assert.equal(second.unsubscribed, 1);
 });
 
+test('a Logs or Overview tab opened while Home Assistant is away subscribes once, when it is back', async () => {
+  for (const [tab, type] of [['logs', 'panel_assistant/fleet_logs'], ['overview', 'panel_assistant/overview']]) {
+    const hass = withPolicy(fakeHass());
+    const { $, subs } = await mount(hass, false, '/all/settings');
+    const asked = () => subs.filter(sub => sub.message.type === type);
+    // Home Assistant's connection holds a request made now and sends it once it is back.
+    hass.connection.connected = false;
+    click($(`#tab-${tab}`)); await tick();
+    hass.connection.connected = true;
+    hass.connection.listeners.get('ready')(); await tick();
+    assert.equal(asked().filter(sub => !sub.unsubscribed).length, 1, `${tab} is received once`);
+    click($('#tab-settings')); await tick();
+    assert.equal(asked().filter(sub => !sub.unsubscribed).length, 0, `${tab} is ended with its tab`);
+  }
+});
+
+test('a Logs or Overview feed something else on the page ended is subscribed again once', async () => {
+  for (const [tab, type] of [['logs', 'panel_assistant/fleet_logs'], ['overview', 'panel_assistant/overview']]) {
+    const hass = withPolicy(fakeHass());
+    const { $, subs } = await mount(hass, false, `/all/${tab}`);
+    await tick();
+    const asked = () => subs.filter(sub => sub.message.type === type);
+    asked()[0].callback({ kind: 'ended' }); await tick();
+    assert.equal(asked().length, 2, tab);
+    assert.equal(asked()[0].unsubscribed, 0, 'Home Assistant has already ended it');
+    click($('#tab-settings')); await tick();
+    assert.equal(asked()[1].unsubscribed, 1, `${tab} is ended with its tab`);
+    asked()[1].callback({ kind: 'ended' }); await tick();
+    assert.equal(asked().length, 2, `${tab} stays ended`);
+  }
+});
+
+test('lines still arriving on the subscription a reconnect replaced are ignored, and a refused one is asked for again', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [first] = logSubs(subs);
+  hass.connection.listeners.get('ready')(); await tick();
+  const [, second] = logSubs(subs);
+  second.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1)] });
+  first.callback({ kind: 'records', epoch: 'router-one', records: [record('two', 'Office', 2)] });
+  assert.deepEqual(lines($).map(line => line[3]), ['one at 1']);
+
+  const subscribe = hass.connection.subscribeMessage;
+  click($('#tab-settings')); await tick();
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    return message.type === 'panel_assistant/fleet_logs' ? Promise.reject(Error('refused')) : subscribe.call(this, callback, message, options);
+  };
+  $('#log-clear').fire('click', { button: 0, preventDefault() {} });
+  click($('#tab-logs')); await tick(); await tick();
+  assert.deepEqual([$('#logs-empty').hidden, $('#logs-empty').textContent], [false, M.logsFailed], 'the owner is not told to wait for lines that cannot come');
+  hass.connection.subscribeMessage = subscribe;
+  const before = logSubs(subs).length;
+  $('#tab-logs').fire('click', { button: 0, preventDefault() {} }); await tick();
+  assert.equal(logSubs(subs).length, before + 1);
+  logSubs(subs).at(-1).callback({ kind: 'backlog', epoch: 'router-one', records: [] });
+  assert.equal($('#logs-empty').textContent, M.logsEmpty);
+});
+
+test('Clear while paused empties the held lines too', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1)] });
+  click($('#log-pause')); click($('#log-clear'));
+  assert.deepEqual(lines($), []);
+  assert.equal($('#log-pause').textContent, M.resume, 'still paused');
+});
+
 test('a removed panel leaves the Logs filter instead of hiding every other panel', async () => {
   const hass = withPolicy(fakeHass());
   const { $, subs } = await mount(hass, false, '/all/logs');
@@ -223,6 +330,29 @@ test('a removed panel leaves the Logs filter instead of hiding every other panel
   await hass.push(); await tick();
   assert.equal($('#log-panel').value, '');
   assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1']);
+});
+
+test('a log host still being typed survives a policy change made elsewhere, and unchanged menus keep their options', async () => {
+  const hass = withPolicy(fakeHass(), view({ destination: 'udp' }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  const options = [...$('#log-destination').children];
+  $('#log-host').value = 'logs.exam'; $('#log-host').fire('input');
+  const elsewhere = view({ destination: 'udp' }); elsewhere.policy.host = 'other.example';
+  withPolicy(hass, elsewhere);
+  await hass.notice('logs'); await tick();
+  assert.equal($('#log-host').value, 'logs.exam');
+  assert.ok(options.length > 0 && options.every((option, index) => option === $('#log-destination').children[index]));
+});
+
+test('Escape closes the Logging card\'s help', async () => {
+  const { $ } = await mount(withPolicy(fakeHass()), false, '/all/settings');
+  await tick();
+  click($('#log-help-button'));
+  assert.equal($('#log-help').getAttribute('class'), 'cfg-help open');
+  $('#log-help').fire('keydown', { key: 'Escape' });
+  assert.equal($('#log-help').getAttribute('class'), 'cfg-help');
+  assert.equal($('#log-help-button').getAttribute('aria-expanded'), 'false');
 });
 
 test('an edit made while a save is on its way stays on screen', async () => {
@@ -367,14 +497,14 @@ test('the All panels Settings tab turns the search for panels other apps know on
   markup.length = 0;
   const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
   let enabled = false;
-  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled, default: false });
-  hass.handlers['panel_assistant/known_panel_search/set'] = message => { enabled = message.enabled; return { enabled, default: false }; };
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled, default: true });
+  hass.handlers['panel_assistant/known_panel_search/set'] = message => { enabled = message.enabled; return { enabled, default: true }; };
   const { $ } = await mount(hass, false, '/all/settings');
   await tick(); await tick();
   assert.equal($('#search-card').hidden, false);
   assert.equal($('#search-card-title').textContent, M.searchCard);
   assert.equal($('#desc-search').textContent, M.descSearch);
-  assert.equal($('#search-on').checked, false, 'off until the owner turns it on');
+  assert.equal($('#search-on').checked, false, 'off as Panel Assistant answered');
   assert.equal($('#row-search-result').hidden, true);
 
   commit($('#search-on'), true);
@@ -655,6 +785,22 @@ test('a Logs link to a panel added while the sidebar stayed open chooses it once
   assert.deepEqual(lines($).map(line => line[3]), ['three at 3']);
 });
 
+test('a policy read already on its way when a Logs link is followed does not undo the link', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', EVIL), row('two', 'reachable', 'Office'), row('three', 'reachable', 'Hall')] }));
+  const { panel, $ } = await mount(hass, false, '/all/logs');
+  await tick();
+  const reads = [];
+  hass.handlers['panel_assistant/fleet_log_policy'] = () => new Promise(resolve => reads.push(resolve));
+  await hass.notice('logs'); await tick();
+  panel.route = { path: '/three/logs' }; await tick();
+  assert.ok(reads.length > 1, 'the link asks again');
+  reads.shift()(view()); await tick();
+  const named = view(); named.panels.push({ entry_id: 'three', title: 'Hall', logs: 'sending' });
+  for (const answer of reads) answer(named);
+  await tick();
+  assert.equal($('#log-panel').value, 'three');
+});
+
 test('a link to the Logs page of a panel Home Assistant no longer lists shows every panel', async () => {
   const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', EVIL), row('two', 'reachable', 'Office')] }));
   const { $, subs } = await mount(hass, false, '/gone/logs');
@@ -665,4 +811,42 @@ test('a link to the Logs page of a panel Home Assistant no longer lists shows ev
   const [logs] = logSubs(subs);
   logs.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1), record('two', 'Office', 2)] });
   assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1']);
+});
+
+test('an old search error is gone on the next visit', async () => {
+  const hass = withPolicy(fakeHass());
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled: true });
+  hass.handlers['panel_assistant/known_panel_search/set'] = () => { throw Error('refused'); };
+  const { $ } = await mount(hass, false, '/all/settings'); await tick(); await tick();
+  commit($('#search-on'), false); await tick(); await tick();
+  assert.equal($('#search-result').textContent, M.errorFailed);
+  await leaveSettings($);
+  assert.equal($('#row-search-result').hidden, true);
+});
+
+test('an old update-switch error does not hide which panel stopped the updates', async () => {
+  const hass = withPolicy(fakeHass());
+  let view = { enabled: true, stopped_by: [] };
+  hass.handlers['panel_assistant/panel_updates'] = () => view;
+  hass.handlers['panel_assistant/panel_updates/set'] = () => { throw Error('refused'); };
+  const { $ } = await mount(hass, false, '/all/settings'); await tick(); await tick();
+  commit($('#system-updates'), false); await tick(); await tick();
+  assert.equal($('#system-updates-result').textContent, M.errorFailed);
+  view = { enabled: true, stopped_by: ['Attic'] };
+  await leaveSettings($);
+  assert.equal($('#system-updates-result').textContent, M.systemUpdatesStopped.replace('{panel}', 'Attic'));
+});
+
+test('Logging drops an old Saved, but keeps the reason an entry is unsaved', async () => {
+  const hass = withPolicy(fakeHass());
+  hass.handlers['panel_assistant/fleet_log_policy/set'] = () => view();
+  const { $ } = await mount(hass, false, '/all/settings'); await tick();
+  commit($('#log-app-level'), '5'); await tick(); await tick();
+  assert.equal($('#log-result').textContent, M.saved);
+  await leaveSettings($);
+  assert.equal($('#row-result').hidden, true);
+  commit($('#log-destination'), 'tcp'); await tick();
+  await leaveSettings($);
+  assert.equal($('#log-destination').value, 'tcp');
+  assert.equal($('#log-result').textContent, M.errorHost);
 });

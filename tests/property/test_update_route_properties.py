@@ -18,6 +18,7 @@ from homeassistant.exceptions import HomeAssistantError
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
+from custom_components.panel_assistant import update_offer
 from custom_components.panel_assistant import update_route as ur
 from custom_components.panel_assistant.adb_credentials import (
     AdbCredentialMissingError,
@@ -26,7 +27,7 @@ from custom_components.panel_assistant.adb_protocol import (
     InstallAdbError,
     InstallAdbErrorCode,
 )
-from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.client_errors import HaPaneldError
 
 capabilities = st.sampled_from([None, "api", "adb", "none", "other"])
 
@@ -51,7 +52,9 @@ def _hass(entry):
 
 def _patched(managed, paired, adb=None):
     stack = ExitStack()
-    stack.enter_context(patch.object(ur, "speaks_this_protocol", _fake_speaks))
+    stack.enter_context(
+        patch.object(update_offer, "speaks_this_protocol", _fake_speaks)
+    )
     stack.enter_context(patch.object(ur, "async_get_sessions", lambda _h: {"e": 1}))
     stack.enter_context(
         patch.object(ur, "session_manages", lambda s: managed and s is not None)
@@ -98,7 +101,7 @@ def test_api_capability_table(speaks, capability, has_status):
     Promised by the comment in ``api_capability``: only authorized ADB can update
     an app on an older protocol.
     """
-    with patch.object(ur, "speaks_this_protocol", _fake_speaks):
+    with patch.object(update_offer, "speaks_this_protocol", _fake_speaks):
         assert ur.api_capability(None) is None
         snap = _coordinator(speaks, capability, has_status=has_status).data
         result = ur.api_capability(snap)

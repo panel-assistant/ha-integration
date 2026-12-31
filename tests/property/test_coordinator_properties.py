@@ -16,19 +16,19 @@ from aiohttp import ClientSSLError
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import PanelAddress
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
     NoAnswerError,
-    PanelAddress,
     RequestRefusedError,
 )
+from custom_components.panel_assistant.connection_evidence import _health_failure
 from custom_components.panel_assistant.coordinator import (
     _MAX_REJECTED_ENDPOINTS,
     HaPaneldDataUpdateCoordinator,
     _endpoint_key,
-    _health_failure,
 )
 
 CLASSES = {"invalid", "timeout", "tls", "dns", "refused", "failed"}
@@ -94,8 +94,7 @@ causes = st.sampled_from(
 def test_invalid_and_refused_responses_classify_invalid(kind, cause):
     """A health response that was not the contract is "invalid" whatever the cause.
 
-    Promised by ``_health_failure`` in coordinator.py: an actual response is
-    classified before any connection-failure cause is looked at.
+    An actual response takes precedence over a connection failure.
     """
     assert _health_failure(_error(kind, cause)) == "invalid"
 
@@ -104,8 +103,8 @@ def test_invalid_and_refused_responses_classify_invalid(kind, cause):
 def test_failure_class_is_a_known_sidebar_class(kind, cause):
     """Every error maps to one of the fixed sidebar classes and never "invalid".
 
-    ``_health_failure`` in coordinator.py names the result for the sidebar;
-    only an actual response (invalid/refused response) is "invalid".
+    The sidebar uses the result of ``_health_failure``.
+    Only an actual response (invalid/refused response) is "invalid".
     """
     result = _health_failure(_error(kind, cause))
     assert result in CLASSES - {"invalid"}
@@ -167,6 +166,7 @@ batches = st.lists(
     st.tuples(
         st.lists(small_addresses, max_size=40),
         st.lists(small_addresses, max_size=40),
+        st.lists(small_addresses, max_size=40),
     ),
     min_size=1,
     max_size=12,
@@ -179,12 +179,17 @@ def test_rejected_memory_is_bounded_and_forgets_accepted(steps):
 
     Promised by the comments on ``_MAX_REJECTED_ENDPOINTS`` and by
     ``_record_endpoint_results`` in coordinator.py: accepted endpoints are
-    removed, and the oldest entries are evicted first.
+    removed, and the oldest entries are evicted first. An endpoint that did not
+    answer once is remembered within the same bound.
     """
     coordinator, entry = _coordinator()
-    for rejected, accepted in steps:
+    for rejected, unanswered, accepted in steps:
         coordinator._record_endpoint_results(
-            entry, rejected=rejected, accepted=accepted, notify=False
+            entry,
+            rejected=rejected,
+            unanswered=unanswered,
+            accepted=accepted,
+            notify=False,
         )
         remembered = set(coordinator._rejected_endpoints)
         assert len(remembered) <= _MAX_REJECTED_ENDPOINTS

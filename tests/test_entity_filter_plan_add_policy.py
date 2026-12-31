@@ -1,4 +1,4 @@
-"""Per-panel selection after two filtered panels hand over one shared dashboard."""
+"""What a handed-over panel is sent, whatever its old add preferences said."""
 
 from typing import Any
 
@@ -45,14 +45,14 @@ async def _selection(
     return set(plan.entity_ids)
 
 
-async def test_split_add_policies_coexist_across_actual_dashboard_changes(
+async def test_split_add_policies_no_longer_split_a_shared_dashboard(
     hass: HomeAssistant,
     peer: ShadowPeer,
     hass_read_only_user: Any,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    """Each entry keeps its own baseline, additions and native first-offer bounds."""
+    """Both panels follow the dashboard's own list, first offer and later ones."""
     await _ready(hass, peer, hass_read_only_user)
     static_panel = peer
     runtime_panel = await _other_peer(
@@ -93,8 +93,12 @@ async def test_split_add_policies_coexist_across_actual_dashboard_changes(
                     auto_runtime=runtime,
                 ),
             )
-        assert await _selection(hass, static_panel) == {shared, legacy_static}
-        assert await _selection(hass, runtime_panel) == {shared, legacy_runtime}
+        for panel in (static_panel, runtime_panel):
+            assert await _selection(hass, panel) == {
+                shared,
+                legacy_static,
+                legacy_runtime,
+            }
 
         await _save(hass, _config(shared, new_static, excluded, denied))
         await _settle(hass)
@@ -124,50 +128,34 @@ async def test_split_add_policies_coexist_across_actual_dashboard_changes(
             assert await peer.service.async_confirm_consumption(
                 "lovelace", (new_runtime,), lambda: True
             )
-        assert await _selection(hass, static_panel) == {
-            shared,
-            legacy_static,
-            new_static,
-            pin,
-        }
-        assert await _selection(hass, runtime_panel) == {
-            shared,
-            legacy_runtime,
-            new_runtime,
-            pin,
-        }
-        # A first offer without a current consumed cohort cannot import saved reads.
-        assert await _selection(hass, static_panel, first=True) == {
-            shared,
-            new_static,
-            pin,
-        }
-        assert await _selection(hass, runtime_panel, first=True) == {shared, pin}
-
-        # Genuine use can independently qualify a formerly seed-only item.
-        async with peer.service.lock:
-            assert await peer.service.async_confirm_consumption(
-                "lovelace", (legacy_static,), lambda: True
-            )
-        assert await _selection(hass, runtime_panel) == {
-            shared,
-            legacy_runtime,
-            new_runtime,
-            legacy_static,
-            pin,
-        }
+        for panel in (static_panel, runtime_panel):
+            assert await _selection(hass, panel) == {
+                shared,
+                legacy_static,
+                legacy_runtime,
+                new_static,
+                new_runtime,
+                pin,
+            }
+            # A first offer without a current consumed cohort cannot import saved
+            # reads; the reconciliation above follows it with the whole list.
+            assert await _selection(hass, panel, first=True) == {
+                shared,
+                new_static,
+                pin,
+            }
 
     finally:
         await runtime_panel.panel.client.close()
 
 
-async def test_home_policy_governs_another_dashboard_in_same_panel_scope(
+async def test_another_dashboard_in_the_same_scope_gives_all_it_uses(
     hass: HomeAssistant,
     peer: ShadowPeer,
     hass_read_only_user: Any,
     hass_ws_client: WsClientFactory,
 ) -> None:
-    """A reported second dashboard cannot silently switch the panel to all-auto."""
+    """The home dashboard's old preferences do not limit a second dashboard."""
     await _ready(hass, peer, hass_read_only_user)
     await _seed(
         hass,
@@ -185,8 +173,9 @@ async def test_home_policy_governs_another_dashboard_in_same_panel_scope(
         assert await peer.service.async_confirm_consumption(
             "second-dashboard", ("sensor.visited_card",), lambda: True
         )
-    assert await _selection(hass, peer) == {"light.first", "sensor.visited_card"}
-    assert await _selection(hass, peer, first=True) == {"light.first"}
+    named = {"light.first", "light.alpha", "sensor.temperature"}
+    assert await _selection(hass, peer) == {*named, "sensor.visited_card"}
+    assert await _selection(hass, peer, first=True) == named
 
 
 async def test_administrator_can_remove_a_legacy_only_member(
@@ -194,7 +183,7 @@ async def test_administrator_can_remove_a_legacy_only_member(
     peer: ShadowPeer,
     hass_read_only_user: Any,
 ) -> None:
-    """Removing explicit pinned intent must survive an existing per-entry baseline."""
+    """Automatic keeps what the dashboard's list holds; only Excluded removes it."""
     await _ready(hass, peer, hass_read_only_user)
     member = "sensor.before_handover"
     hass.states.async_set(member, "1")
@@ -204,22 +193,24 @@ async def test_administrator_can_remove_a_legacy_only_member(
         peer,
         _panel(hass, peer, subscribed=(member,), auto_static=False, auto_runtime=False),
     )
-    assert await _selection(hass, peer) == {member}
+    assert await _selection(hass, peer) == {member, "light.first"}
     await _edit(peer.service, member, "pinned")
-    assert await _selection(hass, peer) == {member}
+    assert await _selection(hass, peer) == {member, "light.first"}
     await _edit(peer.service, member, "automatic")
-    assert await _selection(hass, peer) == set()
+    assert await _selection(hass, peer) == {member, "light.first"}
+    await _edit(peer.service, member, "excluded")
+    assert await _selection(hass, peer) == {"light.first"}
 
 
 @pytest.mark.parametrize("runtime_owner", [False], indirect=True)
 @pytest.mark.parametrize("both_migrated", [True, False])
-async def test_current_consumption_preserves_previously_selected_children_only(
+async def test_current_consumption_is_offered_whatever_was_selected_before(
     runtime_owner: Any,
     mixed_load: mixed.MixedLoad,
     both_migrated: bool,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Turning runtime additions off does not revoke a selected, visibly used child."""
+    """Runtime additions off holds back no visibly used child."""
     panel = mixed_load.panel
     previous = tuple(
         sorted(("light.first", *(mixed._COHORT if both_migrated else [mixed._MOUNTED])))
@@ -260,15 +251,12 @@ async def test_current_consumption_preserves_previously_selected_children_only(
         panel, read=mixed._COHORT, consumption=witness, **mixed._binding_for(ctx, 1)
     )
     assert accepted["consumption"] == {"id": witness["id"], "accepted": True}
-    expected = []
-    if both_migrated:
-        expected = [
-            {
-                **mixed._offer(panel, witness["id"]),
-                "legacy_add_policy": {"auto_static": True, "auto_runtime": False},
-            }
-        ]
-    assert await first._select_and_settle(panel) == expected
+    assert await first._select_and_settle(panel) == [
+        {
+            **mixed._offer(panel, witness["id"]),
+            "legacy_add_policy": {"auto_static": True, "auto_runtime": False},
+        }
+    ]
 
 
 @pytest.mark.parametrize("removal", ["home_unpin", "secondary_exclusion"])
@@ -303,10 +291,10 @@ async def test_first_offer_keeps_saved_member_used_only_on_second_dashboard(
     else:
         secondary = await peer.service.async_get_document("second-dashboard")
         async with peer.service.lock:
-            confirmed = peer.service.manual_exclusion_confirmation(
+            confirmed = peer.service.manual.manual_exclusion_confirmation(
                 secondary, "sensor.temperature"
             )
-        await peer.service.async_set_manual_mode(
+        await peer.service.manual.async_set_manual_mode(
             "second-dashboard",
             "sensor.temperature",
             "excluded",
@@ -316,6 +304,11 @@ async def test_first_offer_keeps_saved_member_used_only_on_second_dashboard(
             authorize=_yes,
             exclusion_confirmation=confirmed,
         )
-    assert await _selection(hass, peer, first=True) == set()
-    # The next reconciliation must also honor the actual administrator edit.
-    assert await _selection(hass, peer) == {"sensor.unreferenced"}
+    # Unpinning leaves it Automatic, and the second dashboard still names it.
+    named = {"sensor.temperature"} if removal == "home_unpin" else set()
+    assert await _selection(hass, peer, first=True) == named
+    # The home dashboard's list still holds everything the panel handed over.
+    assert await _selection(hass, peer) == {"sensor.temperature", "sensor.unreferenced"}
+    # An exclusion counts for its own dashboard, so it goes once neither needs it.
+    await _edit(peer.service, "sensor.temperature", "excluded")
+    assert await _selection(hass, peer) == {"sensor.unreferenced", *named}

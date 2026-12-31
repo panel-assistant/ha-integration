@@ -51,10 +51,7 @@ class _Run:
         )
         self._patches = [
             patch.object(rr, "ir", ir),
-            patch(
-                "custom_components.panel_assistant.device.panel_display_name",
-                lambda hass, entry: "p",
-            ),
+            patch.object(rr, "panel_display_name", lambda hass, entry: "p"),
         ]
         for p in self._patches:
             p.start()

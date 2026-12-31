@@ -17,18 +17,21 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import time
 from collections.abc import Callable
 from typing import Any, Final
 
-from aiohttp import ClientError
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from yarl import URL
 
 from .const import DOMAIN
+from .release import ReleaseResolutionError, _async_fetch_bounded
+
+_LOGGER = logging.getLogger(__name__)
 
 HERO_INDEX_URL: Final = URL(
     "https://assets.panel-assistant.io/published-images/current.json"
@@ -45,9 +48,11 @@ _MODEL_ID: Final = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")
 _IMAGE_ID: Final = re.compile(r"[a-z0-9-]{1,100}")
 _TIMEOUT_S: Final = 15
 _MAX_MODELS: Final = 500
-# A good snapshot is read again after a day; a failed read is retried after an hour.
+# A good snapshot is read again after a day; a failed read is retried after three
+# minutes. An open Overview asks every minute whether a read is due.
 FRESH_S: Final = 24 * 3600
-RETRY_S: Final = 3600
+RETRY_S: Final = 180
+CHECK_S: Final = 60
 _DATA_KEY: Final = f"{DOMAIN}_hero_images"
 # Sent when a read changes the pictures, so every open Overview follows.
 SIGNAL_HERO_IMAGES: Final = f"{DOMAIN}_hero_images_changed"
@@ -238,6 +243,7 @@ class HeroImages:
         self._clock = clock
         self._heroes: list[dict[str, Any]] = []
         self._next_read = 0.0
+        self._failing = False
         self._task: asyncio.Task[None] | None = None
 
     def lookup(
@@ -262,23 +268,25 @@ class HeroImages:
 
     async def _read(self) -> None:
         try:
-            async with (
-                asyncio.timeout(_TIMEOUT_S),
-                async_get_clientsession(self._hass).get(
-                    HERO_INDEX_URL,
-                    allow_redirects=False,
-                    headers={"Accept": "application/json"},
-                ) as response,
-            ):
-                if response.status != 200:
-                    raise ValueError(f"HTTP {response.status}")
-                body = await response.content.read(_MAX_INDEX_BYTES + 1)
-            if len(body) > _MAX_INDEX_BYTES:
-                raise ValueError("snapshot too large")
+            body = await _async_fetch_bounded(
+                async_get_clientsession(self._hass),
+                HERO_INDEX_URL,
+                _MAX_INDEX_BYTES,
+                allow_release_redirects=False,
+                headers={"Accept": "application/json"},
+                total_seconds=_TIMEOUT_S,
+                read_seconds=_TIMEOUT_S,
+            )
             heroes = parse_index(json.loads(body))
-        except ClientError, TimeoutError, ValueError:
+        except (ReleaseResolutionError, RecursionError, ValueError) as err:
             self._next_read = self._clock() + RETRY_S
+            if not self._failing:
+                self._failing = True
+                _LOGGER.debug(
+                    "Panel pictures unavailable, will retry: %r", err.__cause__ or err
+                )
             return
+        self._failing = False
         self._next_read = self._clock() + FRESH_S
         if heroes != self._heroes:
             self._heroes = heroes

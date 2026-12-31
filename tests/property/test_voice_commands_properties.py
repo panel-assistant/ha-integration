@@ -135,12 +135,12 @@ def test_grammar_exact_language_wins(language):
 def test_known_returns_only_known_values(channel, state, value):
     """A channel's value is returned only when its state is known.
 
-    Promised by ``_known`` (None for an absent or not-known observation).
+    Promised by ``known_value`` (None for an absent or not-known observation).
     """
     session = SimpleNamespace(
         observations={"screen": SimpleNamespace(state=state, value=value)}
     )
-    result = vc._known(session, channel)
+    result = vc.known_value(session, channel)
     if channel == "screen" and state == STATE_KNOWN:
         assert result == value
     else:

@@ -212,7 +212,7 @@ async def test_nothing_at_the_address_is_still_told_so(
 @pytest.mark.parametrize(
     ("typed", "probe_state", "error", "cause"),
     [
-        (f"{TYPED}:9999", "adb_unreachable", "invalid_install_address", "port_9999"),
+        (f"{TYPED}:9999", "adb_unreachable", "custom_port_no_panel", "port_9999"),
         (TYPED, "migration_candidate", "old_app_installed", "port_8888"),
     ],
     ids=["custom-port", "old-app"],

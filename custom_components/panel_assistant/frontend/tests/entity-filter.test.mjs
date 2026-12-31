@@ -53,6 +53,8 @@ test('an immediate one-ID edit survives reload and uses edit_revision, not analy
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
   assert.match($('#ef-status').textContent, /stored|saved/i);
   assert.doesNotMatch($('#ef-status').textContent, /applied|serving/i);
+  // The choice goes on to the panels, so neither the result nor the notice may say their filters stay as they were.
+  for (const said of [$('#ef-status').textContent, $('#ef-notice').textContent]) assert.doesNotMatch(said, /unchanged|do not change/i);
   const again = await mount(hass, false, '/all/entities'); await settle();
   assert.equal(mode(again.$, 'sensor.future').value, 'pinned');
   changeMode(again.$, 'sensor.future', 'automatic'); await settle();
@@ -66,6 +68,7 @@ test('one in-flight edit serializes controls and a later deliberate edit uses th
   const original = mode($, 'sensor.future');
   changeMode($, 'sensor.future', 'pinned');
   assert.equal(mode($, 'light.kitchen').disabled, true);
+  assert.ok($('#ef-entities').children.every(line => line.pick.disabled), 'no entity can be ticked meanwhile');
   assert.equal($('#ef-add').disabled, true);
   original.value = 'excluded'; original.fire('change', { target: original });
   assert.equal(writes(hass).length, 1, 'an already queued event cannot open another write');
@@ -205,6 +208,14 @@ test('page-local search is honest and keeps matching later-page results reachabl
   assert.ok(mode($, 'sensor.item_100'));
 });
 
+test('the help above the choices says what each one does on the panels, with About closed', async () => {
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  assert.ok(!$('#ef-about').open);
+  const help = $('#ef-entities-help').textContent;
+  assert.match(help, /panels that use this dashboard with Entity filtering on/i);
+  assert.match(help, /Excluded stops sending it/);
+});
+
 test('unavailable analysis stays explicit, findings readable and exclusion cannot claim success', async () => {
   const { hass } = server({ documents: [document({ analysis_available: false, unavailable: 'unsupported layout', last_good: true })] });
   const { $ } = await mount(hass, false, '/all/entities'); await settle();
@@ -243,6 +254,30 @@ test('an unconfirmed storage response requires reload and cannot be shown as sav
   click($('#ef-reload')); await settle();
   assert.equal(mode($, 'sensor.future').value, 'pinned', 'reload shows authoritative facts rather than replaying the write');
   assert.equal(writes(hass).length, 1);
+});
+
+test('a malformed dashboard list, a malformed entity or a readback of another document leaves nothing to edit', async () => {
+  const refused = $ => {
+    assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
+    assert.equal($('#ef-entities').children.length, 0);
+    assert.equal($('#ef-add').disabled, true);
+  };
+  const listed = server();
+  const list = listed.hass.handlers[DOCUMENT + 'list'];
+  listed.hass.handlers[DOCUMENT + 'list'] = message => ({ ...list(message), serving: true });
+  const listedView = await mount(listed.hass, false, '/all/entities'); await settle();
+  refused(listedView.$);
+  const odd = server();
+  odd.hass.handlers[DOCUMENT + 'get'] = message => { const reply = odd.read(message); delete reply.entities.items[0].pinned; return reply; };
+  const oddView = await mount(odd.hass, false, '/all/entities'); await settle();
+  refused(oddView.$);
+  const replaced = server(); const view = await mount(replaced.hass, false, '/all/entities'); await settle();
+  replaced.hass.handlers[DOCUMENT + 'get'] = message => {
+    const reply = replaced.read(message);
+    return { ...reply, document: { ...reply.document, incarnation: 'incarnation-new' } };
+  };
+  changeMode(view.$, 'sensor.future', 'pinned'); await settle();
+  refused(view.$);
 });
 
 test('an old asynchronous dashboard result cannot replace the selection or leak its proof', async () => {

@@ -22,12 +22,15 @@ import voluptuous as vol
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
-from .address import normalize_interface_address
-from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
 from .presence_protocol import lights_offer, presence_offer
 from .support_report import SUPPORT_REPORT_MARKER
+from .wire_values import (
+    is_valid_discovery_id,
+    is_valid_panel_version,
+    normalize_interface_address,
+)
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
 COMMAND_REPORT_STATE: Final = f"{DOMAIN}/report_state"
@@ -91,10 +94,25 @@ CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
 # A panel stating this takes this Home Assistant's own certificate as the
 # ``ha_trusted_certificates`` setting (see ``ha_certificate.py``).
 FEATURE_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates_v1"
-SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
 # A panel stating this stores the panel roster sent as ``ha.panels`` in its
 # hello result and in ``ha_facts.update`` (see ``ha_facts.py``).
 FEATURE_HA_FACTS_PANELS: Final = "ha_facts_panels_v1"
+# A panel stating this plays the camera a notification names as ``camera`` on its
+# card. An older app refuses the unknown field, so it is sent the rest without it.
+FEATURE_NOTIFICATION_CAMERA: Final = "notification_camera_v1"
+# A panel stating this counts down its running Assist timers over the dashboard,
+# from the ``voice_timers`` events on its hello subscription (see ``voice.py``).
+FEATURE_VOICE_TIMERS: Final = "voice_timers_v1"
+# A panel stating this waits, silent, for Panel Assistant to pick which panel of
+# its area answers a wake word they share (see ``best_heard.py``).
+FEATURE_WAKE_CLAIM: Final = "wake_claim_v1"
+# A panel stating this plays what a caller says on its camera's own stream, when
+# it has a speaker: the talk-back track an ONVIF client asks for (see ``camera.py``).
+FEATURE_TALK_BACK: Final = "talk_back_v1"
+# A panel stating this can be called: its card for a notification with a ``call``
+# rings, offers to answer, and holds ``call/answer`` for as long as it talks (see
+# ``calls.py``). An older app refuses the unknown field, so it is never rung.
+FEATURE_CALLS: Final = "calls_v1"
 # The one managed-profiles version this integration implements. A panel that
 # offers it is granted it in the hello result as ``managed_profiles``.
 MANAGED_PROFILES_VERSION: Final = 1
@@ -172,6 +190,8 @@ MANAGE_SETTINGS: Final = "settings"
 # Tells the panel its Area facts changed, as ``args: {"ha": {"area": ...}}``.
 # An older panel ignores the args and reads its Area from Home Assistant again.
 MANAGE_HA_AREA_REFRESH: Final = "ha_area.refresh"
+# The Area a person chose on the panel, for the panel's own device.
+COMMAND_AREA: Final = f"{DOMAIN}/area"
 # Tells the panel its other changed Home Assistant facts, as ``args: {"ha": ...}``.
 MANAGE_HA_FACTS_UPDATE: Final = "ha_facts.update"
 # The panel app's own boot id, uptime and HOME, read over its session so the
@@ -235,6 +255,8 @@ MAX_UNIT_LENGTH: Final = 16
 MAX_URL_LENGTH: Final = 2048
 MAX_EVENT_ID: Final = 2**63 - 1
 MAX_JSON_INTEGER: Final = 2**63
+# The largest message a panel reads: a longer one ends its session.
+MAX_PANEL_FRAME_BYTES: Final = 2 * 1024 * 1024
 
 # Older panels may still describe the removed image entity. Admit its hello
 # shape as unknown so it cannot prevent the panel's remaining channels working.
@@ -450,6 +472,13 @@ def _did(value: Any) -> str:
 _BLUETOOTH_MAC = re.compile(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}")
 MAX_BLE_ADVERTS: Final = 256
 MAX_BLE_RAW_BYTES: Final = 255
+# Connections through the proxy: what one report holds, the longest value
+# Bluetooth allows, and how long the panel may take to connect or operate.
+MAX_GATT_EVENTS: Final = 64
+MAX_GATT_VALUE_BYTES: Final = 512
+MAX_GATT_CONNECT_MS: Final = 30_000
+MAX_GATT_OPERATION_MS: Final = 30_000
+_MAX_GATT_CONNECTIONS: Final = 16
 
 
 def _bluetooth_mac(value: Any) -> str:
@@ -488,6 +517,8 @@ def _bluetooth_offer(value: Any) -> dict[str, Any] | None:
     source = value.get("source")
     if isinstance(source, str) and _BLUETOOTH_MAC.fullmatch(source) is not None:
         offer["source"] = source
+    if type(value.get("gatt")) is int and value["gatt"] == 1:
+        offer["gatt"] = 1
     return offer
 
 
@@ -586,6 +617,9 @@ HELLO_SCHEMA: Final = vol.Schema(
         # Granted only for exactly 1 (protocol section 29); kept as sent, so
         # another value is no grant rather than a refused hello.
         vol.Optional("wake_clips"): object,
+        # The panel's own usual [stopping, starting, reloading] milliseconds by
+        # restart reason; an unusable value is dropped (see ``lifecycle.py``).
+        vol.Optional("restart_times"): object,
         # ``1`` from a management session that follows the central voice
         # settings in ``shared_settings.apply`` (see ``shared_settings.py``). A
         # field rather than a capability: released integrations refuse a hello
@@ -598,6 +632,12 @@ HELLO_SCHEMA: Final = vol.Schema(
         vol.Optional("renderer_central"): object,
         # The same for the central System settings.
         vol.Optional("system_central"): object,
+        # The same for the household Bluetooth proxy switch.
+        vol.Optional("bluetooth_central"): object,
+        # The same for the central Assist sounds.
+        vol.Optional("assist_central"): object,
+        # The same for the central behaviour settings.
+        vol.Optional("behaviour_central"): object,
         # Opt in to the audio extension when rich notifications are granted.
         vol.Optional("notification_audio"): _strict_bool,
         # The panel's Auto sleep inputs; its presence asks for a presence
@@ -629,6 +669,7 @@ HELLO_SCHEMA: Final = vol.Schema(
             {
                 vol.Required("client_id"): _pattern(_SENDSPIN_KEY),
                 vol.Optional("speaker_ready"): vol.All(_strict_bool, True),
+                vol.Optional("playback_receipt"): vol.All(_strict_bool, True),
             },
             extra=vol.REMOVE_EXTRA,
         ),
@@ -699,6 +740,16 @@ NOTIFICATION_CALLBACK_SCHEMA: Final = vol.Schema(
         vol.Required("tap"): vol.All(_plain_string(64), vol.Length(min=1)),
         vol.Required("event"): vol.In(("action", "cleared")),
         vol.Optional("action"): vol.All(_plain_string(128), vol.Length(min=1)),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+AREA_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): COMMAND_AREA,
+        vol.Required("session"): _session_token,
+        # Null is no Area.
+        vol.Required("area_id"): vol.Any(None, _plain_string(MAX_STRING_LENGTH)),
     },
     extra=vol.REMOVE_EXTRA,
 )
@@ -1005,6 +1056,13 @@ def _log_message(value: Any) -> str:
     return value
 
 
+def _log_tag(value: Any) -> str:
+    """Any tag Android accepted: a refused one would refuse its whole batch."""
+    if type(value) is not str or len(value) > 128:
+        raise vol.Invalid("expected bounded log tag")
+    return value
+
+
 def _log_batch(value: dict[str, Any]) -> dict[str, Any]:
     envelope = {"stream", "sequence", "drops"} & value.keys()
     if envelope and len(envelope) != 3:
@@ -1035,7 +1093,7 @@ REPORT_LOG_SCHEMA: Final = vol.All(
                         vol.Required("timestamp"): _log_timestamp,
                         vol.Required("source"): vol.In(("app", "system")),
                         vol.Required("priority"): _strict_int(2, 7),
-                        vol.Required("tag"): _plain_string(128),
+                        vol.Required("tag"): _log_tag,
                         vol.Required("pid"): _strict_int(0, MAX_ANDROID_INTEGER),
                         vol.Required("message"): _log_message,
                     }
@@ -1078,6 +1136,50 @@ REPORT_BLE_SCHEMA: Final = vol.Schema(
         vol.Required("session"): _session_token,
         vol.Required("adverts"): _ble_adverts,
         vol.Required("dropped"): _strict_int(0, 2**31 - 1),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+
+def _gatt_value(value: Any) -> bytes:
+    """Decode standard base64 of up to 512 bytes; a device may send none."""
+    if not isinstance(value, str) or len(value) > 684:
+        raise vol.Invalid("expected a base64 value")
+    try:
+        data = b64decode(value, validate=True)
+    except binascii.Error as err:
+        raise vol.Invalid("expected a base64 value") from err
+    if len(data) > MAX_GATT_VALUE_BYTES:
+        raise vol.Invalid("expected at most 512 bytes")
+    return data
+
+
+REPORT_GATT_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): f"{DOMAIN}/report_gatt",
+        vol.Required("session"): _session_token,
+        vol.Required("limit"): _strict_int(0, _MAX_GATT_CONNECTIONS),
+        vol.Required("allocated"): _bounded_list(_MAX_GATT_CONNECTIONS, _bluetooth_mac),
+        vol.Required("events"): _bounded_list(
+            MAX_GATT_EVENTS,
+            vol.Any(
+                vol.Schema(
+                    {
+                        vol.Required("conn"): _session_token,
+                        vol.Required("closed"): _strict_int(0, 2**31 - 1),
+                    },
+                    extra=vol.REMOVE_EXTRA,
+                ),
+                vol.Schema(
+                    {
+                        vol.Required("conn"): _session_token,
+                        vol.Required("handle"): _strict_int(1, 2**31 - 1),
+                        vol.Required("value"): _gatt_value,
+                    },
+                    extra=vol.REMOVE_EXTRA,
+                ),
+            ),
+        ),
     },
     extra=vol.REMOVE_EXTRA,
 )

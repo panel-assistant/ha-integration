@@ -15,20 +15,24 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from multidict import CIMultiDict
+from yarl import URL
 
 from custom_components.panel_assistant import install_artifacts as ia
+from custom_components.panel_assistant.build_feed import feed_release_artifact
 from custom_components.panel_assistant.install_artifacts import (
     ArtifactCustodyError,
     ArtifactErrorCode,
 )
+from tests.test_build_feed import _download_build
 
 _HEX = "0123456789abcdef"
 _job_ids = st.text(alphabet=_HEX, min_size=32, max_size=32)
 _sha256 = st.text(alphabet=_HEX, min_size=64, max_size=64)
 _MAX_APK = 64 * 1024 * 1024
+_MAX_GECKO = 256 * 1024 * 1024
 _SHA = "a" * 64
 _CASES = st.sampled_from(["identity", "IDENTITY", " Identity "])
 _STRAYS = st.sampled_from(
@@ -79,6 +83,7 @@ def _artifact(
     url="https://github.com/x/y/a.apk",
 ):
     descriptor = SimpleNamespace(
+        renderer="webview",
         apk_size=size,
         apk_sha256=sha if d_sha is None else d_sha,
         apk_name=name if d_name is None else d_name,
@@ -86,6 +91,34 @@ def _artifact(
     return SimpleNamespace(
         descriptor=descriptor, apk_name=name, sha256=sha, apk_url=url
     )
+
+
+@given(size=st.integers(1, _MAX_GECKO + 1))
+@example(size=_MAX_APK)
+@example(size=_MAX_APK + 1)
+@example(size=_MAX_GECKO)
+@example(size=_MAX_GECKO + 1)
+def test_renderer_specific_apk_limits(size: int) -> None:
+    """Only single-ABI GeckoView builds may cross the normal APK ceiling."""
+    for renderer, abi, limit in (
+        ("webview", None, _MAX_APK),
+        ("gecko", "arm64-v8a", _MAX_GECKO),
+        ("gecko", "armeabi-v7a", _MAX_GECKO),
+    ):
+        build = _download_build(
+            renderer=renderer,
+            abi=abi,
+            apk_size=size,
+            apk_url=URL("https://github.com/x/y/a.apk"),
+        )
+        artifact = feed_release_artifact(build)
+        if size <= limit:
+            assert ia._validate_contract(artifact)[:2] == (size, build.apk_sha256)
+        else:
+            assert (
+                _code(ia._validate_contract, artifact)
+                is ArtifactErrorCode.CONTRACT_INVALID
+            )
 
 
 @given(size=st.integers(1, _MAX_APK), sha=_sha256)
@@ -110,7 +143,7 @@ def test_consistent_descriptor_yields_its_size_sha_and_url(size, sha) -> None:
     sha=_sha256,
 )
 def test_descriptor_size_outside_bounds_or_not_int_is_rejected(size, sha) -> None:
-    """The APK size must be a real int in 1..64 MiB (bool is not accepted).
+    """The WebView APK size must be a real int in 1..64 MiB (bool is not accepted).
 
     Promised by ``_validate_contract`` and the ``_MAX_APK_BYTES`` bound.
     """

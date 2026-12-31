@@ -23,7 +23,8 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import asdict
+from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -49,24 +50,36 @@ from custom_components.panel_assistant.const import (
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.entry_issues import async_reconcile_issues
+from custom_components.panel_assistant.failure_store import (
+    _DATA_KEY,
+    _failure_store,
+    async_awaited_replacement_pending,
+    async_setup_update_pending,
+    async_unproven_app_builds,
+)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
     release_panel_operation,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.release import (
+    ReleaseArtifact,
+    ReleaseResolutionError,
+    artifact_record,
+)
 from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
     async_clear_failure,
     async_clear_update_failure_if_installed,
+    async_failure_events,
     async_record_apk_submission,
     async_record_update_bundle,
     async_record_update_failure,
-    async_setup_update_pending,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
+
+from .config_flow_helpers import DESCRIPTOR
 
 RECORD = {"did": "d" * 64, "package": "p", "version_code": 1500, "root": False}
 INSTALLED = "1.0.6 build 1400"
@@ -339,7 +352,7 @@ class Panel:
             self.entry.title,
             TARGET,
             RuntimeError("The app is installed; its WebView update is unfinished"),
-            artifact=asdict(APK),
+            artifact=artifact_record(APK),
             webview_pending=True,
             app_verified=True,
         )
@@ -384,7 +397,7 @@ class Panel:
             self.entry.title,
             TARGET,
             PanelInstallFailureError(self.entry.title, "no_space", "No space left"),
-            artifact=asdict(APK),
+            artifact=artifact_record(APK),
         )
         await self.settle()
 
@@ -726,9 +739,8 @@ async def _no_pass_ran(panel: Panel) -> None:
     await panel.settle()
 
 
-async def _recovered_update_failed(panel: Panel) -> None:
+async def _update_without_a_build_failed(panel: Panel) -> None:
     """A restart lost the update's target; the build the panel ran before was kept."""
-    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
     await async_record_update_failure(
         panel.hass,
         panel.entry.entry_id,
@@ -737,6 +749,13 @@ async def _recovered_update_failed(panel: Panel) -> None:
         RuntimeError("observation timed out"),
         observed_before=("1.0.6", 1400),
     )
+    await panel.settle()
+
+
+async def _recovered_update_failed(panel: Panel) -> None:
+    """The same, with the setup owed anew and no newer build offered."""
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await _update_without_a_build_failed(panel)
     panel.show_update(installed=INSTALLED, offered=INSTALLED)
     await panel.settle()
 
@@ -1472,7 +1491,7 @@ async def test_an_apk_proof_never_confirms_another_update_build(panel: Panel) ->
         panel.entry.title,
         TARGET,
         RuntimeError("The app is installed; its WebView update is unfinished"),
-        artifact=asdict(APK),
+        artifact=artifact_record(APK),
         webview_pending=True,
         app_verified=True,
     )
@@ -1490,22 +1509,54 @@ async def test_an_apk_proof_never_confirms_another_update_build(panel: Panel) ->
     panel.attempt.assert_not_awaited()
 
 
-async def test_a_clear_saved_before_the_upgrade_keeps_finish_setting_up_hidden(
-    panel: Panel,
-) -> None:
-    await panel.restart_with_unverified_apk()
-    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
-    # Recreate the preceding main version's persisted Clear error result.
-    await async_clear_failure(panel.hass, issue_id)
-    ir.async_delete_issue(panel.hass, DOMAIN, issue_id)
-    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
-    assert await async_setup_update_pending(
-        panel.hass, panel.entry.entry_id, panel.health
+async def _confirmed_then_send_withdrawn(panel: Panel) -> None:
+    """The next update saved its goal, then stopped before anything was sent."""
+    await panel.panel_reports_target()
+    submission = await async_record_apk_submission(
+        panel.hass, panel.entry.entry_id, TARGET, APK
     )
-    await async_reconcile_issues(panel.hass)
-    device_setup.async_reconcile(panel.hass, panel.entry)
-    await panel.hass.async_block_till_done(wait_background_tasks=True)
-    assert panel.visible() == set()
+    await submission.discard()
+
+
+@pytest.mark.parametrize(
+    ("ends", "ignored", "shown"),
+    [
+        (Panel.panel_reports_target, False, {SETUP}),
+        (Panel.panel_reports_target, True, {SETUP}),
+        (Panel.clear_error, False, set()),
+        (_confirmed_then_send_withdrawn, False, {SETUP}),
+    ],
+    ids=[
+        "confirmed",
+        "ignored then confirmed",
+        "cleared by the owner",
+        "confirmed, then a new send withdrawn",
+    ],
+)
+async def test_a_power_cut_never_brings_back_an_ended_update_repair(
+    hass_storage: dict[str, Any],
+    panel: Panel,
+    ends: Callable[[Panel], Awaitable[None]],
+    ignored: bool,
+    shown: set[str],
+) -> None:
+    """The report's end is saved at once, the Repair's only after a delay."""
+    await panel.fails_after_delivery()
+    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    registry = ir.async_get(panel.hass)
+    if ignored:
+        ir.async_ignore_issue(panel.hass, DOMAIN, issue_id, True)
+    on_disk = registry.issues[(DOMAIN, issue_id)]
+    await ends(panel)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+
+    # Power is lost before the issue registry's delayed save.
+    registry.issues[(DOMAIN, issue_id)] = on_disk
+    del panel.hass.data[f"{DOMAIN}.failure_repair_store"]
+    await panel.restart()
+
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert panel.visible() == shown
 
 
 async def test_an_apk_proof_never_confirms_a_later_update_build(panel: Panel) -> None:
@@ -1516,7 +1567,7 @@ async def test_an_apk_proof_never_confirms_a_later_update_build(panel: Panel) ->
         panel.entry.title,
         TARGET,
         RuntimeError("The app is installed; its WebView update is unfinished"),
-        artifact=asdict(APK),
+        artifact=artifact_record(APK),
         webview_pending=True,
         app_verified=True,
     )
@@ -1619,3 +1670,567 @@ async def test_try_again_keeps_a_failure_recorded_while_it_ran(
         await panel._step(menu, {})
         await panel.settle()
     assert panel.visible() == ({UPDATE} if newer_failure else {SETUP})
+
+
+@pytest.mark.parametrize(
+    ("ending", "counts"),
+    [
+        ("power-lost", True),
+        ("failed", True),
+        ("failed-unsent", False),
+        ("discarded", False),
+        ("refused", False),
+        ("proven", False),
+        ("older-proven", False),
+    ],
+)
+async def test_only_the_apk_sent_after_clear_error_counts(
+    panel: Panel, ending: str, counts: bool
+) -> None:
+    """A cleared delivery stays cleared; a newer one stands on its own.
+
+    Held against the other panels, and shown as a Repair after a restart, is
+    only what was sent since the owner's Clear error.
+    """
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+    label, code = "1.0.8 build 1600", 1600
+    if ending == "older-proven":
+        # The owner went back to a build that never reaches the cleared one.
+        newer = replace(newer, tag="build-1450", version="1.0.6")
+        label, code = "1.0.6 build 1450", 1450
+
+    async def held_after_restart() -> set[str]:
+        hass.data.pop(_DATA_KEY)
+        await panel.restart()
+        builds = await async_unproven_app_builds(hass, [entry_id])
+        return {build.version for build in builds.get(entry_id, set())}
+
+    async def fail() -> None:
+        await async_record_update_failure(
+            hass, entry_id, "Portal", label, RuntimeError("timed out")
+        )
+
+    await panel.restart_with_unverified_apk()
+    await panel.clear_error()
+    assert await held_after_restart() == set()
+    assert panel.visible() == set()
+
+    # As an install does: its intent first, then the APK.
+    await async_record_update_bundle(hass, entry_id, label, artifact_record(newer))
+    if ending == "failed-unsent":
+        await fail()
+    else:
+        submission = await async_record_apk_submission(hass, entry_id, label, newer)
+        if ending == "failed":
+            await fail()
+        elif ending == "discarded":
+            await submission.discard()
+        elif ending == "refused":
+            await submission.refuse()
+        elif ending in {"proven", "older-proven"}:
+            await async_record_update_bundle(
+                hass, entry_id, label, artifact_record(newer), app_verified=True
+            )
+            await async_clear_update_failure_if_installed(
+                hass,
+                entry_id,
+                newer.version,
+                code,
+                verified_success=True,
+                webview_completed=True,
+                app_completed=True,
+                installed_package=PACKAGE_ID,
+                installed_artifact=newer,
+            )
+
+    assert await held_after_restart() == ({"1.0.8"} if counts else set())
+    shown = counts or ending == "failed-unsent"
+    assert panel.visible() == ({UPDATE} if shown else set())
+    assert {"target_version": TARGET} in panel.entry.data[CONF_DEVICE_SETUP_AWAITS]
+    if shown:
+        # Clear error again lets go of this one too.
+        await panel.clear_error()
+        assert await held_after_restart() == set()
+        assert panel.visible() == set()
+
+
+@pytest.mark.parametrize("proof", ["poll", "refresh"])
+@pytest.mark.parametrize("label", ["1.0.8 build 1600", "1.0.7 build 1600", "1.0.7"])
+async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
+    panel: Panel, monkeypatch: pytest.MonkeyPatch, proof: str, label: str
+) -> None:
+    """The panel shows the build whose error was cleared, not the one that failed."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    version, _, code = label.partition(" build ")
+    newer = replace(APK, tag="build-1600", version=version, sha256="1" * 64)
+    if not code:
+        # A release's label has no build number: only its descriptor says it.
+        signed = replace(DESCRIPTOR, version_name=version, version_code=1600)
+        newer = replace(newer, tag="v1.0.7", descriptor=signed)
+    await panel.restart_with_unverified_apk()
+    await panel.clear_error()
+    # The next update fails before it sends anything.
+    artifact = artifact_record(newer)
+    await async_record_update_bundle(hass, entry_id, label, artifact)
+    await async_record_update_failure(
+        hass,
+        entry_id,
+        "Portal",
+        label,
+        RuntimeError("download timed out"),
+        artifact=artifact,
+    )
+    assert panel.visible() == {UPDATE}
+
+    panel.runs(TARGET)
+    if proof == "poll":
+        await panel.panel_reports_target()
+    else:
+        panel.proves = True
+        await panel.entry.runtime_data.coordinator.async_refresh()
+        await panel.settle()
+
+    assert panel.visible() == {UPDATE}
+
+    # Its Try again is for the update that failed, after a restart too.
+    await panel.restart()
+    assert panel.visible() == {UPDATE}
+    resolve = AsyncMock(side_effect=ReleaseResolutionError)
+    monkeypatch.setattr(panel_repairs, "async_resolve_install_choice", resolve)
+    panel.show_update(installed=TARGET, offered=label)
+    await panel.try_again()
+    assert [call.args[1] for call in resolve.await_args_list] == [newer.tag]
+
+
+@pytest.mark.parametrize("failed_last", ["cleared-build", "no-build"])
+async def test_a_newer_failure_stays_when_another_followed_it(
+    panel: Panel, failed_last: str
+) -> None:
+    """The panel shows the build whose error was cleared; 1.0.8 is still owed."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+    await panel.restart_with_unverified_apk()
+    await panel.clear_error()
+    failures: list[tuple[str | None, ReleaseArtifact | None]] = [
+        ("1.0.8 build 1600", newer),
+        (TARGET, APK) if failed_last == "cleared-build" else (None, None),
+    ]
+    for label, apk in failures:
+        await async_record_update_failure(
+            hass,
+            entry_id,
+            "Portal",
+            label,
+            RuntimeError("download timed out"),
+            artifact=artifact_record(apk) if apk else None,
+            observed_before=None if apk else ("1.0.6", 1400),
+        )
+
+    panel.runs(TARGET)
+    panel.proves = True
+    for _ in range(2):
+        await panel.entry.runtime_data.coordinator.async_refresh()
+        await panel.settle()
+        assert panel.visible() == {UPDATE}
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    report = await async_failure_events(hass, issue_id)
+    assert "1.0.8 build 1600" in [event["target_version"] for event in report]
+
+
+@pytest.mark.parametrize("landed", ["webview", "gecko"])
+@pytest.mark.parametrize("cleared_one", [False, True])
+async def test_the_other_engine_of_a_cleared_release_ends_only_its_own_wait(
+    panel: Panel, landed: str, cleared_one: bool
+) -> None:
+    """One release has a file for each engine, with one name and build number."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    engines = {"webview": DESCRIPTOR.supported_abis, "gecko": ("arm64-v8a",)}
+    files = {
+        engine: replace(
+            APK,
+            sha256=digit * 64,
+            descriptor=replace(
+                DESCRIPTOR,
+                version_name="1.0.7",
+                version_code=1500,
+                supported_abis=abis,
+            ),
+        )
+        for digit, (engine, abis) in zip("12", engines.items(), strict=True)
+    }
+    other = "gecko" if landed == "webview" else "webview"
+    first, second = (landed, other) if cleared_one else (other, landed)
+    await async_record_apk_submission(hass, entry_id, "1.0.7", files[first])
+    await panel.restart()
+    await panel.clear_error()
+    await async_record_apk_submission(hass, entry_id, "1.0.7", files[second])
+    await panel.restart()
+    assert panel.visible() == {UPDATE}
+
+    ready = replace(HOME_READY, webview=SimpleNamespace(renderer_engine=landed))
+    for _ in range(2):
+        await async_clear_update_failure_if_installed(
+            hass,
+            entry_id,
+            "1.0.7",
+            1500,
+            installed_package=PACKAGE_ID,
+            observed_renderer=landed,
+            verified_stable_code=1500,
+            webview_completed=True,
+            read_home_proof=AsyncMock(return_value=ready),
+        )
+        await panel.settle()
+    held = await async_unproven_app_builds(hass, [entry_id])
+    assert (panel.visible(), bool(held)) == (
+        ({UPDATE}, True) if cleared_one else (set(), False)
+    )
+
+
+@pytest.mark.parametrize("failed_since", [None, "same-build", "webview", "no-build"])
+async def test_going_back_to_a_cleared_build_ends_the_wait_for_a_newer_one(
+    panel: Panel, failed_since: str | None
+) -> None:
+    """The panel shows the older build it was sent, so its setup is asked for."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+
+    async def fails_unsent(label: str, apk: ReleaseArtifact) -> None:
+        await async_record_update_failure(
+            hass,
+            entry_id,
+            "Portal",
+            label,
+            RuntimeError("download timed out"),
+            artifact=artifact_record(apk),
+        )
+        await panel.settle()
+
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    await fails_unsent("1.0.8 build 1600", newer)
+    await panel.clear_error()
+    await async_record_apk_submission(hass, entry_id, TARGET, APK)
+    await panel.restart()
+    await panel.clear_error()
+    if failed_since == "same-build":
+        await fails_unsent(TARGET, APK)
+    elif failed_since == "webview":
+        await _provider_recovered_webview_failed(panel)
+    elif failed_since == "no-build":
+        await _update_without_a_build_failed(panel)
+
+    panel.runs(TARGET)
+    panel.proves = True
+    await panel.entry.runtime_data.coordinator.async_refresh()
+    await panel.settle()
+
+    assert panel.visible() == {SETUP}
+    await panel.finish_setup()
+    assert panel.visible() == set()
+    assert not panel.owed()
+
+
+@pytest.mark.parametrize("ending", ["restarted", "discarded", "unanswered"])
+async def test_clear_error_during_a_second_delivery_covers_the_first(
+    panel: Panel, ending: str
+) -> None:
+    """A failure after it brings back only the delivery that itself failed."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+    label = "1.0.8 build 1600"
+    await panel.restart_with_unverified_apk()
+    assert claim_panel_operation(hass, entry_id)
+    submission = await async_record_apk_submission(hass, entry_id, label, newer)
+    await panel.clear_error()
+    if ending == "restarted":
+        hass.data.pop(_DATA_KEY)
+        release_panel_operation(hass, entry_id)
+        await panel.restart()
+    elif ending == "discarded":
+        await submission.discard()
+    await async_record_update_failure(
+        hass, entry_id, "Portal", label, RuntimeError("no route")
+    )
+    release_panel_operation(hass, entry_id)
+    assert panel.visible() == {UPDATE}
+    builds = await async_unproven_app_builds(hass, [entry_id])
+    assert {build.version for build in builds.get(entry_id, set())} == (
+        {"1.0.8"} if ending == "unanswered" else set()
+    )
+
+
+def _release_file(version: str, code: int, *, gecko: bool = False) -> ReleaseArtifact:
+    """A published file; its label, unlike a test build's, has no build number."""
+    return replace(
+        APK,
+        tag=f"v{version}",
+        version=version,
+        sha256=f"{code:x}{'e' if gecko else 'f'}".ljust(64, "0"),
+        descriptor=replace(
+            DESCRIPTOR,
+            version_name=version,
+            version_code=code,
+            supported_abis=("arm64-v8a",) if gecko else DESCRIPTOR.supported_abis,
+        ),
+    )
+
+
+async def _panel_shows(
+    panel: Panel,
+    version: str,
+    code: int,
+    engine: str,
+    *,
+    newest: bool = True,
+    feed: bool = False,
+    dashboard: bool = True,
+) -> None:
+    """The poll finds the panel's dashboard on this file of the newest release.
+
+    It reads the version first. Which engine runs, and without a build feed also
+    whether the build is the newest, is known only with the status after.
+    As in the coordinator, only the status is judged without a Repair, and for an
+    owed setup alone. Each reading confirms an update that the owner cleared.
+    """
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    health = replace(panel.health, version=version, version_code=code)
+    fed = code if newest and feed else None
+    if UPDATE in panel.visible():
+        await async_clear_update_failure_if_installed(
+            hass,
+            entry_id,
+            version,
+            code,
+            installed_package=PACKAGE_ID,
+            observed_renderer=None,
+            verified_successor=fed is not None,
+            verified_current_code=fed,
+        )
+    await device_setup.async_confirm_awaited_update(hass, panel.entry, health)
+    if UPDATE in panel.visible() or (
+        panel.owed() is not None
+        and (
+            await async_setup_update_pending(hass, entry_id, health)
+            or await async_awaited_replacement_pending(hass, entry_id)
+        )
+    ):
+        ready = replace(HOME_READY, webview=SimpleNamespace(renderer_engine=engine))
+        if not dashboard:
+            ready = replace(ready, home_ui={"state": "starting"})
+        await async_clear_update_failure_if_installed(
+            hass,
+            entry_id,
+            version,
+            code,
+            installed_package=PACKAGE_ID,
+            observed_renderer=engine,
+            verified_successor=newest,
+            verified_current_code=fed,
+            verified_stable_code=code if newest else None,
+            webview_completed=True,
+            read_home_proof=AsyncMock(return_value=ready),
+        )
+        await device_setup.async_confirm_awaited_update(hass, panel.entry, health)
+    await panel.settle()
+
+
+async def test_an_older_update_is_settled_while_the_other_engine_is_owed(
+    panel: Panel,
+) -> None:
+    """1.0.8 for one engine never arrived; the panel runs 1.0.8 for the other."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    gecko = _release_file("1.0.8", 1600, gecko=True)
+    await async_record_update_failure(
+        hass,
+        entry_id,
+        "Portal",
+        "1.0.8",
+        RuntimeError("download timed out"),
+        artifact=artifact_record(gecko),
+    )
+    await async_record_apk_submission(
+        hass, entry_id, "1.0.7", _release_file("1.0.7", 1500)
+    )
+    await panel.restart()
+    assert await async_unproven_app_builds(hass, [entry_id])
+
+    for _ in range(2):
+        await _panel_shows(panel, "1.0.8", 1600, "webview")
+        assert await async_unproven_app_builds(hass, [entry_id]) == {}
+        assert panel.visible() == {UPDATE}
+        await panel.restart()
+    report = await async_failure_events(
+        hass, panel_failure_issue_id(f"update:{entry_id}")
+    )
+    assert [event["target_version"] for event in report] == ["1.0.8"]
+
+    await _panel_shows(panel, "1.0.8", 1600, "gecko")
+    assert panel.visible() == set()
+
+
+async def test_a_failure_without_a_build_ends_beside_a_cleared_update(
+    panel: Panel,
+) -> None:
+    """The owner cleared 1.0.8; what failed since only needs a newer app."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_apk_submission(hass, entry_id, "1.0.8 build 1600", newer)
+    await panel.restart()
+    await panel.clear_error()
+    await _update_without_a_build_failed(panel)
+    assert panel.visible() == {UPDATE}
+    await panel.panel_reports_old_build()
+    assert panel.visible() == {UPDATE}
+
+    panel.runs(TARGET)
+    panel.proves = True
+    await panel.entry.runtime_data.coordinator.async_refresh()
+    await panel.settle()
+    assert panel.visible() == set()
+    assert {"target_version": "1.0.8 build 1600"} in panel.entry.data[
+        CONF_DEVICE_SETUP_AWAITS
+    ]
+    await panel.restart()
+    assert panel.visible() == set()
+
+
+@pytest.mark.parametrize("since", ["other-engine", "newer-unanswered", "older-build"])
+async def test_a_cleared_update_is_still_awaited_unless_the_last_apk_sent_runs(
+    panel: Panel, since: str
+) -> None:
+    """What failed last names no build, and the panel runs none that ends the wait.
+
+    That failure ends all the same, unless the panel runs the build of the last
+    APK sent, whose own file is for the other engine.
+    """
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    files = [
+        _release_file("1.0.9", 1700),
+        _release_file("1.0.8", 1600, gecko=since == "other-engine"),
+    ]
+    if since == "newer-unanswered":
+        files = [
+            _release_file("1.0.7", 1500),
+            _release_file("1.0.8", 1600),
+            _release_file("1.0.9", 1700),
+        ]
+    for apk in files:
+        await async_record_apk_submission(hass, entry_id, apk.version, apk)
+        await panel.restart()
+        await panel.clear_error()
+    await _update_without_a_build_failed(panel)
+    assert panel.visible() == {UPDATE}
+
+    running = ("1.0.7", 1500) if since == "older-build" else ("1.0.8", 1600)
+    await _panel_shows(panel, *running, "webview")
+    assert panel.visible() == ({UPDATE} if since == "other-engine" else set())
+    assert {"target_version": "1.0.9"} in panel.entry.data[CONF_DEVICE_SETUP_AWAITS]
+
+
+@pytest.mark.parametrize("known", ["with-the-feed", "with-the-status", "a-poll-later"])
+@pytest.mark.parametrize(
+    "running", [("1.0.7", 1500, "webview"), ("1.0.8", 1600, "gecko")]
+)
+async def test_a_cleared_update_that_runs_ends_the_wait_it_replaced(
+    panel: Panel, running: tuple[str, int, str], known: str
+) -> None:
+    """1.0.7 was sent after the wait for 1.0.9 began, and both were cleared.
+
+    Whether the panel runs the newest build is ``known`` sooner or later.
+    """
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    for version, code in (("1.0.9", 1700), ("1.0.7", 1500)):
+        apk = _release_file(version, code)
+        await async_record_apk_submission(hass, entry_id, version, apk)
+        await panel.restart()
+        await panel.clear_error()
+    await _update_without_a_build_failed(panel)
+    assert panel.visible() == {UPDATE}
+
+    if known == "a-poll-later":
+        await _panel_shows(panel, *running, newest=False)
+    await _panel_shows(panel, *running, feed=known == "with-the-feed")
+    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
+    assert panel.visible() == {SETUP}
+
+
+@pytest.mark.parametrize("restarted", [False, True])
+async def test_finish_setting_up_works_once_an_older_build_replaced_the_wait(
+    panel: Panel, restarted: bool
+) -> None:
+    """1.0.9 never answered and was cleared; the panel then came back on 1.0.7."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_apk_submission(
+        hass, entry_id, "1.0.9", _release_file("1.0.9", 1700)
+    )
+    await panel.restart()
+    await panel.clear_error()
+    assert panel.visible() == set()
+    await async_record_apk_submission(
+        hass, entry_id, "1.0.7", _release_file("1.0.7", 1500)
+    )
+    await panel.restart()
+    assert panel.visible() == {UPDATE}
+
+    panel.runs(TARGET)
+    await _panel_shows(panel, "1.0.7", 1500, "webview", newest=False)
+    assert panel.visible() == {SETUP}
+    if restarted:
+        await panel.restart()
+        assert panel.visible() == {SETUP}, "the restart brought the wait back"
+
+    await panel.finish_setup()
+    assert panel.visible() == set()
+    assert not panel.owed()
+
+    # A later update that never reached the panel does not bring 1.0.9 back.
+    await panel.fails_before_delivery()
+    assert not await async_setup_update_pending(hass, entry_id, panel.health)
+
+
+@pytest.mark.parametrize(
+    ("offered", "sent", "installs"),
+    [
+        ("1.0.8", 1501, True),
+        ("1.0.7", 1501, False),
+        ("1.0.7 + WebView", 1501, False),
+        ("1.0.8", 1500, False),
+    ],
+)
+async def test_try_again_installs_what_is_newer_than_a_build_of_the_same_name(
+    panel: Panel,
+    monkeypatch: pytest.MonkeyPatch,
+    offered: str,
+    sent: int,
+    installs: bool,
+) -> None:
+    """The panel runs one build of 1.0.7, and that or another one was sent."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    webview = AsyncMock(return_value=None)
+    monkeypatch.setattr(panel_repairs, "async_update_webview", webview)
+    await async_record_apk_submission(
+        hass, entry_id, "1.0.7", _release_file("1.0.7", sent)
+    )
+    await async_record_update_failure(
+        hass,
+        entry_id,
+        "Portal",
+        "1.0.7",
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        artifact=artifact_record(_release_file("1.0.7", 1500)),
+        webview_pending=True,
+        app_verified=True,
+    )
+    panel.entry.runtime_data.coordinator.data = SimpleNamespace(
+        health=replace(RUNNING[TARGET]), status=None
+    )
+    panel.show_update(installed="1.0.7", offered=offered)
+    await panel.try_again()
+    assert (len(panel.installs), webview.await_count) == (
+        (1, 0) if installs else (0, 1)
+    )

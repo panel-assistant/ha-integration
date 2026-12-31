@@ -45,8 +45,9 @@ export const githubApkName = (tag, packageId = PACKAGE_ID) =>
 // `.apk` asset for an updater or installer that cannot drive a build whose
 // classes moved package.
 const UNLISTED_SUFFIX = '.bin';
-/** Every APK asset name a release of this tag may carry for this app. */
-export const githubApkNames = tag => [githubApkName(tag), githubApkName(tag) + UNLISTED_SUFFIX];
+/** Every APK asset name a release of this tag may carry for one identity. */
+export const githubApkNames = (tag, packageId = PACKAGE_ID) =>
+  [githubApkName(tag, packageId), githubApkName(tag, packageId) + UNLISTED_SUFFIX];
 /** Whether a v1 install descriptor carries the identity its tag requires. A
  * GitHub release names the APK and version after its tag; a feed build names the
  * APK by its content and its tag number is exactly its versionCode.
@@ -54,10 +55,18 @@ export const githubApkNames = tag => [githubApkName(tag), githubApkName(tag) + U
 export function descriptorIdentityValid(descriptor, tag, apkSha256) {
   if (isGithubTag(tag)) {
     return descriptor.releaseTag === tag && descriptor.versionName === tag.slice(1) &&
-      githubApkNames(tag).includes(descriptor.apkName);
+      (descriptor.renderer === 'gecko'
+        ? descriptor.apkName === geckoName(tag, descriptor.supportedAbis[0])
+        : githubApkNames(tag, descriptor.packageId).includes(descriptor.apkName));
   }
   const code = buildTagVersionCode(tag);
   return code !== null && descriptor.releaseTag === tag && descriptor.versionCode === code &&
     descriptor.packageId === buildTagPackageId(tag) &&
     isBuildVersionName(descriptor.versionName) && descriptor.apkName === `${apkSha256}.apk`;
 }
+
+export const MAX_RENDERER_BYTES = 1024 * 1024;
+export const MAX_GECKO_APK = 256 * 1024 * 1024;
+export const apkLimit = descriptor => descriptor?.renderer === 'gecko' ? MAX_GECKO_APK : 64 * 1024 * 1024;
+export const isRendererAbi = abi => abi === 'arm64-v8a' || abi === 'armeabi-v7a';
+export const geckoName = (tag, abi) => `ha-paneld-${tag}-${abi}.gecko.bin`;

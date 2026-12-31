@@ -13,13 +13,15 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 function fixture(responses = [json(metadata()), new Response('apk')], options = {}) {
   const listeners = new Set();
   const calls = [];
-  const posts = [];
+  const posts = [], answers = [];
   const states = [];
-  const child = { closed: false, postMessage: (...args) => posts.push(args) };
+  const child = { closed: false, postMessage: (...args) => (args[0].type === 'ha-paneld/usb-answer' ? answers : posts).push(args), close() { this.closed = true; } };
+  let leave;
   let opened;
   const windowObject = {
     crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
-    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
+    addEventListener: (type, fn) => { if (type === 'pagehide') leave = fn; else listeners.add(fn); },
+    removeEventListener: (type, fn) => { if (type === 'pagehide') leave = undefined; else listeners.delete(fn); },
     open: (url, target) => { opened = { url: new URL(url), target }; return child; },
   };
   const hass = { fetchWithAuth: async (...args) => { calls.push(args); return await responses.shift(); } };
@@ -27,12 +29,17 @@ function fixture(responses = [json(metadata()), new Response('apk')], options = 
     windowObject, onState: (state) => states.push(state), ...options,
   });
   const send = (type, overrides = {}, additions = {}) => {
-    const capability = type === 'ready' && !('webviewAdmit' in additions) ? { webviewAdmit: 1 } : {};
+    const capability = type === 'ready' && !('webviewAdmit' in additions) ? { webviewAdmit: 1, rendererAdmit: 1 } : {};
     const event = { source: child, origin: 'https://installer.example',
       data: { type: `ha-paneld/usb-${type}`, nonce: opened.url.hash && new URLSearchParams(opened.url.hash.slice(1)).get('nonce'), ...capability, ...additions }, ...overrides };
-    for (const listener of listeners) listener(event);
+    for (const listener of [...listeners]) listener(event);
   };
-  return { handle, send, calls, posts, states, listeners, opened, child, windowObject };
+  return { handle, send, calls, posts, answers, states, listeners, opened, child, windowObject, leave: () => leave() };
+}
+// Everything the installer window got since `from`: this one stop, never a bundle.
+function toldOnly(f, code, from = 0) {
+  const nonce = new URLSearchParams(f.opened.url.hash.slice(1)).get('nonce');
+  assert.deepEqual(f.posts.slice(from), [[{ type: 'ha-paneld/usb-stopped', nonce, code }, 'https://installer.example']]);
 }
 test('opens synchronously, selects stable, sends only bounded bytes and waits for verified', async () => {
   const f = fixture();
@@ -63,7 +70,9 @@ test('opens synchronously, selects stable, sends only bounded bytes and waits fo
   assert.equal(f.child.closed, false);
   assert.deepEqual(f.states, ['waiting', 'preparing', 'downloading', 'verifying', 'verified']);
   f.handle.cancel();
-  assert.equal(f.listeners.size, 0, 'cancel stops serving the verified bytes');
+  toldOnly(f, 'cancelled', 1);
+  f.send('ready');
+  assert.deepEqual(f.posts.slice(1).map(([data]) => data.type), ['ha-paneld/usb-stopped', 'ha-paneld/usb-stopped'], 'cancel stops serving the verified bytes');
 });
 test('a reloaded installer window gets the same verified bytes again without a new download', async () => {
   const f = fixture();
@@ -83,6 +92,40 @@ test('a reloaded installer window gets the same verified bytes again without a n
   f.handle.cancel();
   assert.equal(f.listeners.size, 0);
 });
+
+test('a reloaded installer window that asks for its panel again is answered when the first request ends', async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const f = fixture([json(metadata()), new Response('apk'), held, json(metadata())]);
+  const settle = async () => { for (let i = 0; i < 50; i += 1) await tick(); };
+  const panel = { model: 'KFTRWI', device: 'trona', abis: ['arm64-v8a'], sdk: 30,
+    available_bytes: 600000 * 1024, discovery_id: null, legacy_discovery_id: null };
+  const before = '1'.repeat(32), after = '2'.repeat(32);
+  try {
+    f.send('ready'); await settle();
+    f.send('verified'); await f.handle.completion;
+    f.send('renderer', {}, { requestId: before, panel });
+    f.send('ready');
+    f.send('renderer', {}, { requestId: after, panel });
+    release(json(metadata())); await settle();
+    const answer = f.posts.map(([data]) => data)
+      .find((data) => data.type === 'ha-paneld/usb-renderer-result' && data.requestId === after);
+    assert.ok(answer, 'the reloaded window hears back instead of waiting five minutes');
+    assert.equal(answer.variant, null);
+  } finally { f.handle.cancel(); }
+});
+test('every announcement by the installer window is answered at once, while the app is still downloading too', async () => {
+  const f = fixture([new Promise(() => {})]);
+  assert.equal(f.opened.url.searchParams.get('answers'), '1');
+  f.send('ready', { source: {} }); f.send('ready', { origin: 'https://evil.example' }); f.send('ready', {}, { nonce: 'wrong' });
+  assert.equal(f.answers.length, 0);
+  f.send('ready'); f.send('ready');
+  const nonce = new URLSearchParams(f.opened.url.hash.slice(1)).get('nonce');
+  const answer = [{ type: 'ha-paneld/usb-answer', nonce }, 'https://installer.example'];
+  assert.deepEqual(f.answers, [answer, answer]);
+  assert.equal(f.posts.length, 0);
+  f.handle.cancel(); await assert.rejects(f.handle.completion, { code: 'cancelled' });
+});
 test('ignores wrong source, origin, nonce and additional message keys', async () => {
   const f = fixture();
   f.send('ready', { source: {} }); f.send('ready', { origin: 'https://evil.example' });
@@ -93,14 +136,14 @@ test('ignores wrong source, origin, nonce and additional message keys', async ()
 test('rejects an older installer popup without WebView admission capability before handoff', async () => {
   const f = fixture();
   const nonce = new URLSearchParams(f.opened.url.hash.slice(1)).get('nonce');
-  for (const listener of f.listeners) {
+  for (const listener of [...f.listeners]) {
     listener({ source: f.child, origin: 'https://installer.example', data: { type: 'ha-paneld/usb-ready', nonce } });
   }
   await assert.rejects(f.handle.completion, { code: 'unavailable' });
   assert.equal(f.calls.length, 0);
-  assert.equal(f.posts.length, 0);
+  toldOnly(f, 'unavailable');
   assert.equal(f.states.at(-1), 'unavailable');
-  assert.equal(f.listeners.size, 0);
+  assert.equal(f.child.closed, true, 'a copy too old to show the reason does not stay open waiting');
 });
 for (const tag of ['v1.2.3', 'v1.2.3-rc2']) test(`${tag} is selected exactly in fragment and POST`, async () => {
   const m = metadata(); m.tag = tag;
@@ -127,7 +170,7 @@ test('cancel aborts fetch and prevents late response from posting', async () => 
   f.handle.cancel(); await assert.rejects(f.handle.completion, { code: 'cancelled' });
   assert.equal(f.calls[0][1].signal.aborted, true);
   resolve(json(metadata())); await tick();
-  assert.equal(f.calls.length, 1); assert.equal(f.posts.length, 0); assert.equal(f.listeners.size, 0);
+  assert.equal(f.calls.length, 1); toldOnly(f, 'cancelled');
 });
 for (const [name, mutate] of [
   ['unknown URL field', (m) => { m.url = 'https://evil.example'; }],
@@ -143,7 +186,7 @@ for (const [name, mutate] of [
   test(`rejects ${name} before APK request`, async () => {
     const m = metadata(); mutate(m); const f = fixture([json(m)]);
     f.send('ready'); await assert.rejects(f.handle.completion, { code: 'invalid_response' });
-    assert.equal(f.calls.length, 1); assert.equal(f.posts.length, 0); assert.equal(f.listeners.size, 0);
+    assert.equal(f.calls.length, 1); toldOnly(f, 'invalid_response');
   });
 }
 for (const [name, response] of [
@@ -154,18 +197,18 @@ for (const [name, response] of [
 ]) {
   test(`rejects APK ${name}`, async () => {
     const f = fixture([json(metadata()), response()]); f.send('ready');
-    await assert.rejects(f.handle.completion, { code: 'invalid_response' }); assert.equal(f.posts.length, 0);
+    await assert.rejects(f.handle.completion, { code: 'invalid_response' }); toldOnly(f, 'invalid_response');
   });
 }
 test('metadata stream is bounded even without content-length', async () => {
   const f = fixture([new Response(' '.repeat(8193), { headers: { 'Content-Type': 'application/json' } })]);
   f.send('ready'); await assert.rejects(f.handle.completion, { code: 'invalid_response' });
 });
-test('deadline and child verification error clean up listeners', async () => {
+test('the deadline and a failed verification reach the installer window', async () => {
   const f = fixture([], { timeoutMs: 5 });
-  await assert.rejects(f.handle.completion, { code: 'timeout' }); assert.equal(f.listeners.size, 0);
+  await assert.rejects(f.handle.completion, { code: 'timeout' }); toldOnly(f, 'timeout');
   const failed = fixture(); failed.send('error');
-  await assert.rejects(failed.handle.completion, { code: 'verification_failed' }); assert.equal(failed.listeners.size, 0);
+  await assert.rejects(failed.handle.completion, { code: 'verification_failed' }); toldOnly(failed, 'verification_failed');
 });
 test('rejects unsafe destinations and existing fragments before opening', async () => {
   const windowObject = { removeEventListener() {}, open() { assert.fail('must not open'); } };
@@ -219,7 +262,7 @@ for (const [name, rcTag, mutate] of [
   test(`rejects ${name} before APK request`, async () => {
     const f = fixture([json(mutate())], { rcTag });
     f.send('ready'); await assert.rejects(f.handle.completion, { code: 'invalid_response' });
-    assert.equal(f.calls.length, 1); assert.equal(f.posts.length, 0);
+    assert.equal(f.calls.length, 1); toldOnly(f, 'invalid_response');
   });
 }
 test('refuses a build tag outside the grammar before opening', async () => {
@@ -228,4 +271,52 @@ test('refuses a build tag outside the grammar before opening', async () => {
     const handle = startReleaseHandoff({ fetchWithAuth() {} }, 'https://installer.example/', { windowObject, rcTag });
     await assert.rejects(handle.completion, { code: 'invalid_request' });
   }
+});
+
+test('an older popup with WebView admission alone cannot fetch the default before renderer selection', async () => {
+  const f = fixture();
+  assert.equal(f.opened.url.searchParams.get('renderer'), '1');
+  f.send('ready', {}, { webviewAdmit: 1 });
+  await assert.rejects(f.handle.completion, { code: 'unavailable' });
+  assert.equal(f.calls.length, 0);
+  toldOnly(f, 'unavailable');
+});
+
+test('a failed request reaches the installer window', async () => {
+  const f = fixture([Promise.reject(new TypeError('Failed to fetch'))]);
+  f.send('ready'); await assert.rejects(f.handle.completion, { code: 'delivery_failed' });
+  toldOnly(f, 'delivery_failed');
+});
+test('leaving or reloading the Home Assistant page stops the install and tells the installer window, before and after delivery', async () => {
+  const waiting = fixture();
+  waiting.leave(); await assert.rejects(waiting.handle.completion, { code: 'cancelled' });
+  toldOnly(waiting, 'cancelled');
+  const served = fixture();
+  served.send('ready'); await tick(); await tick();
+  served.send('verified'); await served.handle.completion;
+  served.leave(); served.handle.cancel();
+  toldOnly(served, 'cancelled', 1);
+});
+test('an installer window that announces itself after the stop hears the same reason, and only that window', async () => {
+  const f = fixture();
+  f.handle.cancel(); await assert.rejects(f.handle.completion, { code: 'cancelled' });
+  f.send('ready', { source: {} }); f.send('ready', { origin: 'https://evil.example' }); f.send('ready', {}, { nonce: 'wrong' });
+  f.send('verified');
+  toldOnly(f, 'cancelled');
+  f.send('ready');
+  assert.equal(f.posts.length, 2);
+  assert.deepEqual(f.posts[1], f.posts[0]);
+  assert.equal(f.calls.length, 0);
+});
+test('a closed or blocked installer window is told nothing and leaves nothing listening', async () => {
+  const closed = fixture();
+  closed.child.closed = true;
+  closed.handle.cancel(); await assert.rejects(closed.handle.completion, { code: 'cancelled' });
+  assert.equal(closed.posts.length, 0); assert.equal(closed.listeners.size, 0);
+  const listeners = new Set();
+  const windowObject = { crypto: webcrypto, location: { origin: 'http://ha.example:8123' }, open: () => null,
+    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn) };
+  const blocked = startReleaseHandoff({ fetchWithAuth() {} }, 'https://installer.example/', { windowObject });
+  await assert.rejects(blocked.completion, { code: 'popup_blocked' });
+  assert.equal(listeners.size, 0);
 });

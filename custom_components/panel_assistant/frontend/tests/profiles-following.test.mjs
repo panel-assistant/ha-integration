@@ -119,16 +119,18 @@ test('each panel row distinguishes applying, offline, a stale applied receipt, h
   f.state.panels[0].convergence={state:'rolled_back',desired_ref:custom.ref,applied_ref:previous.ref,error:'Required driver unavailable'};
   await reload(f);
   assert.equal(chipOf($,'Kitchen'),M.stateRolledBack);
-  assert.match(text(rowOf($,'Kitchen')),new RegExp(M.keptLastWorking));
   assert.match(text(rowOf($,'Kitchen')),/Required driver unavailable/,'the panel\'s own reason stays readable');
-  assert.ok(all(rowOf($,'Kitchen')).some(n=>n.tagName==='button'&&n.textContent===M.sendAgain));
+  assert.equal(all(rowOf($,'Kitchen')).some(n=>n.tagName==='button'&&n.textContent===M.sendAgain),false,'sending the same profile again cannot help');
+  f.state.panels[0].convergence={...f.state.panels[0].convergence,error:'activation-rolled-back'};
+  await reload(f);
+  assert.doesNotMatch(text(rowOf($,'Kitchen')),/activation-rolled-back/,'a bare code is not shown');
   assert.equal(actions(f.hass).some(m=>['deliver','activate','reconcile'].includes(m.action)),false);
 });
 
 test('profile discovery failures stay visible independently of a successful save',async()=>{
   const f=fixture();f.state.discovery={state:'active',errors:['Subscription registration failed']};
   const {$}=await open(f);
-  assert.match($('#pr-discovery').textContent,/could not start/);
+  assert.ok($('#pr-discovery').textContent.includes(M.discoveryFailed));
   assert.match($('#pr-discovery').textContent,/Subscription registration failed/);
   f.state.discovery={state:'active',errors:[]};await f.hass.notice('profiles');await settle();
   assert.equal($('#pr-discovery').hidden,true,'only a failure is shown');

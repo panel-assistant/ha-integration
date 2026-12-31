@@ -4,6 +4,7 @@ import asyncio
 import dataclasses
 import logging
 import sys
+from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, PropertyMock, patch
 
@@ -17,11 +18,16 @@ from homeassistant.components.camera import (
     async_get_image,
 )
 from homeassistant.components.stream import Stream
+from homeassistant.components.stream.const import OUTPUT_STARTUP_TIMEOUT
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.panel_assistant.address import MANAGED_DIRECT_ENDPOINT
 from custom_components.panel_assistant.client import HaPaneldClient
@@ -74,6 +80,18 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
     )
     assert response["success"]
     assert response["result"]["rejected"] == []
+    await hass.async_block_till_done()
+
+
+async def _viewers_idle_out(hass: HomeAssistant) -> None:
+    """Let the time pass after which Core drops an HLS output nobody watches.
+
+    From 2027.1 that timer starts with the output rather than with its first
+    video, and stopping the stream does not cancel it on any version.
+    """
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=OUTPUT_STARTUP_TIMEOUT + 1)
+    )
     await hass.async_block_till_done()
 
 
@@ -417,6 +435,7 @@ async def test_camera_stream_failure_names_the_port(
         ["Home Assistant could not open the camera stream to alpha on TCP 8554"],
         None,
     )
+    await _viewers_idle_out(hass)
 
 
 async def test_camera_failure_after_registry_reload_warns_once(
@@ -538,6 +557,7 @@ async def test_camera_off_is_available_and_refuses_media_then_fetches_fresh_stil
         assert await camera.async_camera_image(320, 180) == b"320x180"
     assert await camera.async_create_stream() is stream
     assert stream.endpoint_url("hls") == endpoint
+    await _viewers_idle_out(hass)
 
 
 async def test_a_camera_added_while_off_and_unloaded_raises_nothing_and_drops_media(
@@ -620,6 +640,7 @@ async def test_snapshot_after_entry_address_update_replaces_source_and_revokes_o
     assert old_stream.outputs() == {}
     http = await hass_client_no_auth()
     assert (await http.get(old_endpoint)).status == 404
+    await _viewers_idle_out(hass)
 
 
 @pytest.mark.parametrize(
@@ -691,6 +712,7 @@ async def test_camera_discards_inflight_still_and_revokes_old_hls(
         assert await camera.async_create_stream() is None
     if ending == "disconnect":
         assert not camera.available
+    await _viewers_idle_out(hass)
 
 
 @pytest.mark.parametrize("legacy_owner", ["self", "other"])

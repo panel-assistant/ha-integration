@@ -16,15 +16,15 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 from .entity_filter_delivery import FilterApplyOutcome, FilterDeliveryResult
-from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_handover import (
     PanelHandoverPreparation,
     async_prepare_panel_handover,
     async_prepare_server_reconciliation,
 )
 from .entity_filter_reconciliation import PanelFilterReconciler
+from .entity_filter_store import DATA_DOCUMENTS
 from .repairs_entity_filter import EntityFilterConvergenceRepair
-from .transport_sessions import PanelSession
+from .transport_sessions import DATA_TRANSPORT, PanelSession
 
 ADDITIONS_DEBOUNCE = 20.0
 ADDITIONS_WINDOW = 600.0
@@ -47,11 +47,16 @@ class PanelFilterPublisher:
         self._hass = hass
         self._entry_id = entry_id
         self._reconciler = PanelFilterReconciler(
-            hass, entry_id, on_apply_outcome=self._observe_apply
+            hass,
+            entry_id,
+            on_apply_outcome=self._observe_apply,
+            on_answer=self._resume_if_settled,
         )
         self._prepare = prepare
         self._closed = False
         self._paused = False
+        self._paused_on: PanelSession | None = None
+        self._resume_on: PanelSession | None = None
         self._dirty = False
         self._task: asyncio.Task[FilterDeliveryResult] | None = None
         self._release_task: asyncio.Task[FilterDeliveryResult] | None = None
@@ -95,8 +100,19 @@ class PanelFilterPublisher:
     @callback
     def notify(self) -> None:
         """Coalesce a current change without doing analysis on its callback."""
-        if self._closed or self._paused:
+        if self._closed:
             return
+        if self._paused:
+            # A pause ends with the session it was asked on. A panel that
+            # reconnects says for itself whether it is still filtering.
+            session = self._session()
+            if (
+                session is None
+                or session is self._paused_on
+                or not self.can_resume(session)
+            ):
+                return
+            self._paused = False
         self._dirty = True
         if self._task is None:
             self._task = self._hass.async_create_task(
@@ -130,6 +146,8 @@ class PanelFilterPublisher:
         if self._closed:
             return FilterDeliveryResult("unavailable", "closed")
         self._paused = True
+        self._paused_on = self._session()
+        self._resume_on = None
         if self._repair is not None:
             self._repair.clear()
         self._dirty = False
@@ -172,8 +190,15 @@ class PanelFilterPublisher:
 
     @callback
     def resume(self, session: PanelSession) -> None:
-        """Wake fresh preparation after an owner-confirmed filtering enable."""
-        if self.can_resume(session):
+        """End a pause, once the panel has answered every command sent to it."""
+        self._resume_on = session
+        self._resume_if_settled()
+
+    @callback
+    def _resume_if_settled(self) -> None:
+        session = self._resume_on
+        if session is not None and self.can_resume(session):
+            self._resume_on = None
             self._paused = False
             self._preparation = None
             self.notify()
@@ -206,6 +231,10 @@ class PanelFilterPublisher:
             await self._repair.async_close()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
+
+    def _session(self) -> PanelSession | None:
+        sessions = self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
+        return sessions.get(self._entry_id) if sessions is not None else None
 
     def _cancel_timer(self) -> None:
         if self._timer is not None:

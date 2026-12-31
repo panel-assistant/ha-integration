@@ -10,8 +10,11 @@ from typing import Any
 
 import pytest
 from aiohttp import WSMsgType
+from homeassistant.components import frontend
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -20,10 +23,10 @@ from custom_components.panel_assistant import entity_filter_documents as documen
 from custom_components.panel_assistant import entity_filter_publication as publication
 from custom_components.panel_assistant.entity_filter_runtime import (
     EntityFilterRuntime,
-    async_get_filter_runtime,
     async_setup_filter_runtime,
 )
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
+from custom_components.panel_assistant.runtime import async_get_filter_runtime
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests import test_transport
 from tests.test_entity_filter_documents import hass_storage as hass_storage
@@ -135,7 +138,7 @@ async def _edit(peer: HandoverPeer, entity_id: str, mode: str) -> None:
     async def authorized() -> bool:
         return True
 
-    await peer.service.async_set_manual_mode(
+    await peer.service.manual.async_set_manual_mode(
         "lovelace",
         entity_id,
         mode,
@@ -181,6 +184,125 @@ async def test_confirmed_manual_write_reconciles_without_native_reimport(
     assert clock.pending == []
     assert peer.requests == []
     await _quiet(peer.panel.client)
+
+
+@pytest.mark.parametrize("housekeeping", ["none", "add_label", "rename_entity"])
+async def test_pin_reaches_panel_after_unrelated_registry_change(
+    runtime_peer: Any, hass_ws_client: WsClientFactory, housekeeping: str
+) -> None:
+    """A stored pin is offered although Home Assistant was tidied beforehand.
+
+    The dashboard names no area, label or device, and the idle panel reports
+    nothing new, so only the registry change itself can renew the analysis.
+    """
+    peer, _owner, clock = runtime_peer
+    hass = peer.hass
+    hass.states.async_set("light.pinned", "off")
+    unrelated = er.async_get(hass).async_get_or_create("sensor", "fixture", "spare")
+    await asyncio.sleep(documents.DEBOUNCE_SECONDS * 1.5)
+    await hass.async_block_till_done()
+
+    if housekeeping == "add_label":
+        lr.async_get(hass).async_create("Conservatory")
+    elif housekeeping == "rename_entity":
+        er.async_get(hass).async_update_entity(unrelated.entity_id, name="Spare")
+    # Allow any refresh that the change scheduled to run and publish.
+    await asyncio.sleep(documents.DEBOUNCE_SECONDS * 1.5)
+    await hass.async_block_till_done()
+
+    admin = await hass_ws_client(hass)
+    prefix = "panel_assistant/entity_filter/document/"
+    await admin.send_json_auto_id({"type": prefix + "get", "dashboard": "lovelace"})
+    shown = (await admin.receive_json())["result"]["document"]
+    assert shown["analysis_available"]
+    await admin.send_json_auto_id(
+        {
+            "type": prefix + "set_mode",
+            "dashboard": "lovelace",
+            "entity_id": "light.pinned",
+            "mode": "pinned",
+            "incarnation": shown["incarnation"],
+            "edit_revision": shown["edit_revision"],
+        }
+    )
+    saved = await admin.receive_json()
+    assert saved["success"] and saved["result"]["stored"], saved
+    await hass.async_block_till_done()
+
+    clock.advance(publication.ADDITIONS_DEBOUNCE)
+    try:
+        await _offer(peer, tuple(sorted((*_BASELINE, "light.pinned"))))
+    except TimeoutError:
+        pytest.fail("the pin was stored but the panel was never sent it")
+
+
+@pytest.mark.parametrize("target", ["/saved-page/0", "/home"])
+async def test_pin_reaches_panel_whose_dashboard_links_to_home_page(
+    runtime_peer: Any, hass_ws_client: WsClientFactory, target: str
+) -> None:
+    """A button to Home Assistant's own Home page must not stop later choices.
+
+    The button to another saved dashboard is the control: it joins the panel's
+    dashboards in the same way, and the pin made afterwards reaches the panel.
+    """
+    peer, _owner, clock = runtime_peer
+    hass = peer.hass
+    hass.states.async_set("light.pinned", "off")
+    admin = await hass_ws_client(hass)
+
+    async def call(command: str, **fields: Any) -> Any:
+        await admin.send_json_auto_id({"type": command, **fields})
+        reply = await admin.receive_json()
+        assert reply["success"], reply
+        return reply["result"]
+
+    # Home Assistant's frontend registers this page at every start.
+    if not frontend.async_panel_exists(hass, "home"):
+        frontend.async_register_built_in_panel(hass, "home")
+    await call(
+        "lovelace/dashboards/create",
+        url_path="saved-page",
+        title="Saved page",
+        mode="storage",
+        show_in_sidebar=False,
+        require_admin=False,
+    )
+    await call("lovelace/config/save", url_path="saved-page", config={"views": []})
+    dashboard = await call("lovelace/config", url_path=None)
+    dashboard["views"][0]["cards"].append(
+        {
+            "type": "button",
+            "tap_action": {"action": "navigate", "navigation_path": target},
+        }
+    )
+    await call("lovelace/config/save", url_path=None, config=dashboard)
+    await asyncio.sleep(documents.DEBOUNCE_SECONDS * 1.5)
+    await hass.async_block_till_done()
+    linked = target.split("/")[1]
+    assert set(peer.service.diagnostics()["scopes"][peer.entry.entry_id]) == {
+        "lovelace",
+        linked,
+    }
+
+    prefix = "panel_assistant/entity_filter/document/"
+    shown = (await call(prefix + "get", dashboard="lovelace"))["document"]
+    assert shown["analysis_available"]
+    saved = await call(
+        prefix + "set_mode",
+        dashboard="lovelace",
+        entity_id="light.pinned",
+        mode="pinned",
+        incarnation=shown["incarnation"],
+        edit_revision=shown["edit_revision"],
+    )
+    assert saved["stored"], saved
+    await hass.async_block_till_done()
+
+    clock.advance(publication.ADDITIONS_DEBOUNCE)
+    try:
+        await _offer(peer, tuple(sorted((*_BASELINE, "light.pinned"))))
+    except TimeoutError:
+        pytest.fail("the pin was stored but the panel was never sent it")
 
 
 @pytest.mark.parametrize("matching", ["applied", "pending"])

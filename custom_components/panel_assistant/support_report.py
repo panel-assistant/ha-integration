@@ -57,11 +57,16 @@ def fence_report(details: str) -> str:
     return f"{fence}text\n{details}\n{fence}"
 
 
-def render_support_report(details: dict[str, Any], *, for_upload: bool = False) -> str:
-    """Render versioned details and add the intake marker for uploads."""
-    report = fence_report(
-        "\n".join(report_detail_lines("", {**support_report_header(), **details}))
-    )
+def render_support_report(
+    details: dict[str, Any], *, for_upload: bool = False, message: str = ""
+) -> str:
+    """Render versioned details, after the owner's message when there is one.
+
+    An upload also gets the intake marker.
+    """
+    owner = {"message": message} if message else {}
+    details = {**owner, **support_report_header(), **details}
+    report = fence_report("\n".join(report_detail_lines("", details)))
     return f"{SUPPORT_REPORT_MARKER}\n\n{report}" if for_upload else report
 
 
@@ -123,7 +128,7 @@ def compact_support_report(context: dict[str, Any], events: list[Any]) -> str:
         if len(events) > 1:
             notes.append(
                 f"{len(events) - 1} earlier events are summarised; "
-                "Send to the developer sends every detail."
+                "Automatic sends every detail."
             )
         if trimmed:
             notes.append(
@@ -177,16 +182,17 @@ def compact_support_report(context: dict[str, Any], events: list[Any]) -> str:
 
 async def async_upload_support_report(hass: HomeAssistant, body: str) -> str | None:
     """Send a confirmed report to the developer's intake."""
+    headers = {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "X-Panel-Assistant-Version": INTEGRATION_VERSION,
+        "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
+        "X-Home-Assistant-Version": ha_version,
+    }
     try:
         async with async_get_clientsession(hass).post(
             SUPPORT_REPORT_SEND_URL,
             data=body.encode("utf-8"),
-            headers={
-                "Content-Type": "text/markdown; charset=utf-8",
-                "X-Panel-Assistant-Version": INTEGRATION_VERSION,
-                "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
-                "X-Home-Assistant-Version": ha_version,
-            },
+            headers=headers,
             timeout=_SEND_TIMEOUT,
             # The confirmation names this endpoint; a redirect could hand the
             # unredacted report to another host.

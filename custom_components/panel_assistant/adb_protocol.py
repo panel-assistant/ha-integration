@@ -46,9 +46,15 @@ from .app_identity import (
     LEGACY_PACKAGE_ID,
     OBSOLETE_ACCESSIBILITY_COMPONENTS,
     PACKAGE_ID,
+    RELEASE_DEVICE_ADMIN_RECEIVER,
 )
 from .client import PanelAddress
-from .home_chooser import CHOOSER_OUTCOMES, home_claim_command
+from .files_install import SHELL_REFUSAL, clear_files_install, open_files_install
+from .home_chooser import (
+    CHOOSER_OUTCOMES,
+    home_claim_command,
+    other_home_launcher,
+)
 from .home_chooser import HOME_QUERY as _HOME_QUERY
 from .previous_home import (
     discard_previous_home,
@@ -57,11 +63,16 @@ from .previous_home import (
     transfer_previous_home,
 )
 from .release import (
-    _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES as _MAX_APK_BYTES,
+)
+from .release import (
     InstallDescriptor,
 )
 from .vendor_provisioning import (
+    META_PORTAL_DEVICES,
+    SHELLY_LAUNCHER,
     VENDOR_PROBE,
+    is_shelly_home_lockdown_device,
     needs_vendor_setup,
 )
 
@@ -243,6 +254,8 @@ class InstallOutcome(StrEnum):
 
     INSTALLED = "installed"
     REFUSED = "refused"
+    #: The firmware lets no ADB shell install anything; nothing was changed.
+    SHELL_NOT_ALLOWED = "shell_not_allowed"
 
 
 class LaunchOutcome(StrEnum):
@@ -584,6 +597,17 @@ def _package_command(nonce: str, package_id: str) -> str:
     )
 
 
+def _compile_app_command(nonce: str, package_id: str) -> str:
+    """Compile the installed app once from its profile over ADB."""
+    return "; ".join(
+        (
+            f"echo HAPANELD_COMPILE_BEGIN:{nonce}",
+            f"cmd package compile -m speed-profile {package_id}",
+            f"echo HAPANELD_COMPILE_END:{nonce}:$?",
+        )
+    )
+
+
 def _install_command(nonce: str, remote_path: str, android_sdk: int) -> str:
     no_replace = "-R " if android_sdk >= 28 else ""
     return "; ".join(
@@ -594,6 +618,16 @@ def _install_command(nonce: str, remote_path: str, android_sdk: int) -> str:
             f'if [ "$hp_install" -eq 0 ]; then {transfer_previous_home(remote_path)}; '
             'else (exit "$hp_install"); fi; else false; fi',
             f"echo HAPANELD_INSTALL_END:{nonce}:$?",
+        )
+    )
+
+
+def _files_install_command(nonce: str, remote_path: str, apk_sha256: str) -> str:
+    return "; ".join(
+        (
+            f"echo HAPANELD_FILES_BEGIN:{nonce}",
+            open_files_install(remote_path, apk_sha256),
+            f"echo HAPANELD_FILES_END:{nonce}:$?",
         )
     )
 
@@ -783,10 +817,9 @@ def _secure_settings_grant_command(package_id: str) -> str:
 def device_admin_claim_command(package_id: str) -> str:
     """Make the app a device admin unless Android already lists it as one.
 
-    The admin only locks the screen, the screen-off's fallback where Android's
-    screen timeout does not take. It is asked for only when missing, so an
-    update does not reset it. Android lists an admin by its short name. The
-    browser installer's permission contract asks for the same admin.
+    The admin only locks the screen, the screen-off fallback on profiles whose
+    screen-off chain can call ``lockNow()``. It is asked for only when missing,
+    so an update does not reset it. Android lists an admin by its short name.
 
     Android's answer is kept for the caller: ``dpm_status`` is ``listed`` when
     no claim was needed, else dpm's exit status, and ``dpm_out`` its output.
@@ -800,17 +833,41 @@ def device_admin_claim_command(package_id: str) -> str:
     )
 
 
+def device_admin_release_command(package_id: str) -> str:
+    """Release the app's device admin if Android currently lists it.
+
+    Used on panels whose screen-off route never calls ``lockNow()``. Android
+    refuses ``dpm remove-active-admin`` for a non-testOnly admin, so only the
+    app itself can give it up through its DUMP-guarded
+    ``ReleaseDeviceAdminReceiver``. Checks ``dumpsys device_policy`` first so
+    panels without the admin do no broadcast at all.
+    """
+    # Redirect stderr so shell noise cannot break the caller's framed reply;
+    # the caller verifies the result with its own dumpsys exit-status readback.
+    listed = f"{package_id}/{DEVICE_ADMIN_RECEIVER.removeprefix(package_id)}:"
+    return (
+        f'case "$(dumpsys device_policy 2>/dev/null)" in *"{listed}"*) '
+        "am broadcast --include-stopped-packages "
+        f"-n {package_id}/{RELEASE_DEVICE_ADMIN_RECEIVER} >/dev/null 2>&1; "
+        "for n in 1 2 3 4 5; do "
+        f'case "$(dumpsys device_policy 2>/dev/null)" in '
+        f'*"{listed}"*) sleep 1 ;; *) break ;; esac; done ;; '
+        "esac"
+    )
+
+
 def _setup_home_claim_command(
     package_id: str,
     launch_component: str,
     *,
     deferred_setup: bool = False,
     pending_restore: bool = False,
+    press_home: bool = True,
 ) -> str:
     """Ask the configured renderer before claiming or restoring Android HOME."""
     if deferred_setup:
         return _setup_builtin_home_claim_command(
-            package_id, launch_component, deferred_setup=True
+            package_id, launch_component, deferred_setup=True, press_home=press_home
         )
     receiver = (
         f"{package_id}/io.panelassistant.android.platform.PreservePreviousHomeReceiver"
@@ -884,7 +941,11 @@ def _setup_home_claim_command(
 
 
 def _setup_builtin_home_claim_command(
-    package_id: str, launch_component: str, *, deferred_setup: bool = False
+    package_id: str,
+    launch_component: str,
+    *,
+    deferred_setup: bool = False,
+    press_home: bool = True,
 ) -> str:
     """Separate automatic pending setup authority from explicit installer repair."""
     receiver = (
@@ -903,6 +964,11 @@ def _setup_builtin_home_claim_command(
         )
         shell = (
             'Broadcast completed: result=2, data="panel-assistant-pending-home-shell"'
+        )
+        # The app's own claim ran and Android still names another launcher.
+        # Older apps answer that like any other claim they did not make.
+        refused = (
+            'Broadcast completed: result=4, data="panel-assistant-pending-home-refused"'
         )
         eligible = (
             "Broadcast completed: result=1, "
@@ -925,7 +991,12 @@ def _setup_builtin_home_claim_command(
             "if printf '%s\\n' \"$hp_lock_identity\" | "
             "grep -Eq '^[0-9]+:[0-9]+$'; then "
             + home_claim_command(
-                launch_component, claim_allowed=shell_allowed, claim_stdin=9
+                launch_component,
+                claim_allowed=shell_allowed,
+                claim_stdin=9,
+                press_home=press_home,
+                # Kept apart from deferred, which here means HOME was not pressed.
+                withdrawn="no_button",
             )
             + f"; am broadcast --include-stopped-packages -n {receiver} "
             "--es operation acknowledge_home >/dev/null 2>&1; fi; fi; "
@@ -942,6 +1013,8 @@ def _setup_builtin_home_claim_command(
             "then hp_chooser=set; "
             f"elif printf '%s\\n' \"$hp_setup\" | grep -Fxq '{retained}'; "
             "then hp_chooser=retained; "
+            f"elif printf '%s\\n' \"$hp_setup\" | grep -Fxq '{refused}'; "
+            "then hp_chooser=other_home; "
             f"elif printf '%s\\n' \"$hp_setup\" | grep -Fxq '{restore}'; then "
             + _setup_home_claim_command(
                 package_id, launch_component, pending_restore=True
@@ -986,6 +1059,7 @@ def _permission_grant_command(
     launch_component: str,
     *,
     deferred_setup: bool = False,
+    press_home: bool = True,
 ) -> str:
     """Repair only grants Android proves missing before an install or update start.
 
@@ -1000,7 +1074,9 @@ def _permission_grant_command(
     output is discarded; only the readback decides.
 
     Device admin is deferred until health proves setup has completed. HOME and
-    vendor ownership wait for the app's durable setup eligibility response.
+    Meta Portal vendor ownership wait for the app's durable setup eligibility
+    response; Shelly's overlay setup runs on explicit install or repair without
+    claiming HOME.
     Automatic setup completion also requires live pending intent: native root
     performs the conditional claim, while shell-only panels hold the shared
     handback lock and recheck intent before HOME and any delayed chooser tap.
@@ -1010,7 +1086,8 @@ def _permission_grant_command(
     Android forgets a preferred HOME when the set of packages changes, so
     built-in installs, updates and repairs assert it again. Where the
     firmware only preselects it in Android's chooser, the chooser's Always is
-    pressed (``home_chooser``). The custom-support probe is read last, for the
+    pressed (``home_chooser``), unless automatic setup already asked in this pass
+    (``press_home``). The custom-support probe is read last, for the
     vendor setup that follows (``vendor_provisioning``).
     """
     component = ACCESSIBILITY_COMPONENTS[launch_component]
@@ -1096,7 +1173,10 @@ def _permission_grant_command(
             f"settings put secure accessibility_enabled 1 {quiet} ;; esac; fi ;; "
             "esac; fi",
             _setup_home_claim_command(
-                package_id, launch_component, deferred_setup=deferred_setup
+                package_id,
+                launch_component,
+                deferred_setup=deferred_setup,
+                press_home=press_home,
             ),
             _SERVICES_SETTING,
             "settings get secure accessibility_enabled",
@@ -1147,11 +1227,17 @@ class _PermissionGrant:
     chooser: str | None
     #: ``vendor_provisioning`` has a setup for this panel.
     vendor_setup: bool = False
+    #: Shelly's launcher is present (``vendor:shelly`` in ``VENDOR_PROBE``).
+    vendor_shelly: bool = False
+    #: Shelly's launcher is HOME on a V2 Wall Display whose 2.8.6+ locks HOME.
+    shelly_home_candidate: bool = False
     #: The grants the owner (or a policy) turned off, which the grant kept.
     denied: tuple[str, ...] = ()
     #: Every grant the owner can turn off was read, so an empty ``denied``
     #: proves none is off. False for an unread or partly unknown readback.
     denials_read: bool = False
+    #: The app that is HOME instead (``home_chooser.other_home_launcher``).
+    home_launcher: str | None = None
 
     @property
     def granted(self) -> bool:
@@ -1223,6 +1309,7 @@ def _parse_permission_grant(
         ("microphone", microphone in ("granted", "unsupported")),
         ("secure settings", secure_settings in ("granted", "unsupported")),
     )
+    device = lines[11].removeprefix("device:")
     return _PermissionGrant(
         missing=tuple(
             name for name, ok in checks if not ok and states.get(name) != "denied"
@@ -1230,8 +1317,17 @@ def _parse_permission_grant(
         home=home in EQUIVALENT_HOME_COMPONENTS[launch_component],
         chooser=chooser if chooser in CHOOSER_OUTCOMES else None,
         vendor_setup=vendor_setup,
+        vendor_shelly=(
+            lines[12] == "vendor:shelly" and device not in META_PORTAL_DEVICES
+        ),
+        shelly_home_candidate=(
+            lines[12] == "vendor:shelly"
+            and home.startswith(f"{SHELLY_LAUNCHER}/")
+            and is_shelly_home_lockdown_device(device)
+        ),
         denied=tuple(name for name, state in states.items() if state == "denied"),
         denials_read="unknown" not in states.values(),
+        home_launcher=other_home_launcher(home),
     )
 
 
@@ -1293,7 +1389,7 @@ def _cleanup_command(
         (
             f"echo HAPANELD_CLEANUP_BEGIN:{nonce}",
             f"echo HAPANELD_CLEANUP_RM_BEGIN:{nonce}",
-            f"{discard} && rm -f {remote_path}",
+            f"{clear_files_install()}; {discard} && rm -f {remote_path}",
             f"echo HAPANELD_CLEANUP_RM_END:{nonce}:$?",
             f"echo HAPANELD_CLEANUP_STATE_BEGIN:{nonce}",
             f"if [ -e {remote_path} ] || [ -L {remote_path} ]; then "
@@ -1724,6 +1820,12 @@ def _parse_package_present(body: bytes, nonce: str) -> None:
         raise _MalformedAdbResponse
 
 
+def _parse_compile_app(body: bytes, nonce: str) -> bool:
+    """Return True when ``cmd package compile`` exited cleanly."""
+    _lines, status_code = _parse_single_section(body, prefix="COMPILE", nonce=nonce)
+    return status_code == 0
+
+
 def _parse_install_outcome(body: bytes, nonce: str) -> InstallOutcome:
     lines, status_code = _parse_single_section(body, prefix="INSTALL", nonce=nonce)
     if status_code == 0 and lines == ["Success"]:
@@ -1737,7 +1839,16 @@ def _parse_install_outcome(body: bytes, nonce: str) -> InstallOutcome:
         is not None
     ):
         return InstallOutcome.REFUSED
+    # The vendor throws before a session exists, so Android prints a stack
+    # trace instead of a Failure line, with whatever status that leaves.
+    if status_code != 0 and any(SHELL_REFUSAL in line for line in lines):
+        return InstallOutcome.SHELL_NOT_ALLOWED
     raise _MalformedAdbResponse
+
+
+def _parse_files_install(body: bytes, nonce: str) -> tuple[bool, list[str]]:
+    lines, status_code = _parse_single_section(body, prefix="FILES", nonce=nonce)
+    return status_code == 0, lines
 
 
 def _parse_launch_outcome(body: bytes, nonce: str) -> LaunchOutcome:

@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict, replace
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -30,44 +30,54 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelHealth,
     PanelInstallStatus,
     normalize_address,
     parse_panel_install_status,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
+from custom_components.panel_assistant.failure_store import (
+    _DATA_KEY,
+    _failure_store,
+    async_unproven_app_builds,
+)
 from custom_components.panel_assistant.feed_coordinator import (
-    DATA_BUILD_FEED,
     DATA_STABLE_RELEASE,
     BuildFeedCoordinator,
 )
+from custom_components.panel_assistant.install_retry import (
+    RetrySafetyHold,
+    async_record_retry_hold,
+)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.panel_storage import StorageUsage
+from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
-    _DATA_KEY,
-    RetrySafetyHold,
-    _failure_store,
     async_clear_failure,
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_apk_submission,
-    async_record_retry_hold,
     async_record_update_failure,
-    async_restore_update_failure,
-    async_support_report,
-    async_unproven_app_builds,
-    panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import DATA_BUILD_FEED
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
-from custom_components.panel_assistant.update_errors import PanelInstallFailureError
+from custom_components.panel_assistant.update_errors import (
+    PanelInstallFailureError,
+    PanelNoSpaceError,
+)
 from tests.test_support_report_send import report_field
 
 from .panel_client_double import PanelClientDouble
@@ -75,9 +85,11 @@ from .test_failure_repair_flow import repairs_ready  # noqa: F401
 from .test_feed_update import (  # noqa: F401
     APK,
     FEED_URL,
+    NAME,
     _authorized_adb,
     _build,
     _entity,
+    _feed_data,
     _restart_into,
     delivery,
 )
@@ -185,8 +197,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     flow = await response.json()
     assert flow["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
@@ -198,10 +209,11 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     description = strings[f"{prefix}.fix_flow.step.init.description"].format(
         **placeholders
     )
-    assert "Free some internal storage" in description
+    assert "does not have enough free storage" in description
 
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
-    response = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    response = await admin.post(url, json={"how_to_report": "manual"})
     assert response.status == 200
     report = report_field(await response.json())
     assert message in report
@@ -212,7 +224,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert retry["step_id"] == "retry_error"
     assert retry["errors"] == {"base": "retry_failed"}
     assert (
-        "Free some internal storage"
+        "does not have enough free storage"
         in retry["description_placeholders"]["panel_install_guidance"]
     )
     still_open = issues.async_get_issue(DOMAIN, issue_id)
@@ -239,6 +251,51 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert message not in await async_support_report(hass, issue_id)
     assert client.async_commit_apk.await_count == 3
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+async def test_a_retry_without_room_keeps_the_storage_advice(
+    hass: HomeAssistant,
+    hass_client: Callable[..., Awaitable[Any]],
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    build = _build(772)
+    artifact = feed_release_artifact(build)
+    entity, client = _entity(hass, feed=replace(_feed_data(772), builds=(build,)))
+    entity._offer.feed._verified_apks[build.apk_sha256] = APK
+    monkeypatch.setattr(
+        HaPaneldDataUpdateCoordinator,
+        "reported_storage_usage",
+        StorageUsage(1, None, None, {}, 1),
+    )
+    monkeypatch.setattr(
+        repairs, "async_resolve_install_choice", AsyncMock(return_value=artifact)
+    )
+    await _register_update(hass, entity, added)
+    issue_id = panel_failure_issue_id("update:entry-id")
+    await async_record_update_failure(
+        hass,
+        "entry-id",
+        "Test panel",
+        build.label,
+        PanelNoSpaceError("Test panel"),
+        artifact=artifact_record(artifact),
+    )
+    before = await async_failure_events(hass, issue_id)
+
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    retry = await _retry(hass, admin, await response.json())
+
+    assert "free storage" in retry["description_placeholders"]["retry_reason"]
+    client.async_stage_apk.assert_not_awaited()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_key == "installer_failure_update_panel"
+    assert await async_failure_events(hass, issue_id) == before
 
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")
@@ -393,7 +450,7 @@ async def test_stable_retry_holds_if_admitted_offer_changes(
         PanelInstallFailureError(
             "Test panel", "no_space", "The panel ran out of space"
         ),
-        artifact=asdict(release),
+        artifact=artifact_record(release),
     )
     admin = await hass_client()
     response = await admin.post(
@@ -660,11 +717,65 @@ async def test_typed_failure_clears_at_verified_successor(
     assert f"failed target: {target}" in caplog.text
 
 
+@pytest.mark.parametrize(
+    ("failed", "running", "clears"),
+    [
+        ("0.9.11-rc1", "0.9.11-rc2", True),
+        # A later build number under an older release name proves nothing.
+        ("0.9.12", "0.9.11", False),
+    ],
+)
+async def test_the_newest_release_clears_a_failed_older_one_by_its_name(
+    hass: HomeAssistant, failed: str, running: str, clears: bool
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Test panel", data={CONF_ADDRESS: "panel.local"}
+    )
+    entry.add_to_hass(hass)
+    coordinator._entry_id = entry.entry_id
+    client.address = normalize_address("panel.local")
+    client.async_get_health = AsyncMock(
+        return_value=replace(coordinator.data.health, version=running, version_code=103)
+    )
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    offered = catalogue.artifact_for(PACKAGE_ID)
+    assert offered is not None and offered.descriptor is not None
+
+    def release(version: str, code: int) -> ReleaseArtifact:
+        descriptor = replace(
+            offered.descriptor, version_name=version, version_code=code
+        )
+        return replace(
+            offered, tag=f"v{version}", version=version, descriptor=descriptor
+        )
+
+    newest = release(running, 103)
+    catalogue._candidates = {(newest.tag, PACKAGE_ID): newest}
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        failed,
+        PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
+        artifact=artifact_record(release(failed, 102)),
+    )
+    await coordinator.async_refresh()
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert (issue is None) is clears
+
+
 @pytest.mark.usefixtures("repairs_ready")
+@pytest.mark.parametrize("named_apk", [True, False], ids=["named-apk", "no-apk"])
 async def test_typed_failure_native_retry_requires_fresh_home_proof(
     hass: HomeAssistant,
     hass_client: Any,
     added: list[Any],  # noqa: F811
+    named_apk: bool,
 ) -> None:
     entity, client = _entity(hass, installed_code=772)
     entity_id = await _register_update(hass, entity, added)
@@ -686,7 +797,9 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         entry.title,
         _build(772).label,
         PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
-        artifact=asdict(feed_release_artifact(_build(772))),
+        artifact=artifact_record(feed_release_artifact(_build(772)))
+        if named_apk
+        else None,
     )
     admin = await hass_client()
     response = await admin.post(
@@ -721,6 +834,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         ("installer_failure_update_panel", "retry_panel_busy"),
         ("installer_failure_update_webview", "retry_failed"),
         ("installer_failure_update_webview", "retry_update_unavailable"),
+        ("installer_failure_update_webview", "retry_panel_busy"),
     ],
     ids=[
         "generic-to-typed",
@@ -729,6 +843,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         "typed-to-busy",
         "webview-to-typed",
         "webview-to-safety",
+        "webview-to-busy",
     ],
 )
 async def test_open_repair_renders_current_retry_result(
@@ -814,6 +929,8 @@ async def test_open_repair_renders_current_retry_result(
     assert updated.translation_key == (
         "installer_failure_retry_hold"
         if result == "retry_update_unavailable"
+        else origin
+        if result == "retry_panel_busy"
         else "installer_failure_update_panel"
     )
 
@@ -829,7 +946,7 @@ async def test_open_repair_renders_current_retry_result(
     )
     error_text = strings[f"{prefix}.error.{retry['errors']['base']}"]
     assert "{retry" not in description
-    storage_advice = "Free some internal storage"
+    storage_advice = "does not have enough free storage"
     assert "model-specific WebView update guide" not in description
     updated_links = updated.translation_placeholders or {}
     assert f"({updated_links['repair_url']})" in description
@@ -841,7 +958,7 @@ async def test_open_repair_renders_current_retry_result(
     else:
         assert storage_advice not in description
         assert "Check how much internal storage is free" not in description
-        assert "Support report" in description
+        assert "**Ask the developer** and **Manual**" in description
         client.async_commit_apk.assert_not_awaited()
         assert (
             "still busy"
@@ -876,15 +993,15 @@ async def test_open_repair_renders_current_retry_result(
 
     assert returned["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     assert (
-        strings[f"{prefix}.step.{returned['step_id']}.menu_options.support_report"]
-        == "Support report"
+        strings[f"{prefix}.step.{returned['step_id']}.menu_options.support"]
+        == "Ask the developer"
     )
-    report = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    report = await admin.post(url, json={"how_to_report": "manual"})
     assert report.status == 200
     report_text = report_field(await report.json())
     if result == "retry_failed":
@@ -1058,6 +1175,10 @@ async def test_unknown_helper_reply_waits_for_verified_target(
         "verified",
         "new_ambiguity",
         "definite_failure",
+        "legacy_refusal",
+        "legacy_verified",
+        "early_refusal",
+        "self_restart",
     ],
     ids=[
         "offline",
@@ -1068,6 +1189,10 @@ async def test_unknown_helper_reply_waits_for_verified_target(
         "verified",
         "new-ambiguity",
         "definite-failure",
+        "legacy-refusal",
+        "legacy-verified",
+        "early-refusal",
+        "self-restart",
     ],
 )
 async def test_staged_ambiguity_survives_health_loss(
@@ -1079,7 +1204,9 @@ async def test_staged_ambiguity_survives_health_loss(
     after_relaunch: str | None,
 ) -> None:
     """Keep the helper result if the app drops it before proving completion."""
-    entity, client = _entity(hass)
+    early = after_relaunch in ("early_refusal", "self_restart")
+    legacy = early or after_relaunch in ("legacy_refusal", "legacy_verified")
+    entity, client = _entity(hass, version="1.0.11" if legacy else NAME)
     client.async_commit_apk.return_value = None  # Legacy panel omits an attempt ID.
     entity_id = await _register_update(hass, entity, added)
     sessions = async_get_sessions(hass)
@@ -1113,6 +1240,16 @@ async def test_staged_ambiguity_survives_health_loss(
 
     async def read_install_status() -> PanelInstallStatus:
         nonlocal observed_ambiguity
+        if relaunched and (early or after_relaunch == "legacy_refusal"):
+            return PanelInstallStatus(
+                False,
+                "APK",
+                message=(
+                    "update not installed: cancelled on the panel or refused by its "
+                    "package verifier (INSTALL_FAILED_ABORTED: User rejected "
+                    "permissions)"
+                ),
+            )
         if relaunched and after_relaunch in ("new_ambiguity", "definite_failure"):
             return replace(
                 operation,
@@ -1123,16 +1260,22 @@ async def test_staged_ambiguity_survives_health_loss(
             return PanelInstallStatus(running=False, component="")
         if update_clock.seconds >= 2:
             raise CannotConnectError
+        if early:
+            return PanelInstallStatus(running=True, component="APK")
         observed_ambiguity = True
         return operation
 
     async def refresh() -> None:
+        nonlocal relaunched
+        if after_relaunch == "self_restart" and update_clock.seconds >= 2:
+            relaunched = True
         available = update_clock.seconds < 2 or relaunched
         coordinator.reachable = coordinator.last_update_success = available
         if not relaunched or after_relaunch in (
             "old_build",
             "new_ambiguity",
             "definite_failure",
+            "legacy_refusal",
         ):
             return
         coordinator.data = replace(
@@ -1140,6 +1283,7 @@ async def test_staged_ambiguity_survives_health_loss(
             health=replace(
                 before.health,
                 build="2000",
+                version=NAME,
                 version_code=771 if after_relaunch == "wrong_code" else 772,
                 package=(
                     "com.example.foreign"
@@ -1151,8 +1295,10 @@ async def test_staged_ambiguity_survives_health_loss(
 
     async def try_relaunch(*_args: Any) -> bool:
         nonlocal relaunched
-        # The recovery route is unavailable until the full first wait expires.
-        relaunched = after_relaunch is not None and update_clock.seconds >= 240
+        # Exercise both the restart after a minute away and the second wait.
+        relaunched = after_relaunch is not None and (
+            early or update_clock.seconds >= 240
+        )
         return relaunched
 
     relaunch = AsyncMock(side_effect=try_relaunch)
@@ -1160,7 +1306,7 @@ async def test_staged_ambiguity_survives_health_loss(
     client.async_get_panel_install_status.side_effect = read_install_status
     coordinator.async_request_refresh = AsyncMock(side_effect=refresh)
     entity._update_coordinator.async_request_refresh = AsyncMock()
-    if after_relaunch == "home_pending":
+    if early or after_relaunch == "home_pending":
         client.async_get_status.return_value = replace(
             client.async_get_status.return_value, home_ui={"state": "waiting"}
         )
@@ -1173,15 +1319,24 @@ async def test_staged_ambiguity_survives_health_loss(
             UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
         )
 
-    if after_relaunch == "verified":
+    if early:
+        # The new app is running, but HOME is not ready. Its refusal is unrelated.
+        with pytest.raises(HomeAssistantError) as error:
+            await install()
+        assert await async_unproven_app_builds(hass, ["entry-id"])
+        assert error.value.translation_key == "update_not_complete"
+    elif after_relaunch in ("verified", "legacy_verified"):
         await install()
         assert entity.installed_version == "0.9.7-rc4 build 772"
         assert issues.async_get_issue(DOMAIN, issue_id) is None
         # A build the panel proved stops no other panel's automatic update.
         assert not await async_unproven_app_builds(hass, ["entry-id"])
     else:
-        with pytest.raises(HomeAssistantError, match=message_after_relaunch) as error:
+        with pytest.raises(HomeAssistantError) as error:
             await install()
+        if after_relaunch == "legacy_refusal":
+            assert await async_unproven_app_builds(hass, ["entry-id"])
+        assert message_after_relaunch in str(error.value)
         assert error.value.translation_key == "update_failed_on_panel"
         issue = issues.async_get_issue(DOMAIN, issue_id)
         assert issue is not None
@@ -1190,9 +1345,11 @@ async def test_staged_ambiguity_survives_health_loss(
         assert f".install_reason: {reason_after_relaunch}" in report
         assert message_after_relaunch in report
 
-    assert observed_ambiguity
+    assert observed_ambiguity == (not early)
     assert relaunched == (after_relaunch is not None)
-    assert relaunch.await_count == 2
+    assert relaunch.await_count == {"self_restart": 0, "early_refusal": 1}.get(
+        after_relaunch, 2
+    )
     client.async_commit_apk.assert_awaited_once()
 
     if after_relaunch is None:
@@ -1305,7 +1462,7 @@ async def test_concrete_retry_refusal_keeps_earlier_unanswered_apk(
         PanelInstallFailureError(
             "Test panel", "no_space", "The panel ran out of space"
         ),
-        artifact=asdict(release),
+        artifact=artifact_record(release),
         apk_attempt_scoped=True,
     )
 
@@ -1351,11 +1508,11 @@ async def test_saved_proof_settles_its_signed_apk_with_legacy_receipt_fallback(
             raise_issue=False,
         )
 
-    await prove(asdict(release))
+    await prove(artifact_record(release))
     held = await async_unproven_app_builds(hass, ["entry-id"])
     (remaining,) = held["entry-id"]
     assert remaining.matches(distinct.version, distinct)
-    legacy = asdict(distinct)
+    legacy = artifact_record(distinct)
     del legacy["sha256"]
     await prove(legacy)
     assert not await async_unproven_app_builds(hass, ["entry-id"])

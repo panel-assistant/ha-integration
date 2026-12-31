@@ -8,20 +8,31 @@ repaired. Moved out of entity_filter_documents.py unchanged.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import re
+import uuid
 from datetime import date
 from typing import Any
+from urllib.parse import urlsplit
 
-from .entity_filter_analyzer import MAX_ENTITY_IDS, finding_id, is_entity_id
-from .entity_filter_evidence import _valid_date
+from .entity_filter_analyzer import (
+    MAX_ENTITY_IDS,
+    finding_id,
+    is_entity_id,
+    uses_state_selectors,
+)
 from .entity_filter_seed_schema import (
     MAX_MANUAL_METADATA_BYTES,
+    ManualEditError,
     _dashboard_key,
     _finding_group,
+    _valid_date,
     _valid_seeded,
 )
+from .entity_filter_streamline import uses_streamline
+from .lovelace_adapter import AnalysisUnavailable, LoadedDashboard
 
 MAX_INACTIVE_EXCLUSION_BYTES = 1_048_576
 # Retain two existing attributed rows even for accepted legacy timestamps.
@@ -299,7 +310,10 @@ def _valid(doc: Any, key: str) -> bool:
         not isinstance(row, dict)
         or type(row.get("last_day")) is not int
         or row["last_day"] < 0
-        or any(type(row.get(k, False)) is not bool for k in ("unfiltered", "reported"))
+        or any(
+            type(row.get(k, False)) is not bool
+            for k in ("unfiltered", "reported", "kept")
+        )
         for row in doc["observed"].values()
     ):
         return False
@@ -312,6 +326,9 @@ def _valid(doc: Any, key: str) -> bool:
         not isinstance(doc["report_date"], str)
         or not _calendar_date(doc["report_date"])
     ):
+        return False
+    # Present only while the owner has the dashboard add entities and never drop any.
+    if "add_only" in doc and doc["add_only"] is not True:
         return False
     # Documents saved before selector support omit this optional dependency flag.
     if "state_selectors" in doc and type(doc["state_selectors"]) is not bool:
@@ -361,3 +378,125 @@ def _calendar_date(value: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+SCOPE_LIMIT = 16
+
+
+def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "dashboard": key,
+        **metadata,
+        "incarnation": uuid.uuid4().hex,
+        "revision": 0,
+        "edit_revision": 0,
+        "manual_entries": {},
+        "finding_acknowledgements": {},
+        "finding_acceptances": {},
+        "static_base": [],
+        "source_revision": 0,
+        "source_hash": None,
+        "source_hash_version": _LEGACY_SOURCE_HASH_VERSION,
+        "analyzer_version": 1,
+        "audit_generation": 0,
+        "report_day": 0,
+        "static": [],
+        "candidates": [],
+        "findings": [],
+        "observed": {},
+        "pins": [],
+        "exclusions": [],
+        "audits": {},
+        "seeded": [],
+        "analysis_available": False,
+        "analyzed_at": None,
+        "last_change": None,
+        "structural": False,
+        "state_selectors": False,
+    }
+
+
+def _retired_digest(domain: bytes, value: Any) -> str:
+    try:
+        raw = json.dumps(
+            value,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode()
+    except (TypeError, ValueError) as err:
+        raise ManualEditError("invalid_document") from err
+    return hashlib.sha256(domain + raw).hexdigest()
+
+
+def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str], bool]:
+    # Analysis identity includes captured external inputs; the protocol identity
+    # remains the raw Core configuration stored separately in source_binding.
+    config = loaded.config
+    inputs = loaded.streamline
+    if inputs is None and config is not None and uses_streamline(config):
+        raise AnalysisUnavailable("External Streamline input custody is unavailable")
+    if inputs is not None and inputs.status == "unavailable":
+        raise AnalysisUnavailable("External Streamline inputs are unavailable")
+    basis: Any = config
+    if inputs is not None:
+        basis = [
+            _SOURCE_HASH_VERSION,
+            config,
+            {"streamline": inputs.identity},
+        ]
+    raw = json.dumps(
+        basis,
+        sort_keys=True,
+        ensure_ascii=True,
+        allow_nan=False,
+        separators=(",", ":"),
+    )
+    paths: set[str] = set()
+    structural = False
+
+    def walk(value: Any) -> None:
+        nonlocal structural
+        if isinstance(value, dict):
+            structural |= bool(
+                set(value)
+                & {
+                    "area",
+                    "area_id",
+                    "device_id",
+                    "label",
+                    "label_id",
+                    "floor",
+                    "floor_id",
+                    "filter",
+                    "strategy",
+                    "target",
+                }
+            )
+            path = value.get("navigation_path")
+            if (
+                isinstance(path, str)
+                and path.startswith("/")
+                and not path.startswith("//")
+            ):
+                parts = urlsplit(path)
+                if not parts.netloc and not parts.scheme:
+                    key = parts.path.strip("/").split("/")[0]
+                    if key:
+                        paths.add(key)
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(config)
+    if inputs is not None:
+        walk(inputs.templates)
+    return (
+        hashlib.sha256(raw.encode()).hexdigest(),
+        structural,
+        paths,
+        uses_state_selectors(config, inputs),
+    )

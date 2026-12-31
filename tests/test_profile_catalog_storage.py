@@ -12,12 +12,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import storage
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
-from custom_components.panel_assistant.panel_backup import (
-    TRIGGER_MANUAL,
-    async_get_panel_backups,
-)
+from custom_components.panel_assistant.panel_backup import TRIGGER_MANUAL
 from custom_components.panel_assistant.profile_library import ProfileLibrary
+from custom_components.panel_assistant.runtime import async_get_panel_backups
 from tests.test_device_profiles import YAML, _ok, admin, library
 from tests.test_embed import SessionPanel, entry, live, panel, session_panels
 from tests.test_entity_filter_documents import hass_storage
@@ -25,33 +24,41 @@ from tests.test_profile_migration import _answer, _catalog, _migrate, _ref, _sum
 from tests.test_profile_retention import _backup_with_profile
 
 
-async def test_follow_writes_only_changed_catalogues(
-    hass: HomeAssistant,
-    library: None,
-    entry: MockConfigEntry,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    profiles = await async_get_profile_library(hass)
-    writes = []
+@pytest.fixture
+def written(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """Every profile library document that reached its Store file, in order."""
+    writes: list[dict[str, Any]] = []
 
     def count(method: str) -> None:
         write = getattr(storage, method)
 
         def counted(filename: Any, *args: Any, **kwargs: Any) -> None:
             write(filename, *args, **kwargs)
-            if Path(filename) == Path(profiles.store.path):
-                data = json.loads(Path(filename).read_bytes())["data"]
-                writes.append(data["managed"]["catalogs"][entry.entry_id])
+            if Path(filename).name == f"{DOMAIN}.device_profiles":
+                writes.append(json.loads(Path(filename).read_bytes())["data"])
 
         monkeypatch.setattr(storage, method, counted)
 
     count("write_utf8_file")
     count("write_utf8_file_atomic")
+    return writes
+
+
+async def test_follow_writes_only_changed_catalogues(
+    hass: HomeAssistant,
+    library: None,
+    entry: MockConfigEntry,
+    written: list[dict[str, Any]],
+) -> None:
+    profiles = await async_get_profile_library(hass)
     first = _catalog()
     changed = _catalog(issues=["changed"])
     for catalog in (first, deepcopy(first), changed, deepcopy(changed)):
         await profiles.async_follow_intent(entry.entry_id, catalog)
-    assert writes == [first, changed]
+    assert [data["managed"]["catalogs"][entry.entry_id] for data in written] == [
+        first,
+        changed,
+    ]
 
 
 @pytest.mark.parametrize("backup", [False, True])

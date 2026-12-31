@@ -98,7 +98,7 @@ async def test_profile_library_loads_named_corrected_profile_set(hass) -> None:
         "meta-portal-plus-gen1": "1.1.0-rc1",
         "meta-portal-10-gen1": "1.1.0-rc1",
         "sunworld-p76s01": "1.1.0-rc1",
-        "tpa10": "1.1.0-rc1",
+        "tpa10": "1.1.0-rc2",
         # Gen 2 1.0.6 dropped ezsp_mode; binary proximity calibration stays gated by
         # follow_target_supported below.
         "nspanel-pro-gen2": "1.0.0",

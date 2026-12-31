@@ -52,6 +52,7 @@ from .install_executor_harness import (  # noqa: F401 - the store fixture is aut
     seed_phase,
     target,
 )
+from .patch_bindings import patch_everywhere
 
 
 async def seed_healthy(
@@ -762,8 +763,9 @@ async def test_installer_keeps_network_route_until_finalizer_releases_the_entry(
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_ADDRESS: receipt.target.address}
     )
-    with patch.object(
-        install_jobs, "async_get_install_job_manager", AsyncMock(return_value=manager)
+    with patch_everywhere(
+        f"{install_jobs.__name__}.async_get_install_job_manager",
+        AsyncMock(return_value=manager),
     ):
         panel = await _connect(
             hass,

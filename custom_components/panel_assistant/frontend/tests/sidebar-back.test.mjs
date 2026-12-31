@@ -179,6 +179,40 @@ test('a card a route named stays in the address across a new session, for a relo
   assert.equal(replaced.at(-1)[2], '/panel-assistant/one/configure/cfg-card');
 });
 
+test('after a reconnect Back still knows the card and the entries of the page that stayed open', async t => {
+  const { panel, $, subs } = await mounted(t, '/one/configure');
+  const reconnect = async (token = TOKEN) => {
+    panel.hass.connection.listeners.get('ready')(); await tick();
+    sessions(subs).at(-1).callback({ kind: 'opened', url: url(token) });
+  };
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), 'configure');
+  fromWindow($('#frame').contentWindow, { type: 'panel-assistant-move', page: 'configure', anchor: 'display' }); await tick();
+  await reconnect();
+  const shown = $('#frame');
+  panel.route = { path: '/one/configure' }; await tick();
+  assert.notEqual($('#frame'), shown, 'Back leaves the card in a fresh frame');
+  assert.equal($('#frame').getAttribute('src'), url(TOKEN) + 'configure');
+  served($('#frame'), 'configure');
+
+  // A frame that moved by itself still needs its return entry when the device link leaves it.
+  served($('#frame'), 'entities');
+  await reconnect();
+  let before = pushed.length;
+  click($('#device'));
+  assert.deepEqual(entries(before), ['/panel-assistant/one/entities', '/config/devices/device/one-device']);
+
+  // A fresh frame has no entries of its own, whether Back or a session at a new address opens it.
+  for (const [open, page] of [[async () => { panel.route = { path: '/one/configure' }; await tick(); }, 'configure'], [() => reconnect(TOKEN2), 'entities']]) {
+    served($('#frame'), 'entities');
+    await open();
+    served($('#frame'), page);
+    before = pushed.length;
+    click($('#device'));
+    assert.deepEqual(entries(before), ['/config/devices/device/one-device']);
+  }
+});
+
 test('a page opened in a fresh frame of the same session is not failed by the earlier frame\'s deadline', async t => {
   const { panel, $, subs } = await mounted(t, '/one');
   sessions(subs)[0].callback({ kind: 'opened', url: url(TOKEN) });

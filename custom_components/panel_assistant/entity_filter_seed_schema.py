@@ -13,8 +13,9 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from homeassistant.util import dt as dt_util
+
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
-from .entity_filter_evidence import _valid_date
 
 MAX_MANUAL_METADATA_BYTES = 4_194_304
 _PIN_OWNERSHIP_VERSION = 1
@@ -362,3 +363,13 @@ def _validate_seed_inventory(inventory: SeedInventory) -> None:
             raise ManualEditError("invalid_seed") from err
         if byte_count > MAX_MANUAL_METADATA_BYTES:
             raise ManualEditError("result_limit")
+
+
+def _valid_date(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        date = dt_util.parse_datetime(value)
+        return date is not None and date.tzinfo is not None
+    except ValueError, TypeError:
+        return False

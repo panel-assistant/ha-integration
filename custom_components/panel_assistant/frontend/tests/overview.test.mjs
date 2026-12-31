@@ -54,6 +54,17 @@ test('All panels opens at the Overview, which subscribes only while shown', asyn
   assert.equal(overviewSubs(subs).length, 2, 'coming back subscribes again');
 });
 
+test('an Overview Home Assistant refuses says the panels could not be listed', async () => {
+  const hass = fakeHass({ panels: [row('one')] });
+  const subscribe = hass.connection.subscribeMessage;
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    return message.type === 'panel_assistant/overview' ? Promise.reject(Error('refused')) : subscribe.call(this, callback, message, options);
+  };
+  const { $ } = await mount(hass, false, '/all');
+  await tick(); await tick();
+  assert.deepEqual([$('#ov-empty').hidden, $('#ov-empty').textContent], [false, M.loadFailed]);
+});
+
 test('a card shows the panel\'s facts as text, and a fact opens the panel\'s own pages', async () => {
   markup.length = 0;
   const { $, sub } = await open();
@@ -92,7 +103,18 @@ test('a card shows only the controls its panel describes, and none while it is a
   assert.equal(two.children.at(-1).children[2].textContent, M.whyOffline);
   sub.callback({ panels: [card('one', { controls: [], preview: false })] });
   assert.equal(cardFor($, 'one').children.at(-1).children[2].textContent, M.whyNoSession, 'online by its polls, but no session for controls');
+  sub.callback({ panels: [card('one', { state: 'not_loaded', controls: [], preview: false })] });
+  assert.equal(cardFor($, 'one').children.at(-1).children[2].textContent, M.whyNotLoaded);
   assert.ok(text(two).includes('—'), 'live readings are not shown for an offline panel');
+});
+
+test('a connected panel that cannot show its screen keeps its other controls', async () => {
+  const { $, sub } = await open();
+  sub.callback({ panels: [card('one', { controls: ['screen', 'reboot'], preview: false })] });
+  const [screen, buttons, why] = cardFor($, 'one').children.at(-1).children;
+  assert.equal(screen.hidden, false);
+  assert.deepEqual(buttons.children.map(button => button.getAttribute('data-control')), ['reboot']);
+  assert.equal(why.hidden, true);
 });
 
 test('a button sends its command, says it ran, and says plainly when it failed', async () => {
@@ -125,7 +147,7 @@ test('a button sends its command, says it ran, and says plainly when it failed',
   show.fire('click');
   await tick();
   assert.equal(show.getAttribute('class'), 'pbtn fail');
-  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one. Nothing was changed."));
+  assert.ok(text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('Identify looks busy for the whole run on the panel, not only until it is applied', async () => {
@@ -200,7 +222,7 @@ test('a screen that can only dim says so when it refuses to switch off, and othe
   hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
   toggle().fire('change', { target: { checked: false } });
   await tick();
-  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one. Nothing was changed."));
+  assert.ok(text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('a screen change refused while View and control is open says why in the dialog and shows the panel still on', async () => {
@@ -246,7 +268,7 @@ test('returning from Settings reconciles a screen change that timed out while hi
   overviewSubs(subs).at(-1).callback({ panels: [card('one', { screen: { on: false } })] });
   assert.equal(toggle.checked, false);
   assert.equal(toggle.disabled, false);
-  assert.ok(!text(cardFor($, 'one')).includes("Couldn't reach one."));
+  assert.ok(!text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('Dashboard settling cannot erase a newer Screen failure before its late report', async () => {
@@ -268,7 +290,7 @@ test('Dashboard settling cannot erase a newer Screen failure before its late rep
   await fireTimer(700); // Dashboard refresh
   await fireTimer(31000); // Screen report deadline
   const failure = $('#ov-shot-status').textContent;
-  assert.ok(failure.includes("Couldn't reach one."));
+  assert.ok(failure.includes(M.failed.replace('{panel}', 'one')));
   await fireTimer(2200); // Dashboard settles
   assert.ok(text(cardFor($, 'one')).includes(failure));
   sub.callback({ panels: [card('one', { screen: { on: false } })] });
@@ -289,7 +311,7 @@ test('a missing screen report releases the switch and restores the last reported
   await tick();
   assert.equal(toggle.checked, true);
   assert.equal(toggle.disabled, false);
-  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one."));
+  assert.ok(text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('an open Repair reads as attention with its own title and a link to Repairs', async () => {
@@ -398,6 +420,8 @@ test('the dialog of a view-only panel never sends a tap, and offers the panel co
   byControl(cardFor($, 'two'), 'view').fire('click');
   await tick();
   assert.equal($('#ov-shot-status').textContent, M.viewOnlyHint);
+  assert.equal($('#ov-shot').disabled, true, 'a picture that takes no tap is not offered as a button to press');
+  assert.equal($('#ov-shot').getAttribute('aria-label'), M.viewOnly);
   const image = $('#ov-shot-img');
   Object.assign(image, { naturalWidth: 100, naturalHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) });
   $('#ov-shot').fire('click', { clientX: 10, clientY: 10 });
@@ -532,4 +556,209 @@ test('the mounted Overview selects optional Polish panel count forms and falls b
   panel.hass = { ...hass, language: 'en' };
   await tick();
   assert.equal(show(22), '22 panels');
+});
+
+test('a renderer pin stays visible when blocked and Automatic clears it on this panel only', async () => {
+  const { $, hass, sub } = await open();
+  const renderer = { preference: 'automatic', order: ['webview', 'gecko'], chosen: 'webview' };
+  sub.callback({ panels: [card('one', { renderer }), card('two')] });
+  const panel = cardFor($, 'one');
+  const menu = all(panel).find(item => item.tagName === 'select');
+  assert.deepEqual(menu.children.map(item => item.value), ['automatic', 'webview', 'gecko']);
+  const saved = [];
+  hass.handlers['panel_assistant/overview/command'] = message => {
+    saved.push(message);
+    return message.value === 'automatic' ? renderer : { ...renderer, preference: message.value, blocked: 'insufficient_storage' };
+  };
+  menu.value = 'gecko';
+  menu.fire('change');
+  await tick();
+  assert.equal(menu.value, 'gecko');
+  assert.ok(text(panel).includes('Not enough space'));
+  assert.ok(text(panel).includes('GeckoView disables notifications.'));
+  menu.value = 'automatic';
+  menu.fire('change');
+  await tick();
+  assert.equal(menu.value, 'automatic');
+  assert.deepEqual(saved, ['gecko', 'automatic'].map(value => ({
+    type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'renderer', value,
+  })));
+});
+
+for (const retry of [false, true]) {
+  test(retry ? 'an earlier renderer error cannot unlock a pending retry'
+    : 'a renderer error gives way to refreshed guidance without another save', async () => {
+    const { $, hass, sub } = await open();
+    const renderer = { preference: 'automatic', order: ['webview', 'gecko'], chosen: 'webview' };
+    sub.callback({ panels: [card('one', { renderer })] });
+    const panel = cardFor($, 'one');
+    const menu = all(panel).find(item => item.tagName === 'select');
+    const start = timeouts.length;
+    let saves = 0;
+    let finish;
+    hass.handlers['panel_assistant/overview/command'] = () => {
+      if (++saves === 1) throw new Error('profile changed');
+      return new Promise(resolve => { finish = resolve; });
+    };
+    menu.value = 'gecko';
+    menu.fire('change');
+    await tick();
+    assert.equal(menu.value, 'automatic');
+    assert.ok(text(panel).includes(M.commandFailed));
+    if (retry) {
+      menu.value = 'webview';
+      menu.fire('change');
+      await tick();
+    }
+    sub.callback({ panels: [card('one', { renderer: { ...renderer, preference: 'gecko', blocked: 'insufficient_storage' } })] });
+    for (const timer of timeouts.slice(start).filter(item => !item.cleared)) {
+      timer.cleared = true;
+      timer.fn();
+    }
+    if (retry) {
+      assert.equal(menu.disabled, true);
+      assert.equal(menu.value, 'webview');
+      finish({ ...renderer, preference: 'webview' });
+      await tick();
+      assert.equal(menu.disabled, false);
+    } else {
+      assert.ok(text(panel).includes(M.rendererSpace));
+      assert.ok(text(panel).includes(M.geckoNotifications));
+      assert.equal(saves, 1);
+    }
+  });
+}
+
+// The Shelly part of a card whose owner chose nothing, and what pressing its button sends.
+async function hidesShellyButtons(showing) {
+  const { $, hass, sub } = await open();
+  sub.callback({ panels: [card('shelly', { shelly_overlay: { preference: 'hidden', showing } })] });
+  const shelly = all(cardFor($, 'shelly')).find(node => node.children?.some(
+    child => child.tagName === 'select' && child.getAttribute('aria-label') === M.shellyButtons));
+  assert.equal(text(shelly).includes(M.shellyStillShowing), showing === true);
+  assert.equal(shelly.hidden, false);
+  // The menu already stands on Hidden, and a browser reports no change when the same option is chosen again.
+  assert.equal(shelly.children.find(node => node.tagName === 'select').value, 'hidden');
+  const action = shelly.children.find(node => node.tagName === 'button');
+  assert.equal(action.hidden, false, 'the card offers a way to hide the buttons');
+  action.fire('click');
+  await tick();
+  assert.deepEqual(hass.commands, [
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: 'hidden' },
+  ]);
+}
+
+test('a card can hide Shelly\'s buttons when they are known to be showing', () => hidesShellyButtons(true));
+
+// A panel that never approved Home Assistant over ADB gives the quiet check no answer.
+test('a card can hide Shelly\'s buttons when Home Assistant could not check them', () => hidesShellyButtons(null));
+
+test('Shelly buttons control appears only on Shelly panels and asks for ADB approval only when needed', async () => {
+  const { $, hass, sub } = await open();
+  sub.callback({
+    panels: [
+      card('shelly', { shelly_overlay: { preference: 'hidden', showing: true } }),
+      card('sonoff', { shelly_overlay: null }),
+    ],
+  });
+  const sonoffCard = cardFor($, 'sonoff');
+  assert.ok(!text(sonoffCard).includes(M.shellyButtons));
+
+  const shellyCard = cardFor($, 'shelly');
+  assert.ok(text(shellyCard).includes(M.shellyButtons));
+  assert.ok(text(shellyCard).includes(M.shellyStillShowing));
+  const hideBtn = all(shellyCard).find(node => node.tagName === 'button' && node.textContent === M.shellyHideNow);
+  assert.ok(hideBtn && !hideBtn.hidden);
+
+  const sent = [];
+  let calls = 0;
+  hass.handlers['panel_assistant/overview/command'] = message => {
+    sent.push(message);
+    if (++calls === 1) throw Object.assign(new Error('auth'), { code: 'adb_authorization_required' });
+    if (calls === 2) return { preference: 'hidden', showing: false };
+    return { preference: 'shown', showing: true };
+  };
+
+  hideBtn.fire('click');
+  await tick();
+  assert.equal(hideBtn.textContent, M.shellyAllowOnPanel);
+  assert.ok(text(shellyCard).includes(M.shellyAuthorizeNeeded));
+
+  hideBtn.fire('click');
+  await tick();
+  assert.equal(hideBtn.hidden, true);
+  assert.ok(!text(shellyCard).includes(M.shellyStillShowing));
+
+  const shellyMenu = all(shellyCard).find(node => node.tagName === 'select' && node.getAttribute('aria-label') === M.shellyButtons);
+  assert.ok(shellyMenu);
+  shellyMenu.value = 'shown';
+  shellyMenu.fire('change');
+  await tick();
+  assert.equal(shellyMenu.value, 'shown');
+  assert.deepEqual(sent, [
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: 'hidden' },
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: { value: 'hidden', authorize: true } },
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: 'shown' },
+  ]);
+});
+
+test('after two quick buttons the picture and its words belong to the last one', async () => {
+  const { $, sub, hass } = await open();
+  let page = 'START', hold = false;
+  const waiting = [];
+  hass.handlers['panel_assistant/overview/screen'] = () => {
+    const reply = { type: 'image/png', data: page };
+    return hold ? new Promise(resolve => waiting.push(() => resolve(reply))) : reply;
+  };
+  sub.callback({ panels: [card('one')] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick(); await tick();
+  const wait = () => timeouts.filter(handle => handle.ms === 700).at(-1);
+  const fire = async handle => { if (!handle.cleared) { handle.cleared = true; handle.fn(); } await tick(); };
+  hold = true;
+  $('#ov-back').fire('click'); await tick();
+  const first = wait();
+  $('#ov-home').fire('click'); await tick();
+  const second = wait();
+  page = 'BACK';
+  await fire(first);
+  page = 'HOME';
+  await fire(second);
+  while (waiting.length) { waiting.shift()(); await tick(); await tick(); }
+  // A wait that found a capture still running has been armed again.
+  if (!wait().cleared) await fire(wait());
+  while (waiting.length) { waiting.shift()(); await tick(); await tick(); }
+  assert.equal($('#ov-shot-img').getAttribute('src'), 'data:image/png;base64,HOME');
+  assert.equal($('#ov-shot-status').textContent, M.sentDone);
+});
+
+test('an earlier button\'s picture does not replace a later button\'s failure', async () => {
+  const { $, sub, hass } = await open();
+  hass.handlers['panel_assistant/overview/screen'] = () => ({ type: 'image/png', data: 'AA==' });
+  sub.callback({ panels: [card('one')] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick(); await tick();
+  $('#ov-back').fire('click'); await tick();
+  hass.handlers['panel_assistant/overview/screen'] = () => ({ type: 'image/png', data: 'BB==' });
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Error('lost'); };
+  $('#ov-home').fire('click'); await tick();
+  for (const handle of timeouts.filter(item => item.ms === 700 && !item.cleared)) { handle.cleared = true; handle.fn(); }
+  await tick(); await tick();
+  assert.equal($('#ov-shot-status').textContent, M.failed.replace('{panel}', 'one'));
+  assert.ok($('#ov-shot-img').getAttribute('src').endsWith('BB=='), 'the picture still follows the button that worked');
+});
+
+test('a failed brightness change is said, then makes way for the panel\'s newer facts', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Error('lost'); };
+  const range = cardFor($, 'one').children.at(-1).children[0].children[2];
+  range.fire('change', { target: { value: '80' } });
+  await tick();
+  const failure = M.failed.replace('{panel}', 'one');
+  assert.ok(text(cardFor($, 'one')).includes(failure));
+  timeouts.filter(handle => handle.ms === 2200 && !handle.cleared).forEach(handle => { handle.cleared = true; handle.fn(); });
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 204 } })] });
+  assert.equal(range.value, '80');
+  assert.ok(!text(cardFor($, 'one')).includes(failure));
 });

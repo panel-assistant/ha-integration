@@ -15,18 +15,20 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant import config_flow
+from custom_components.panel_assistant import adb_authorization
 from custom_components.panel_assistant.client import PanelAddress, PanelHealth
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
+from custom_components.panel_assistant.issue_ids import (
+    adb_authorization_issue_id,
+    panel_failure_issue_id,
+)
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
-from custom_components.panel_assistant.repairs_failure import (
-    adb_authorization_issue_id,
-    panel_failure_issue_id,
-)
+
+from .config_flow_helpers import CURRENT_FORMAT
 
 
 class AskingPanel:
@@ -120,7 +122,10 @@ async def caller(
         protocol=(5, 5),
     )
     entry = MockConfigEntry(
-        domain=DOMAIN, title="Jenna", data={CONF_ADDRESS: "panel.local"}
+        domain=DOMAIN,
+        title="Jenna",
+        data={CONF_ADDRESS: "panel.local"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(
@@ -158,7 +163,7 @@ async def caller(
                 "async_pin_install_target"
             ): AsyncMock(return_value=pin),
             (
-                "custom_components.panel_assistant.config_flow."
+                "custom_components.panel_assistant.adb_authorization."
                 "async_revalidate_install_target"
             ): AsyncMock(return_value=pin),
             (
@@ -166,13 +171,13 @@ async def caller(
                 "HaPaneldClient.async_get_health"
             ): AsyncMock(return_value=health),
             (
-                "custom_components.panel_assistant.config_flow.async_get_adb_credential"
+                "custom_components.panel_assistant.adb_authorization.async_get_adb_credential"
             ): AsyncMock(return_value=credential),
             (
-                "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential"
+                "custom_components.panel_assistant.adb_authorization.async_get_durable_adb_credential"
             ): AsyncMock(return_value=credential),
             (
-                "custom_components.panel_assistant.config_flow.async_probe_install_target"
+                "custom_components.panel_assistant.adb_authorization.async_probe_install_target"
             ): panel.probe,
         }.items():
             stack.enter_context(patch(target, replacement))
@@ -325,7 +330,7 @@ async def test_existing_panel_allow_delivered_elsewhere_finishes_on_first_press(
         caller.panel.offer_opens = False
         # Trusted from the third fresh connection: a few polls after the start.
         caller.panel.trusted_after_fresh = 3
-    with patch.object(config_flow, "_ADB_ALLOW_POLL_SECONDS", 0.01, create=True):
+    with patch.object(adb_authorization, "_ADB_ALLOW_POLL_SECONDS", 0.01, create=True):
         waiting = await caller.configure({})
         assert waiting["type"] == "progress"
         if outcome == "never_allowed":
@@ -356,7 +361,7 @@ async def test_existing_panel_unreachable_fresh_connection_keeps_the_offer(
 ) -> None:
     """A fresh connection that cannot reach ADB does not end the pending offer."""
     caller.panel.unreachable_fresh = {1}
-    with patch.object(config_flow, "_ADB_ALLOW_POLL_SECONDS", 0.01, create=True):
+    with patch.object(adb_authorization, "_ADB_ALLOW_POLL_SECONDS", 0.01, create=True):
         waiting = await caller.configure({})
         assert waiting["type"] == "progress"
         await asyncio.wait_for(caller.panel.probed_fresh.wait(), 5)
@@ -376,7 +381,7 @@ async def test_existing_panel_closing_the_dialog_during_a_fresh_close_ends_the_w
 ) -> None:
     """Closing the dialog while a fresh connection is still closing stops at once."""
     caller.panel.slow_close_fresh = 1
-    with patch.object(config_flow, "_ADB_ALLOW_POLL_SECONDS", 0.01, create=True):
+    with patch.object(adb_authorization, "_ADB_ALLOW_POLL_SECONDS", 0.01, create=True):
         waiting = await caller.configure({})
         assert waiting["type"] == "progress"
         await asyncio.wait_for(caller.panel.fresh_waiting.wait(), 5)

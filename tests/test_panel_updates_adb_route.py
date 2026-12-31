@@ -42,23 +42,23 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_updates import (
     STORAGE_KEY,
-    async_get_panel_updates,
     async_setup_panel_updates,
 )
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
-from custom_components.panel_assistant.repairs_failure import (
-    panel_failure_issue_id,
-)
+from custom_components.panel_assistant.runtime import async_get_panel_updates
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
+from .patch_bindings import set_everywhere
 from .test_update_candidate_selection import (
     _panel,
     _public_pool,
+    answering,
     key,
     real_release_reader,
     trust,
@@ -111,11 +111,11 @@ async def _adb_only_panel(
     github, apks = _public_pool(
         key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.2.0", 901, (5, 5))]
     )
-    entity, client = await _panel(
+    entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
-    address = normalize_address("192.168.1.10")
-    client.address = address
+    client = answering(entity, "192.168.1.10")
+    address = client.address
     client.address_revision = 0
     client.async_get_panel_install_status = AsyncMock(
         return_value=PanelInstallStatus(running=False, component="")
@@ -181,8 +181,11 @@ async def _adb_only_panel(
         "HaPaneldClient",
         lambda *_args: SimpleNamespace(async_get_health=panel.identity),
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     for module in (update_route, update_staging):
         monkeypatch.setattr(

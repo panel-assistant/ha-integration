@@ -16,24 +16,20 @@ from custom_components.panel_assistant import update as panel_update
 from custom_components.panel_assistant import update_progress, update_route
 from custom_components.panel_assistant.adb_credentials import AdbCredentialError
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    PanelHealth,
-    PanelInstallStatus,
-)
+from custom_components.panel_assistant.client import PanelHealth, PanelInstallStatus
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
     PanelUpdateSnapshot,
 )
+from tests.config_flow_helpers import DESCRIPTOR
 from tests.device_info_helpers import device_info_fields
 
 HEALTH = PanelHealth(
@@ -117,7 +113,7 @@ def _entity(
         "app.apk",
         "https://github.com/app.apk",
         "a" * 64,
-        descriptor=SimpleNamespace(package_id=PACKAGE_ID, version_code=1100),
+        descriptor=replace(DESCRIPTOR, package_id=PACKAGE_ID, version_code=1100),
         protocol_min=5,
         protocol_max=5,
     )
@@ -171,7 +167,7 @@ async def test_panel_without_an_install_route_offers_nothing(
     assert entity.latest_version == entity.installed_version
     await entity._async_refresh_route()
     assert (
-        "no usable authorized ADB route"
+        "cannot send app updates to this panel at the moment"
         in entity.extra_state_attributes["update_unavailable_reason"]
     )
     with pytest.raises(HomeAssistantError, match="unavailable"):

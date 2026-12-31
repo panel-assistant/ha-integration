@@ -31,6 +31,8 @@ from custom_components.panel_assistant.const import DOMAIN
 from tests.test_transport import WsClientFactory, _hello, _receive, _send
 from tests.test_transport import entry as entry
 
+from .patch_bindings import patch_everywhere
+
 CLIP = "9f0c3e5a1b7d4c2e8a6f0b1c2d3e4f5a"
 OTHER = "f" * 32
 
@@ -708,7 +710,9 @@ async def test_the_sidebar_reads_and_deletes_clips_without_asking_the_panel(
     admin = await hass_ws_client(hass)
     manage = AsyncMock()
 
-    with patch("custom_components.panel_assistant.ui_relay.async_manage", manage):
+    with patch_everywhere(
+        "custom_components.panel_assistant.ui_relay.async_manage", manage
+    ):
         page = await _ui(admin, entry.entry_id, "voice.wake_clips.list", limit=2)
         rest = await _ui(admin, entry.entry_id, "voice.wake_clips.list", offset=2)
         got = await _ui(admin, entry.entry_id, "voice.wake_clips.get", clip=clips[1])

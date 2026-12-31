@@ -51,8 +51,8 @@ VOICE_SCHEMAS = {
     voice.COMMAND_VOICE_STREAM_STOP: voice.VOICE_STREAM_STOP_SCHEMA,
 }
 
-_HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "6bbaa9b4636e38334b94f6c3e0ce7d7574f338c9"
+_HA_VECTOR_REVISION = "c95e969c8baede53fa2202d64880910d323902df"
+_ANDROID_PRODUCER_REVISION = "a0c618e2cc3673444539d2a00136b2cf203216fc"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "3036888c49eef98273214fec9de3c56d1c8bd5781bc2e967536b4605427c945d"
+        == "13e429c403a9db541c478e39c642e02dfc78def85e588a7c95eed8b1505c0332"
     )
 
 
@@ -154,6 +154,12 @@ OLD_PANEL_DESCRIPTORS = [
     *(
         _old_panel(channel, "switch", entity_category="config", enabled_default=False)
         for channel in ("self_update", "companion_auto_update", "webview_auto_update")
+    ),
+    _old_panel(
+        "update_companion",
+        "update",
+        entity_category="config",
+        unique_suffix="ha_companion_update",
     ),
 ]
 # Every channel descriptor a panel sends, validated as the hello handler does.
@@ -238,12 +244,13 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         if entry["translation_key"] not in described
     }
     assert missing == {
-        # New in Bluetooth proxy v1; the pinned Android export predates it.
+        # The pinned Android export predates this channel.
         "bluetooth_proxy",
         "self_update",
         "update_channel",
         "companion_auto_update",
         "companion_update_channel",
+        "update_companion",
         "webview_auto_update",
     }
 
@@ -277,8 +284,11 @@ _SAMPLES: dict[str, list[Any]] = {
 _SENSOR_KINDS = {
     "battery_health": "option",
     "battery_status": "option",
+    "diag_app_exit": "text",
+    "diag_app_start": "timestamp",
     "diag_boot": "timestamp",
     "diag_ip": "text",
+    "current_route": "text",
     "diag_wifi_ssid": "text",
     "storage_health": "option",
     "zigbee_gateway_health": "option",

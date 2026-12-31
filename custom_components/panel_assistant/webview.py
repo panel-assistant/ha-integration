@@ -15,23 +15,43 @@ import re
 from collections.abc import Collection
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import yaml  # type: ignore[import-untyped]
 
-from .client import HaPaneldClient, InvalidResponseError
-from .const import DOMAIN
+from .client_errors import InvalidResponseError
+from .const import CONF_CUTOVER, DOMAIN
+from .identity_records import (
+    CONF_IDENTITY_PENDING,
+    CONF_LEGACY_DID,
+    CONF_PREVIOUS_IDENTITY,
+    _native_identities,
+)
+from .profile_schema import FIELDS, field_pattern, field_values
+from .runtime import async_get_profile_library
+from .webview_ownership import (
+    async_mirror_and_ack_webview_ownership,
+    parse_webview_ownership,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from .client import HaPaneldClient
+
 _LOGGER = logging.getLogger(__name__)
+#: The supplied device profiles by id, in order. Read with the module, which Home
+#: Assistant imports off its event loop: entities ask for one on every state write.
+SUPPLIED_PROFILES: Final = {
+    path.stem: path.read_bytes().decode("utf-8")
+    for path in sorted(Path(__file__).with_name("device_profiles").glob("*.yaml"))
+}
 #: How long an install waits for its browser-engine step.
 WEBVIEW_STEP_SECONDS = 120
 _SHA256 = re.compile(r"[0-9a-f]{64}")
-_PROFILE_ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
-_KNOWN_ABIS = frozenset({"armeabi-v7a", "arm64-v8a", "x86", "x86_64"})
-_PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+")
+_KNOWN_ABIS = frozenset(field_values("provisioning.software.webview.abis"))
+_PACKAGE = field_pattern("provisioning.software.webview.providers")
+_MAX_MAJOR = FIELDS["provisioning.software.webview.max_major"]["maximum"]
 ACTIVE_STATES = frozenset({"downloading", "verified", "installing"})
 ATTENTION_STATES = frozenset({"submitted_unknown", "deferred", "rejected"})
 TRANSACTION_STATES = ACTIVE_STATES | ATTENTION_STATES | {"installed"}
@@ -50,6 +70,9 @@ FINAL_REFUSALS = frozenset(
         "signer_mismatch",
     }
 )
+# The panel's final refusals that leave its WebView as good as it will get:
+# already updated, nothing to install, or kept current by Google Play.
+WEBVIEW_ACHIEVED = frozenset({"current", "no_candidate", "play_managed"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +103,10 @@ class WebViewPolicy:
 
 
 EMPTY_WEBVIEW_POLICY = WebViewPolicy()
+# The panel app's own floor (PanelHealth.MIN_CHROMIUM): the dashboard can stay
+# blank in an older WebView.
+_MIN_DASHBOARD_CHROMIUM = 110
+_ENGINE_VERSION_READS = 5
 
 
 def parse_chromium_major(version: str | None) -> int | None:
@@ -93,6 +120,7 @@ def parse_chromium_major(version: str | None) -> int | None:
     return major if major > 0 else None
 
 
+@functools.lru_cache(maxsize=64)
 def parse_profile_webview_policy(document: str) -> WebViewPolicy:
     """Read ``provisioning.software.webview`` constraints from one profile YAML."""
     try:
@@ -123,23 +151,17 @@ def parse_profile_webview_policy(document: str) -> WebViewPolicy:
         else ()
     )
     raw_major = webview.get("max_major")
-    max_major = raw_major if type(raw_major) is int and 1 <= raw_major <= 9999 else None
+    max_major = (
+        raw_major if type(raw_major) is int and 1 <= raw_major <= _MAX_MAJOR else None
+    )
     return WebViewPolicy(abis=abis, providers=providers, max_major=max_major)
 
 
-@functools.lru_cache(maxsize=64)
 def supplied_profile_yaml(profile_id: str | None) -> str | None:
-    """Read Panel Assistant's supplied device profile with this id, if it has one."""
-    if not profile_id or _PROFILE_ID.fullmatch(profile_id) is None:
-        return None
-    path = Path(__file__).with_name("device_profiles") / f"{profile_id}.yaml"
-    try:
-        return path.read_bytes().decode("utf-8")
-    except OSError, UnicodeDecodeError:
-        return None
+    """Return Panel Assistant's supplied device profile with this id, if it has one."""
+    return None if profile_id is None else SUPPLIED_PROFILES.get(profile_id)
 
 
-@functools.lru_cache(maxsize=64)
 def supplied_webview_policy(profile_id: str | None) -> WebViewPolicy:
     """Read WebView constraints from Panel Assistant's supplied device profile."""
     document = supplied_profile_yaml(profile_id)
@@ -156,10 +178,8 @@ def stored_profile_yaml(
     """Return the panel's active profile revision from the library, if stored."""
     if hass is None:
         return None
-    from .profile_library import DATA_PROFILES, ProfileLibrary
-
-    library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
-    if isinstance(library, ProfileLibrary):
+    library = async_get_profile_library(hass)
+    if library is not None:
         return library.yaml_for_entry(entry_id, profile_id)
     return None
 
@@ -222,9 +242,16 @@ class WebViewStatus:
     candidate_max_sdk: int | None = None
     # The Chromium version the provider's own user agent reports.
     provider_engine_version: str | None = None
+    # The installed provider's package version and signing certificates.
+    provider_version: str | None = None
+    provider_signers: tuple[str, ...] = ()
     # The engine the panel app bundles to draw the dashboard, when it has one.
     renderer_engine: str | None = None
     renderer_version: str | None = None
+    # Bounded rollback ownership record projected by the panel app (schema v1).
+    ownership: dict[str, Any] | None = None
+    # The app found that its WebView is missing, or cannot open any dashboard.
+    bridge_unavailable: bool = False
 
     @property
     def dashboard_engine(self) -> tuple[str, str | None]:
@@ -236,6 +263,18 @@ class WebViewStatus:
         if self.renderer_engine is not None:
             return self.renderer_engine, self.renderer_version
         return "chromium", self.provider_engine_version
+
+    @property
+    def shows_dashboard(self) -> bool | None:
+        """Whether the WebView can show the dashboard; None while that is unread.
+
+        Only the engine's own version counts: a replaced WebView can carry the
+        package version of the one before.
+        """
+        if self.bridge_unavailable:
+            return False
+        major = parse_chromium_major(self.provider_engine_version)
+        return None if major is None else major >= _MIN_DASHBOARD_CHROMIUM
 
     @property
     def refused(self) -> bool:
@@ -418,13 +457,6 @@ def matching_entry_ids(
     legacy_discovery_id: str | None = None,
 ) -> tuple[str, ...]:
     """Return registered panel entry IDs matching reported health identities."""
-    from .const import CONF_CUTOVER
-    from .identity import (
-        CONF_IDENTITY_PENDING,
-        CONF_LEGACY_DID,
-        CONF_PREVIOUS_IDENTITY,
-        _native_identities,
-    )
 
     entries = hass.config_entries.async_entries(DOMAIN)
     if discovery_id is not None:
@@ -534,6 +566,19 @@ def parse_webview(value: object) -> WebViewStatus:
         if isinstance(engine, str) and re.fullmatch(r"\d+(?:\.\d+){1,3}", engine)
         else None
     )
+    provider_version = (
+        provider.get("version_name") if isinstance(provider, dict) else None
+    )
+    if not isinstance(provider_version, str) or not re.fullmatch(
+        r"[A-Za-z0-9_.:+~() -]{1,64}", provider_version
+    ):
+        provider_version = None
+    signers = provider.get("signer_sha256") if isinstance(provider, dict) else None
+    provider_signers = (
+        tuple(s for s in signers[:4] if isinstance(s, str) and _SHA256.fullmatch(s))
+        if isinstance(signers, list)
+        else ()
+    )
     renderer = value.get("renderer")
     renderer_engine = (
         _text(renderer.get("engine")) if isinstance(renderer, dict) else None
@@ -581,6 +626,11 @@ def parse_webview(value: object) -> WebViewStatus:
         request_id = _text(transaction.get("request_id"))
         cause = _text(transaction.get("cause"))
         supplied = _text(transaction.get("supplied"))
+    ownership = (
+        parse_webview_ownership(value.get("ownership"))
+        if value.get("ownership") is not None
+        else None
+    )
     return WebViewStatus(
         value["supported"],
         value["eligible"],
@@ -603,8 +653,11 @@ def parse_webview(value: object) -> WebViewStatus:
         candidate_min_sdk,
         candidate_max_sdk,
         provider_engine_version,
+        provider_version,
+        provider_signers,
         renderer_engine,
         renderer_version,
+        ownership,
     )
 
 
@@ -616,19 +669,26 @@ async def async_provision_webview(
     entry_id: str | None = None,
     discovery_id: str | None = None,
     legacy_discovery_id: str | None = None,
-) -> None:
+) -> WebViewStatus | None:
     """One optional first-install request; lost replies never trigger a replay.
 
     A persisted transaction belongs to the panel. A resumed installer only reads
     it; a failed/unknown operation waits for an explicit owner-started Repair.
     Unsupported older apps and all optional failures still permit app setup.
+    Returns the panel's last answer, or None when it gave none.
     """
     loop = asyncio.get_running_loop()
     started = loop.time()
     state: str | None = None
+    latest: WebViewStatus | None = None
+    entry = (
+        hass.config_entries.async_get_entry(entry_id)
+        if hass is not None and entry_id is not None
+        else None
+    )
     try:
         async with asyncio.timeout(WEBVIEW_STEP_SECONDS):
-            status = parse_webview(await client.async_get_webview())
+            status = latest = parse_webview(await client.async_get_webview())
             _LOGGER.debug(
                 "WebView step %s: supported=%s eligible=%s reason=%s "
                 "candidate=%s state=%s",
@@ -658,9 +718,9 @@ async def async_provision_webview(
                         status.profile_id or "panel",
                         mismatch,
                     )
-                    return
+                    return latest
                 _LOGGER.debug("WebView step %s: requesting the update", request_id)
-                status = parse_webview(
+                status = latest = parse_webview(
                     await client.async_install_webview(
                         request_id, status.candidate_sha256
                     )
@@ -669,7 +729,7 @@ async def async_provision_webview(
             while status.transaction_state in ACTIVE_STATES:
                 await asyncio.sleep(1)
                 try:
-                    status = parse_webview(await client.async_get_webview())
+                    status = latest = parse_webview(await client.async_get_webview())
                 except Exception:
                     # A known active replacement can restart the native HTTP
                     # owner. Keep reading until the existing deadline; never POST.
@@ -682,6 +742,17 @@ async def async_provision_webview(
                         loop.time() - started,
                     )
                     state = status.transaction_state
+            # A slow panel's engine can miss the app's first question, and the
+            # choice of the app's own engine turns on its version.
+            for _ in range(_ENGINE_VERSION_READS):
+                if (
+                    not status.refused
+                    or status.reason in WEBVIEW_ACHIEVED
+                    or status.provider_engine_version is not None
+                ):
+                    break
+                await asyncio.sleep(1)
+                status = latest = parse_webview(await client.async_get_webview())
     except Exception as err:
         # A timeout can follow package submission. The app's durable record, not
         # a second POST or app-job failure, owns the unknown outcome.
@@ -692,7 +763,23 @@ async def async_provision_webview(
             state,
             type(err).__name__,
         )
-        return
+        return latest
+    finally:
+        if hass is not None and latest is not None and latest.ownership is not None:
+            try:
+                await async_mirror_and_ack_webview_ownership(
+                    hass,
+                    latest.ownership,
+                    entry=entry,
+                    discovery_id=discovery_id,
+                    client=client,
+                )
+            except Exception:
+                _LOGGER.debug(
+                    "WebView step %s: could not mirror ownership",
+                    request_id,
+                    exc_info=True,
+                )
     _LOGGER.debug(
         "WebView step %s: finished after %.0f s in state %s (%s)",
         request_id,
@@ -700,3 +787,4 @@ async def async_provision_webview(
         status.transaction_state,
         status.transaction_reason,
     )
+    return latest

@@ -5,16 +5,17 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant import install_jobs
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID
-from custom_components.panel_assistant.identity import CONF_IDENTITY_PENDING
+from custom_components.panel_assistant.identity_records import CONF_IDENTITY_PENDING
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
+from .patch_bindings import patch_everywhere
 from .test_native import _setup, panel_patches
 from .test_transport import OTHER_DID, WsClientFactory, _hello, _receive
 
@@ -37,8 +38,9 @@ async def _pending_hello(
 
     manager = SimpleNamespace(async_list=read_jobs)
     client = await client_factory(hass, token)
-    with patch.object(
-        install_jobs, "async_get_install_job_manager", AsyncMock(return_value=manager)
+    with patch_everywhere(
+        f"{install_jobs.__name__}.async_get_install_job_manager",
+        AsyncMock(return_value=manager),
     ):
         await client.send_json(
             {"id": 1, **_hello(capabilities=["management", "local_adb"])}

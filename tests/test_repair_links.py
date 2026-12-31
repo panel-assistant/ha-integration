@@ -23,7 +23,6 @@ from custom_components.panel_assistant.const import DOMAIN
         ("panel_permissions", "permissions_url"),
         ("no_update_route", "recovery_url"),
         ("adb_update_authorization", "approval_url"),
-        ("installer_failure", "repair_url"),
         *[
             (f"installer_failure_{reason}", "repair_url")
             for reason in (
@@ -33,7 +32,6 @@ from custom_components.panel_assistant.const import DOMAIN
                 "transport_failed",
                 "install_failed",
                 "launch_failed",
-                "health_check_failed",
                 "ambiguous_mutation",
                 "verification_required",
                 "update",
@@ -44,9 +42,11 @@ from custom_components.panel_assistant.const import DOMAIN
     ],
 )
 async def test_saved_repairs_get_links_without_raising_the_fault_again(
-    hass: HomeAssistant, key: str, action: str
+    hass: HomeAssistant, hass_storage: dict[str, Any], key: str, action: str
 ) -> None:
     """An upgrade must also fix existing, possibly dismissed Repairs."""
+    if key.startswith("installer_failure"):
+        _save_report(hass_storage)
     registry = ir.async_get(hass)
     ir.async_create_issue(
         hass,
@@ -77,6 +77,45 @@ async def test_saved_repairs_get_links_without_raising_the_fault_again(
     assert issue.severity == before.severity
     for name, value in before.translation_placeholders.items():
         assert issue.translation_placeholders[name] == value
+
+
+@pytest.mark.parametrize(
+    ("key", "topic"),
+    [
+        (
+            "installer_failure_health_unreachable",
+            "installer_failure_health_check_failed",
+        ),
+        ("installer_failure_update_panel", "installer_failure_update"),
+        ("installer_failure_update_slow_transfer", "installer_failure_update"),
+        ("installer_failure_update_webview", "installer_failure_update"),
+    ],
+)
+async def test_a_saved_failure_repair_keeps_the_help_section_it_shares(
+    hass: HomeAssistant, hass_storage: dict[str, Any], key: str, topic: str
+) -> None:
+    """These explanations have no section of their own on the help page."""
+    _save_report(hass_storage)
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "saved_repair",
+        is_fixable=True,
+        is_persistent=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key=key,
+        translation_placeholders={"panel": "Kitchen", "transfer_rate": "1"},
+        data={"key": "saved_repair"},
+    )
+    assert await async_setup_component(hass, DOMAIN, {})
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "saved_repair")
+    assert issue is not None and issue.translation_placeholders
+    for link in (
+        issue.learn_more_url,
+        issue.translation_placeholders["repair_url"],
+        issue.translation_placeholders["learn_more_url"],
+    ):
+        assert parse_qs(urlsplit(link or "").query)["issue"] == [topic]
 
 
 def assert_repair_links(issue: IssueEntry) -> None:
@@ -151,22 +190,30 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         # An unreachable panel shares the health check's page.
         "installer_failure_health_unreachable",
         "panel_root_lost",
-        # Uses the generic /go/repair destination until its page is added.
+        # These use the generic /go/repair destination until their pages are added.
         "camera_stream",
+        "panel_app_too_new",
+        "panel_storage_low",
+        "panel_storage_writes",
         "panel_offline",
         "not_signed_in",
+        "sign_in_refused",
         "managed_user_deleted",
         "cannot_reach_home_assistant",
+        "tls_1_3_app_update_required",
         "permissions_turned_off",
         "device_setup_unfinished",
         "home_screen_kept",
         "shelly_update_stuck",
         "shelly_update_stuck_locked",
         "shelly_update_stuck_unknown_file",
+        "shelly_overlay_showing",
         # Links to the internal Backups tab and uses the generic public page.
         "panel_backup_reclaim_attention",
     }
-    assert fault_issues and fault_issues == set(pinned)
+    # Older releases and the unreachable-panel Repair still link to these pages.
+    pages = set(pinned) - {"installer_failure", "installer_failure_health_check_failed"}
+    assert fault_issues and fault_issues == pages
     assert (
         pinned["ha_certificate_untrusted"] == pinned["ha_certificate_untrusted_owner"]
     )
@@ -287,3 +334,52 @@ async def test_retired_standalone_webview_repair_is_absent_from_core(
     assert strings
     assert not any(key.startswith(f"{prefix}panel_webview.") for key in strings)
     assert any(key.startswith(f"{prefix}installer_failure_update.") for key in strings)
+
+
+def _save_report(hass_storage: dict[str, Any]) -> None:
+    # Every version that raised one saved its report with it.
+    hass_storage[f"{DOMAIN}.failure_repairs"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.failure_repairs",
+        "data": {"saved_repair": {"events": [{"kind": "update"}]}},
+    }
+
+
+def test_update_directions_include_system() -> None:
+    component = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    issues = json.loads((component / "strings.json").read_text())["issues"]
+    setup = issues["device_setup_unfinished"]["fix_flow"]
+    webview = issues["renderer_below_floor"]["fix_flow"]["abort"]
+    sidebar = json.loads((component / "frontend/src/translations/en.json").read_text())[
+        "sidebar"
+    ]
+    for text in (
+        setup["step"]["browser_engine"]["description"],
+        setup["error"]["panel_browser_engine"],
+        webview["update_unavailable"],
+        webview["update_not_confirmed"],
+        sidebar["appTooOldNext"],
+        sidebar["appTooNewNext"],
+    ):
+        assert "Settings > System > Updates" in text.replace("**", "")
+
+
+def test_disconnected_panels_direct_changes_to_the_panel() -> None:
+    component = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    issues = json.loads((component / "strings.json").read_text())["issues"]
+    sign_in = issues["not_signed_in"]["fix_flow"]["step"]["init"]["description"]
+    certificate = issues["ha_certificate_untrusted"]["description"]
+    assert "]({panel_page})" not in sign_in
+    assert "read-only on another device" in certificate
+    assert "own screen" in sign_in and "own screen" in certificate
+
+
+def test_removal_explains_which_webview_updates_are_removed() -> None:
+    component = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    strings = json.loads((component / "strings.json").read_text())
+    removal = strings["issues"]["remove_from_panel"]["fix_flow"]
+    for text in (
+        removal["step"]["confirm"]["description"],
+        strings["options"]["step"]["remove_app"]["description"],
+    ):
+        assert "1.1.0-rc2" in text and "or later" in text

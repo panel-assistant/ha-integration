@@ -23,13 +23,15 @@ from custom_components.panel_assistant.discovery import (
     _lan_address,
     _presentation_safe_name,
     _vendor_service_label,
-    _vendor_service_rules,
-    _with_announced,
     announced_hosts,
     markdown_literal,
 )
+from custom_components.panel_assistant.discovery_cards import _with_announced
 from custom_components.panel_assistant.install_network import (
     is_allowed_install_address,
+)
+from custom_components.panel_assistant.profile_discovery_runtime import (
+    _vendor_service_rules,
 )
 
 v4 = st.integers(0, 2**32 - 1).map(ipaddress.IPv4Address)

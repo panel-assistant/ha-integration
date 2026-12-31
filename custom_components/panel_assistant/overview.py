@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any, Final
 
 import voluptuous as vol
@@ -36,12 +37,28 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 
 from .const import DOMAIN, update_unique_id
-from .device import panel_display_name
-from .hero_images import SIGNAL_HERO_IMAGES, HeroImages, hero_images
+from .hero_images import CHECK_S, SIGNAL_HERO_IMAGES, HeroImages, hero_images
+from .issue_ids import panel_failure_issue_id
+from .panel_names import attached_panels, panel_display_name
 from .panel_status import panel_status
+from .renderer_order import resolve_renderers
+from .renderer_preference import AUTOMATIC, renderer_preference, set_renderer_preference
+from .runtime import async_get_panel_updates
+from .shelly_overlay import (
+    SHELLY_OVERLAY_CHOICES,
+    SHELLY_OVERLAY_SHOWN,
+    async_apply_shelly_overlay,
+    has_shelly_launcher,
+    shelly_overlay_is_showing,
+    shelly_overlay_preference,
+)
+from .subscription_end import send_ended
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
     CAPABILITY_UI_BUNDLE,
@@ -51,9 +68,11 @@ from .transport_sessions import (
     SIGNAL_SIDEBAR,
     async_get_sessions,
     async_send_command,
+    async_sidebar_changed,
     signal_observations,
     signal_session_changed,
 )
+from .ui_relay import async_browser_manage
 
 # The panel actions a card can take, in the order the card shows them. Each is
 # a channel the panel describes; a panel that does not describe one has no
@@ -121,10 +140,12 @@ def _reading(session: Any, channel: str) -> dict[str, Any] | None:
 def _issues(issues: list[ir.IssueEntry], entry_id: str) -> list[dict[str, Any]]:
     """The panel's open Repairs, most severe first, as Home Assistant shows them."""
     order = {"critical": 0, "error": 1, "warning": 2}
+    # An update failure's ID is a hash, so it does not contain the entry's.
+    update_failure = panel_failure_issue_id(f"update:{entry_id}")
     found = [
         issue
         for issue in issues
-        if entry_id in issue.issue_id
+        if (entry_id in issue.issue_id or issue.issue_id == update_failure)
         and issue.active
         and issue.dismissed_version is None
     ]
@@ -174,6 +195,43 @@ def _hero(
         if matched:
             return url
     return heroes.lookup(device.manufacturer, device.model, role)
+
+
+def _renderer_order(hass: HomeAssistant, entry: ConfigEntry) -> tuple[str, ...]:
+    status = getattr(getattr(_coordinator(entry), "data", None), "status", None)
+    webview = getattr(status, "webview", None)
+    if webview is None:
+        return ()
+    return resolve_renderers(hass, entry.entry_id, webview.profile_id)
+
+
+def _renderer_menu(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | None:
+    order = _renderer_order(hass, entry)
+    preference = renderer_preference(entry)
+    if preference == AUTOMATIC and order in ((), ("webview",)):
+        return None
+    updates = async_get_panel_updates(hass)
+    choice = updates.offered_choice(entry.entry_id) if updates else None
+    blocked = choice.blocked_reason if choice else None
+    if preference == AUTOMATIC and blocked != "insufficient_storage":
+        # The menu's only other reason tells the owner to choose Automatic.
+        blocked = None
+    return {
+        "order": order,
+        "preference": preference,
+        "blocked": blocked,
+        "chosen": choice.chosen if choice else None,
+    }
+
+
+def _shelly_overlay_menu(entry: ConfigEntry) -> dict[str, Any] | None:
+    """Return Shelly overlay control state for panels with Shelly's launcher."""
+    if not has_shelly_launcher(entry):
+        return None
+    return {
+        "preference": shelly_overlay_preference(entry),
+        "showing": shelly_overlay_is_showing(entry),
+    }
 
 
 def _card(
@@ -238,6 +296,8 @@ def _card(
         "version": getattr(health, "version", None),
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),
+        "renderer": _renderer_menu(hass, entry),
+        "shelly_overlay": _shelly_overlay_menu(entry),
         "address": getattr(address, "host", None),
         "readings": {channel: _reading(shown, channel) for channel in READINGS},
         "screen": {
@@ -270,7 +330,7 @@ def _card(
 def overview_cards(hass: HomeAssistant) -> list[dict[str, Any]]:
     """Every attached panel's card, in the sidebar's order (by display name)."""
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        attached_panels(hass),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )[:MAX_PANELS]
     issues = [
@@ -291,8 +351,9 @@ def ws_overview(
     """Push every panel's card now and whenever what a card shows changes.
 
     A burst of changes is one push, and readings that change every few seconds
-    are pushed at most once a second. A list equal to the last one sent is not
-    sent again.
+    are pushed at most once a second. A list equal to the last one sent is
+    sent again only while a panel is offline: the page works out its "Last
+    seen" age when a list arrives, and each failed poll signals one.
     """
     msg_id = msg["id"]
     sent: list[dict[str, Any]] | None = None
@@ -362,7 +423,7 @@ def ws_overview(
     def flush() -> None:
         nonlocal handle, sent, last_push
         handle = None
-        if connection.subscriptions.get(msg_id) is not close:
+        if connection.subscriptions.get(msg_id) is not ended:
             close()
             return
         user = connection.user
@@ -374,7 +435,7 @@ def ws_overview(
         follow_entries()
         cards = overview_cards(hass)
         last_push = hass.loop.time()
-        if cards != sent:
+        if cards != sent or any(card["state"] == "offline" for card in cards):
             sent = cards
             connection.send_message(event_message(msg_id, {"panels": cards}))
 
@@ -407,9 +468,25 @@ def ws_overview(
         ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
     ):
         unsubscribers.append(hass.bus.async_listen(event_type, any_event))
-    connection.subscriptions[msg_id] = close
+
+    @callback
+    def refresh_pictures(_now: datetime | None = None) -> None:
+        hero_images(hass).refresh()
+
+    # Only an open Overview asks for the pictures, so a failed read is retried
+    # while somebody is looking and never otherwise.
+    unsubscribers.append(
+        async_track_time_interval(hass, refresh_pictures, timedelta(seconds=CHECK_S))
+    )
+
+    @callback
+    def ended() -> None:
+        close()
+        send_ended(connection, msg_id)
+
+    connection.subscriptions[msg_id] = ended
     connection.send_result(msg_id)
-    hero_images(hass).refresh()
+    refresh_pictures()
     follow_entries()
     sent = overview_cards(hass)
     last_push = hass.loop.time()
@@ -433,7 +510,9 @@ def _screen_value(value: Any) -> dict[str, Any]:
     {
         vol.Required("type"): f"{DOMAIN}/overview/command",
         vol.Required("entry_id"): str,
-        vol.Required("channel"): vol.In((*CONTROLS, DASHBOARD_OR_RELOAD)),
+        vol.Required("channel"): vol.In(
+            (*CONTROLS, DASHBOARD_OR_RELOAD, "renderer", "shelly_overlay")
+        ),
         vol.Optional("value"): object,
     }
 )
@@ -447,6 +526,64 @@ async def ws_overview_command(
         connection.send_error(msg["id"], "not_found", "No such panel.")
         return
     channel = msg["channel"]
+    if channel == "renderer":
+        preference = msg.get("value")
+        try:
+            if not isinstance(preference, str):
+                raise ValueError
+            set_renderer_preference(
+                hass, entry, preference, _renderer_order(hass, entry)
+            )
+        except ValueError:
+            connection.send_error(msg["id"], "invalid_renderer", "Unavailable renderer")
+            return
+        async_sidebar_changed(hass, "renderer")
+        connection.send_result(msg["id"], _renderer_menu(hass, entry))
+        return
+    if channel == "shelly_overlay":
+        if not has_shelly_launcher(entry):
+            connection.send_error(
+                msg["id"], "not_supported", "This panel has no such control."
+            )
+            return
+        raw = msg.get("value")
+        authorize = False
+        if isinstance(raw, dict):
+            choice = raw.get("value")
+            authorize = raw.get("authorize") is True
+        else:
+            choice = raw
+        if not isinstance(choice, str) or choice not in SHELLY_OVERLAY_CHOICES:
+            connection.send_error(
+                msg["id"], "invalid_format", "Expected hidden or shown."
+            )
+            return
+        result = await async_apply_shelly_overlay(
+            hass,
+            entry,
+            show=(choice == SHELLY_OVERLAY_SHOWN),
+            authorize=authorize,
+        )
+        if result.needs_adb_authorization:
+            connection.send_error(
+                msg["id"],
+                "adb_authorization_required",
+                "Approve Home Assistant on the panel first.",
+            )
+            return
+        if not result.applied:
+            connection.send_error(
+                msg["id"],
+                result.error or "shelly_overlay_failed",
+                "Could not update Shelly's buttons on this panel.",
+            )
+            return
+        current = hass.config_entries.async_get_entry(entry.entry_id)
+        connection.send_result(
+            msg["id"],
+            None if current is None else _shelly_overlay_menu(current),
+        )
+        return
     session = async_get_sessions(hass).get(entry.entry_id)
     if channel == DASHBOARD_OR_RELOAD and session is not None:
         # An app that states its screen access also takes the combined action;
@@ -489,8 +626,6 @@ async def _remote_action(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], action: str
 ) -> None:
     """Run one of the panel's remote actions and answer when the panel has taken it."""
-    from .ui_relay import async_browser_manage
-
     try:
         outcome, _ = await async_browser_manage(
             hass, connection, msg["entry_id"], "action", {"a": action}
@@ -528,9 +663,6 @@ async def ws_overview_screen(
     A tap is sent once. Its outcome can be unknown (the panel's answer was
     lost); the browser then asks for a plain screenshot, never the tap again.
     """
-    # Imported here: the relay registers its own commands and reads the bundle store.
-    from .ui_relay import async_browser_manage
-
     tap = msg.get("tap")
     # A dialog opened before the panel reconnected may still offer taps: the
     # panel's current hello decides, and one that says it cannot take taps

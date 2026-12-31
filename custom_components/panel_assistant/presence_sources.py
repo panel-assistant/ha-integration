@@ -71,8 +71,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     EventStateChangedData,
     async_call_later,
+    async_track_state_added_domain,
     async_track_state_change_event,
 )
+from homeassistant.helpers.json import json_bytes
 from homeassistant.helpers.recorder import DATA_INSTANCE, get_instance
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
@@ -95,6 +97,7 @@ from .transport_protocol import (
     ERR_INVALID_VALUE,
     ERR_PANEL_UNAVAILABLE,
     ERR_SESSION_UNKNOWN,
+    MAX_PANEL_FRAME_BYTES,
     OUTCOME_APPLIED,
 )
 from .transport_sessions import (
@@ -357,7 +360,10 @@ class PresenceSources:
         return ("area", area_id) if area_id is not None else None
 
     def _area(self, entry_id: str, override: str | None) -> str | None:
-        """The named Area when one matches, else the panel device's Area."""
+        """The panel device's Area, or the one an app before 1.1.0-rc2 names.
+
+        Later apps name none. The name goes when 1.0 apps are no longer served.
+        """
         if override and override.casefold() != "null":
             wanted = override.casefold()
             for area in ar.async_get(self._hass).async_list_areas():
@@ -854,14 +860,21 @@ class PresenceSources:
         if not await _async_recorder_ready(self._hass):
             raise HomeAssistantError("history_unavailable")
 
-        def job() -> tuple[dict[str, list[tuple[int, str]]], int, float]:
+        def job() -> tuple[dict[str, Any], int, float]:
             began = time.monotonic()
             changes = _changes(self._hass, entity_ids, start, end)
             rows = sum(len(rows) for rows in changes.values())
             out = {
-                entity_id: pe.transitions(rows, start)
-                for entity_id, rows in changes.items()
+                "start": start,
+                "end": end,
+                "transitions": {
+                    entity_id: pe.transitions(rows, start)
+                    for entity_id, rows in changes.items()
+                },
             }
+            # 1 KiB is ample for the message around the result.
+            if len(json_bytes(out)) > MAX_PANEL_FRAME_BYTES - 1024:
+                raise _HistoryLimitError
             return out, rows, time.monotonic() - began
 
         try:
@@ -874,14 +887,7 @@ class PresenceSources:
             raise HomeAssistantError("history_unavailable") from err
         self._account(len(entity_ids), rows, seconds)
         self.stats.history_reads += 1
-        return {
-            "start": start,
-            "end": end,
-            "transitions": {
-                entity_id: [[at, value] for at, value in changes]
-                for entity_id, changes in found.items()
-            },
-        }
+        return found
 
     # -- lifetime ------------------------------------------------------------
 
@@ -913,11 +919,21 @@ class PresenceSources:
                 if self._debouncer is not None:
                     self._debouncer.async_schedule_call()
 
+            @callback
+            def sensor_added(event: Event[EventStateChangedData]) -> None:
+                # On older Cores (2026.9 and before) an enabled sensor's first
+                # state comes when its integration reloads, long after the
+                # registry's quiet period.
+                state = event.data["new_state"]
+                if state is not None and _device_class(state) in PRESENCE_CLASSES:
+                    self.schedule_reproject()
+
             bus = hass.bus
             self._unsubscribe = [
                 bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, registry_changed),
                 bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, registry_changed),
                 bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, registry_changed),
+                async_track_state_added_domain(hass, "binary_sensor", sensor_added),
             ]
 
             @callback

@@ -27,6 +27,7 @@ from aiohttp import (
     ConnectionTimeoutError,
 )
 from aiohttp.client_reqrep import ConnectionKey
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -37,9 +38,9 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     NoAnswerError,
 )
 from custom_components.panel_assistant.const import DOMAIN
@@ -352,7 +353,7 @@ async def test_rename_and_unload_push_the_list(
         ("profiles", False),
         ("profiles.managed_status", False),
         ("profiles.schema", False),
-        ("settings.read", False),
+        ("config.values", False),
     ],
 )
 async def test_a_request_that_may_change_the_catalogue_moves_its_revision(
@@ -405,6 +406,20 @@ async def test_tab_settings_send_a_notice_naming_the_tab(
     )
     assert (await other.receive_json())["success"]
     assert await _events(hass, client) == [{"kind": "changed", "topic": "search"}]
+
+
+async def test_a_notification_raised_or_dismissed_sends_its_notice(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    notice = [{"kind": "changed", "topic": "notifications"}]
+
+    persistent_notification.async_create(hass, "Hello", notification_id="one")
+    persistent_notification.async_create(hass, "Hello again", notification_id="one")
+    assert await _events(hass, client) == notice, "a burst is one event"
+    persistent_notification.async_dismiss(hass, "one")
+    assert await _events(hass, client) == notice
 
 
 async def test_a_profile_library_change_sends_the_profiles_notice(
@@ -542,14 +557,21 @@ async def test_sidebar_follows_the_repository_switch_when_it_is_enabled_or_remov
     assert await _events(hass, client) == [snapshot("unknown", repository)]
 
 
-async def test_unsubscribing_ends_the_pushes(
+async def test_unsubscribing_ends_the_pushes_and_says_so_first(
     hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
 ) -> None:
+    """After a reconnect another part of the page can end the list by its number.
+
+    The frontend's connection forgets a subscription on the answer to its end, so
+    the sidebar hears only what comes before that answer.
+    """
     client = await _subscribe(hass, hass_ws_client)
     await _events(hass, client)
     await client.send_json_auto_id(
         {"type": "unsubscribe_events", "subscription": client.subscription}
     )
+    last = await client.receive_json()
+    assert (last["id"], last["event"]) == (client.subscription, {"kind": "ended"})
     assert (await client.receive_json())["success"]
     await _poll(hass, entry, {STORED: CannotConnectError()})
     assert await _events(hass, client) == []
@@ -660,3 +682,42 @@ async def test_a_catalogue_change_the_worker_reads_moves_that_panels_revision(
     assert [e["panels"][0]["catalog"] for e in events if e["kind"] == "panels"] == [
         before + 1
     ]
+
+
+async def test_sidebar_setup_drafts(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """Only a completed panel offers a discussion and the existing owner draft."""
+    from urllib.parse import parse_qs, urlsplit
+
+    from custom_components.panel_assistant.const import INTEGRATION_VERSION
+    from custom_components.panel_assistant.owner_report import owner_report_issue_url
+    from custom_components.panel_assistant.status import PanelDevice
+
+    ws = await _subscribe(hass, hass_ws_client)
+    assert "setup_feedback" not in _only_panels(await _events(hass, ws))[0]
+    coordinator = entry.runtime_data.coordinator
+    coordinator.data = replace(
+        coordinator.data,
+        status=replace(
+            STATUS,
+            device_setup_complete=True,
+            panel_assistant_device=PanelDevice(name="Kitchen", model="Pro & XL"),
+        ),
+    )
+    with patch.object(type(coordinator), "reports_device_setup_complete", True):
+        coordinator.async_update_listeners()
+        links = _only_panels(await _events(hass, ws))[0]["setup_feedback"]
+    assert links["report"] == owner_report_issue_url(coordinator.data)
+    url = urlsplit(links["discussion"])
+    assert url._replace(query="").geturl() == (
+        "https://github.com/panel-assistant/ha-integration/discussions/new"
+    )
+    assert parse_qs(url.query) == {
+        "category": ["general"],
+        "title": ["My Pro & XL setup"],
+        "body": [
+            f"Panel model: Pro & XL\nPanel Assistant: {INTEGRATION_VERSION}"
+            f"\nApp: {HEALTH.version}"
+        ],
+    }

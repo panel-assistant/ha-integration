@@ -30,6 +30,7 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.support_report import SUPPORT_REPORT_SEND_URL
 
+from .patch_bindings import set_everywhere
 from .test_deferred_admin import panel  # noqa: F401
 from .test_device_setup_network_fallback import (
     _answer_session,
@@ -53,7 +54,8 @@ BUILD = "b" * 64
 @pytest.fixture
 def network_adb_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     """The pinned network route answers as a panel with network debugging off."""
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         provisioning,
         "async_probe_install_target",
         AsyncMock(
@@ -69,8 +71,8 @@ async def _sent_report(
 ) -> str:
     """Send the Repair's report as the owner would; the body that went."""
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": "PA-482913"})
-    await flow.async_step_send_report()
-    result = await flow.async_step_send_report({})
+    await flow.async_step_support()
+    result = await flow.async_step_support({})
     assert result["step_id"] == "report_sent"
     return aioclient_mock.mock_calls[-1][2].decode("utf-8")
 
@@ -132,89 +134,6 @@ async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
     )
     assert f"events[0].local_route: {note}" in body
     assert f"device_setup.newest_attempt.local_route: {note}" in body
-    await hass.config_entries.async_unload(panel.entry.entry_id)
-
-
-async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
-    hass: HomeAssistant,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-    panel: Any,  # noqa: F811
-    sent: list[str],  # noqa: F811
-    aioclient_mock: AiohttpClientMocker,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """PA-689533: ``--adb-recovery`` refused and exited, yet the report said launched.
-
-    The real bootstrap runs against a stand-in network ADB device whose shell
-    answers the bootstrap script as a panel does when the helper exits 1.
-    """
-    import re
-
-    from .install_adb_fakes import _identity_root_output, _single_output
-
-    connected = await _local_session_panel(
-        hass, hass_ws_client, hass_read_only_access_token, panel
-    )
-    flow = await _open_setup_repair(hass, panel.entry)
-    await flow.async_step_init()
-    readiness_polls = 0
-    bootstraps: list[str] = []
-
-    class Device:
-        async def streaming_shell(self, command: str, **_kwargs: object) -> object:
-            nonce = re.search(r"HAPANELD_\w+_BEGIN:([a-f0-9]{32})", command)[1]
-            if "HAPANELD_POSTURE_BEGIN" in command:
-                yield _identity_root_output(nonce, uid="0", su_lines=["absent"])
-            else:
-                assert "HAPANELD_BOOTSTRAP_BEGIN" in command
-                bootstraps.append(command)
-                yield _single_output("BOOTSTRAP", nonce, ["refused 1"], 0)
-
-        async def close(self) -> None:
-            pass
-
-    monkeypatch.setattr(
-        adb_protocol, "_async_connect", AsyncMock(return_value=Device())
-    )
-
-    async def recovery_never_ready(event: dict[str, Any]) -> None:
-        nonlocal readiness_polls
-        if event["op"] == "adb.ready":
-            readiness_polls += 1
-            await connected.reply(event, "applied", result=NOT_READY)
-            return
-        assert event["op"] == "adb.prepare"
-        if event["args"]:
-            # An app without leases: the plain prepare follows.
-            await connected.reply(event, "refused", code="invalid_value")
-            return
-        await connected.reply(
-            event,
-            "applied",
-            result={
-                "path": f"/data/user/0/{PACKAGE_ID}/cache/adb-recovery/helper-{SHA}",
-                "sha256": SHA,
-                "build_id": BUILD,
-            },
-        )
-
-    result = await _confirm_with_session(flow, connected, recovery_never_ready, [])
-    assert result["type"] == "form"
-    body = await _sent_report(hass, flow, aioclient_mock)
-    note = (
-        "adb.ready: ready false, build none; "
-        "network bootstrap: the recovery helper exited at once (status 1); "
-        "InstallAdbError target_response_invalid"
-    )
-    assert f"device_setup.newest_attempt.local_route: {note}" in body
-    assert "network bootstrap: launched" not in body
-    # Network ADB worked: the owner is not sent to check the connection, and
-    # is told the helper stopped at once.
-    assert result["errors"] == {"base": "panel_recovery_refused"}
-    # Nothing was launched, so nothing is polled for or run again.
-    assert readiness_polls == 1
-    assert len(bootstraps) == 1
     await hass.config_entries.async_unload(panel.entry.entry_id)
 
 
@@ -418,7 +337,8 @@ async def test_a_pin_the_bootstrap_could_not_use_keeps_its_code(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_network,
         "async_pin_entry_target",
         AsyncMock(

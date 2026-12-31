@@ -8,7 +8,7 @@ from contextlib import suppress
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from adb_shell import constants as adb_constants
@@ -37,33 +37,43 @@ from custom_components.panel_assistant.client import (
     HaPaneldClient,
     parse_health_response,
 )
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    RequestRefusedError,
+)
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
+    SETUP_PATH,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.diagnostics import panel_report_section
 from custom_components.panel_assistant.entry_issues import async_reconcile_issues
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 from custom_components.panel_assistant.install_jobs import async_get_install_job_manager
+from custom_components.panel_assistant.issue_ids import (
+    adb_authorization_issue_id,
+    panel_failure_issue_id,
+)
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
-    adb_authorization_issue_id,
     async_record_apk_submission,
     async_record_update_failure,
-    async_setup_update_pending,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_errors import (
     PanelInstallFailureError,
 )
+from custom_components.panel_assistant.webview import parse_webview
 
+from .patch_bindings import set_everywhere
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import (
     RECORDED,
@@ -82,6 +92,10 @@ from .test_provisioning import (
 )
 from .test_repair_links import repair_text_as_read
 from .test_transport import WsClientFactory, _receive
+
+# Before any fixture replaces it.
+_PROBE_INSTALL_TARGET = provisioning.async_probe_install_target
+_REAL_SETUP_STATE = HaPaneldClient.async_get_setup_state
 
 
 async def _prepare_repair(panel: Any) -> str:  # noqa: F811
@@ -170,6 +184,125 @@ async def test_submit_names_the_blocker_and_keeps_the_repair(
         assert panel.state.connections == 0
     assert CONF_DEVICE_SETUP_OWED in entry.data
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+
+def _setup_answers(*, complete: bool, proof: str) -> bytes:
+    """What the app answers on /api/v1/setup, below the engine floor or not."""
+    old = {"stage": "renderer", "status": "unknown", "detail": "webview_too_old"}
+    return json.dumps(
+        {
+            "complete": complete,
+            "needs_user": not complete,
+            "handover": {"supported": True, "alternates": True},
+            "steps": [
+                old,
+                {"stage": "render_proof", "status": "unknown", "detail": proof},
+            ],
+        }
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    ("outcome", "answers", "engine_blocked"),
+    [
+        # The WebView has no bridge: the status says so, whatever else answers.
+        ("bridge_unavailable", CannotConnectError(), True),
+        # It has the bridge but is below the floor, so the dashboard never
+        # connects: only the panel's setup answers name it.
+        ("ok", _setup_answers(complete=True, proof="webview_too_old"), True),
+        # A question is still open: finishing setup on the panel is the advice.
+        (
+            "ok",
+            _setup_answers(complete=False, proof="prerequisites_missing"),
+            False,
+        ),
+        ("ok", _setup_answers(complete=False, proof="webview_too_old"), False),
+        ("ok", _setup_answers(complete=True, proof="user_attested"), False),
+        ("ok", b'{"complete": true, "steps": [null, "x"]}', False),
+        ("ok", CannotConnectError(), False),
+        ("ok", RequestRefusedError(403, "REST API is off"), False),
+        ("ok", b"<html>not json", False),
+    ],
+    ids=[
+        "no-bridge",
+        "below-floor",
+        "question-open",
+        "question-open-below-floor",
+        "attested",
+        "malformed-steps",
+        "silent",
+        "refused",
+        "not-json",
+    ],
+)
+async def test_a_repair_waiting_on_an_old_webview_names_the_browser_engine(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    outcome: str,
+    answers: bytes | Exception,
+    engine_blocked: bool,
+) -> None:
+    """The panel's setup cannot end while its WebView cannot open the dashboard."""
+    issue_id = await _prepare_repair(panel)
+    monkeypatch.setattr(HaPaneldClient, "async_get_setup_state", _REAL_SETUP_STATE)
+    read = HaPaneldClient._async_get_bounded
+
+    async def answer(self: Any, url: Any, *args: Any, **kwargs: Any) -> bytes:
+        if url.path != SETUP_PATH:
+            return await read(self, url, *args, **kwargs)
+        if isinstance(answers, Exception):
+            raise answers
+        return answers
+
+    monkeypatch.setattr(HaPaneldClient, "_async_get_bounded", answer)
+    panel.state.health = replace(panel.state.health, setup_complete=False)
+    status = PanelStatus(
+        warning_count=0,
+        capability_count=0,
+        renderer={"outcome": outcome},
+        webview=parse_webview(
+            {
+                "schema": 1,
+                "supported": True,
+                "eligible": False,
+                "reason": "signer_mismatch",
+                "provider": {
+                    "version_name": "83.0.4103.120 (vendor)",
+                    "signer_sha256": ["e" * 64, "not a certificate"],
+                },
+                "candidate": None,
+                "transaction": None,
+            }
+        ),
+    )
+    with patch.object(HaPaneldClient, "async_get_status", return_value=status):
+        await panel.coordinator.async_refresh()
+        client = await hass_client()
+        response = await client.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+        menu = await response.json()
+        assert menu["step_id"] == ("browser_engine" if engine_blocked else "init")
+        assert menu["menu_options"] == ["confirm_setup", "support", "stop_asking"]
+        assert menu["description_placeholders"].get("webview") == (
+            "WebView 83.0.4103.120 (vendor)" if engine_blocked else None
+        )
+        # The report the developer gets, and the copy for pasting in public.
+        for redact in (True, False):
+            report = panel_report_section(
+                panel.hass, panel.entry.entry_id, redact=redact
+            )
+            reported = report["status"]["webview"]
+            assert reported["provider_version"] == "83.0.4103.120 (vendor)"
+            assert list(reported["provider_signers"]) == ["e" * 64]
+        url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+        await client.post(url, json={"next_step_id": "confirm_setup"})
+        result = await (await client.post(url, json={})).json()
+    assert result["errors"] == {
+        "base": "panel_browser_engine" if engine_blocked else "panel_setup_incomplete"
+    }
+    assert ir.async_get(panel.hass).async_get_issue(DOMAIN, issue_id) is not None
 
 
 @pytest.mark.parametrize("caller", ["repair", "operation"])
@@ -280,13 +413,17 @@ async def _stand_in_for_untrusted_shelly(
             return refused
         return installed
 
-    monkeypatch.setattr(provisioning, "async_probe_install_target", probe)
-    monkeypatch.setattr(config_flow, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, config_flow, "async_probe_install_target", probe)
     credential = await adb_credentials.async_get_durable_adb_credential(panel.hass)
-    monkeypatch.setattr(
-        config_flow, "async_get_adb_credential", AsyncMock(return_value=credential)
+    set_everywhere(
+        monkeypatch,
+        config_flow,
+        "async_get_adb_credential",
+        AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         config_flow,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
@@ -440,7 +577,9 @@ async def test_stop_asking_during_adb_progress_prevents_an_unstarted_key_offer(
         await resume.wait()
         return await get_credential(hass)
 
-    monkeypatch.setattr(config_flow, "async_get_adb_credential", paused_credential)
+    set_everywhere(
+        monkeypatch, config_flow, "async_get_adb_credential", paused_credential
+    )
     response = await client.post(url, json={})
     assert response.status == 200
     assert (await response.json())["step_id"] == "authorize_adb"
@@ -505,20 +644,25 @@ async def test_stop_asking_during_adb_handshake_prevents_public_key_packet(
 
     # Restore the real preflight that the panel fixture replaces. Both the
     # passive probe and the explicit wait now run through adb_shell.
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         provisioning,
         "async_probe_install_target",
-        config_flow.async_probe_install_target,
+        _PROBE_INSTALL_TARGET,
     )
     monkeypatch.setattr(asyncio, "open_connection", open_connection)
     credential = adb_credentials.AdbCredential(adb_signer, "key")
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
-        config_flow, "async_get_adb_credential", AsyncMock(return_value=credential)
+    set_everywhere(
+        monkeypatch,
+        config_flow,
+        "async_get_adb_credential",
+        AsyncMock(return_value=credential),
     )
 
     response = await client.post(url, json={})
@@ -603,8 +747,8 @@ async def test_unauthorized_result_after_stop_asking_does_not_raise_another_repa
         )
 
     if unauthorized_result == "probe":
-        monkeypatch.setattr(
-            provisioning, "async_probe_install_target", unauthorized_probe
+        set_everywhere(
+            monkeypatch, provisioning, "async_probe_install_target", unauthorized_probe
         )
     else:
         monkeypatch.setattr(adb_protocol, "_async_connect", unauthorized_connect)
@@ -730,7 +874,9 @@ async def test_submit_settles_native_completion_seen_during_preflight(
         )
     )
     monkeypatch.setattr(local_adb, "async_target", local_target)
-    monkeypatch.setattr(provisioning, "async_probe_install_target", unauthorized)
+    set_everywhere(
+        monkeypatch, provisioning, "async_probe_install_target", unauthorized
+    )
     issue_id = device_setup.device_setup_issue_id(entry.entry_id)
     adb_issue = adb_authorization_issue_id(entry.entry_id)
     registry = ir.async_get(hass)
@@ -1133,6 +1279,9 @@ async def test_stop_asking_disallows_late_adb_recover(
 
 
 @pytest.mark.parametrize(
+    "newest", [3, 4], ids=["runs-the-newest", "newer-release-published"]
+)
+@pytest.mark.parametrize(
     "clear_report", [False, True], ids=["visible-control", "cleared"]
 )
 async def test_successor_completion_after_update_report_dismissal(
@@ -1143,8 +1292,12 @@ async def test_successor_completion_after_update_report_dismissal(
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     clear_report: bool,
+    newest: int,
 ) -> None:
-    """A fresh signed successor can settle the pending APK after Clear error."""
+    """A fresh signed successor can settle the pending APK after Clear error.
+
+    So can one that is no longer the newest, when an update sent it here.
+    """
     assert await async_setup_component(hass, "repairs", {})
     _prepare(panel, "updated_elsewhere")
     panel.state.health = replace(panel.state.health, panel_id="alpha")
@@ -1153,7 +1306,7 @@ async def test_successor_completion_after_update_report_dismissal(
         entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE}
     )
     await _set_up(hass, entry)
-    _verified_successor_feed(hass, monkeypatch)
+    _verified_successor_feed(hass, monkeypatch, newest)
     runtime_coordinator = entry.runtime_data.coordinator
     connected = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, MANAGED
@@ -1191,6 +1344,13 @@ async def test_successor_completion_after_update_report_dismissal(
     responder = asyncio.create_task(respond())
     try:
         failure_issue = await _record_unknown_update(hass, entry)
+        if newest != 3:
+            sent = ReleaseArtifact(
+                "build-3", "1.0.0", "panel.apk", "https://example.test/3", "3" * 64
+            )
+            await async_record_apk_submission(
+                hass, entry.entry_id, "1.0.0 build 3", sent
+            )
         setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
         assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is not None
         client = await hass_client()
@@ -1224,10 +1384,10 @@ async def test_successor_completion_after_update_report_dismissal(
 
 
 def _verified_successor_feed(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, newest: int = 3
 ) -> None:
     candidate = FeedBuild(
-        version_code=3,
+        version_code=newest,
         version_name="1.0.0",
         apk_url=URL("https://example.test/panel-3.apk"),
         apk_sha256="a" * 64,
@@ -1330,8 +1490,7 @@ async def _hidden_unverified_update(
         menu = await response.json()
         assert menu["menu_options"] == [
             "confirm_setup",
-            "send_report",
-            "support_report",
+            "support",
             "stop_asking",
         ]
         return

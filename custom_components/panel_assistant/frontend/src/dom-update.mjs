@@ -22,9 +22,16 @@ export function setDisabled(element, disabled) {
   if (element.disabled !== Boolean(disabled)) element.disabled = Boolean(disabled);
 }
 
+// Makes these the list's children, in this order. Only those that went, came or moved are written: taking a kept
+// one out, even to put it straight back, would drop its focus and close its open menu.
+export function place(list, elements) {
+  const shown = new Set(elements);
+  for (const element of Array.from(list.children)) if (!shown.has(element)) list.removeChild(element);
+  elements.forEach((element, index) => { if (list.children[index] !== element) list.insertBefore(element, list.children[index] ?? null); });
+}
+
 // Keyed rows: a row whose key and signature are unchanged is kept as it is; a new or changed one is built.
 // Each row carries its current item as row.item, so a kept row's handlers act on the data now shown.
-// Nothing is written when the kept rows are already the list's children in order.
 export function keyedRows(list, items, key, signature, build) {
   const held = new Map();
   for (const row of list.children) if (row.rowKey !== undefined) held.set(row.rowKey, row);
@@ -41,7 +48,6 @@ export function keyedRows(list, items, key, signature, build) {
     row.item = item;
     return row;
   });
-  const current = Array.from(list.children);
-  if (current.length !== rows.length || rows.some((row, index) => current[index] !== row)) list.replaceChildren(...rows);
+  place(list, rows);
   return rows;
 }

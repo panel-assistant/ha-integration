@@ -6,7 +6,7 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from homeassistant.components import websocket_api
+from homeassistant.components import frontend, websocket_api
 from homeassistant.helpers import instance_id
 
 from custom_components.panel_assistant.entity_filter_runtime import (
@@ -19,7 +19,12 @@ from custom_components.panel_assistant.transport_sessions import (
     session_manages,
 )
 from tests import test_entity_filter_runtime as callers
-from tests.test_entity_filter_documents import _config, _save, _settle
+from tests.test_entity_filter_documents import (
+    _config,
+    _create_dashboard,
+    _save,
+    _settle,
+)
 from tests.test_entity_filter_handover import (
     HandoverPeer,
     _canonical,
@@ -27,8 +32,10 @@ from tests.test_entity_filter_handover import (
     _document_and_store,
 )
 from tests.test_entity_filter_handover_delivery import _pause_payload, _quiet
+from tests.test_entity_filter_seed import _yes
 from tests.test_entity_filter_shadow_transport import ShadowPeer
 from tests.test_management import HEALTH_LINE, STATUS_BODY
+from tests.test_transport import WsClientFactory
 
 entry = callers.entry
 forced_socket_cleanup = callers.forced_socket_cleanup
@@ -254,6 +261,67 @@ def _render_dependent_config() -> dict[str, Any]:
         {"type": "custom:auto-entities", "filter": {"template": "{{ states | list }}"}}
     )
     return config
+
+
+@pytest.mark.parametrize("linked", [False, True])
+async def test_generated_home_cannot_authorize_a_partial_first_set(
+    first_set_peer: HandoverPeer, hass_read_only_user: Any, linked: bool
+) -> None:
+    """The built-in Home page has no saved Lovelace configuration."""
+    peer = first_set_peer
+    _configure_first_set(peer, "held")
+    if not frontend.async_panel_exists(peer.hass, "home"):
+        frontend.async_register_built_in_panel(peer.hass, "home")
+    if linked:
+        await _save(peer.hass, _config("light.first", navigation="/home"))
+    else:
+        await peer.service.async_set_panel_scope(
+            peer.entry.entry_id, "/home", hass_read_only_user.id
+        )
+    await _settle(peer.hass)
+    scope = peer.service.diagnostics()["scopes"][peer.entry.entry_id]
+    assert set(scope) == ({"lovelace", "home"} if linked else {"home"})
+    home = await peer.service.async_get_document("home")
+    assert [item["type"] for item in home["findings"]] == ["runtime_coverage"]
+    assert (await peer.finish(peer.start())).reason == "first_set_audit_required"
+    assert await _select_and_settle(peer) == []
+
+
+@pytest.mark.parametrize("dashboard", ["lovelace", "dashboard-areas"])
+async def test_saved_areas_pin_cannot_authorize_a_partial_first_set(
+    first_set_peer: HandoverPeer, hass_ws_client: WsClientFactory, dashboard: str
+) -> None:
+    """A pin cannot prove coverage of generated cards, even behind a link."""
+    peer = first_set_peer
+    areas = {"strategy": {"type": "areas"}}
+    if dashboard == "lovelace":
+        await _save(peer.hass, areas)
+    else:
+        admin = await hass_ws_client(peer.hass)
+        await _create_dashboard(peer.hass, admin, dashboard, "light.second")
+        await admin.close()
+        await _save(peer.hass, areas, dashboard)
+        await _save(peer.hass, _config("light.first", navigation=f"/{dashboard}"))
+    await _settle(peer.hass)
+    document = await peer.service.async_get_document(dashboard)
+    await peer.service.manual.async_set_manual_mode(
+        dashboard,
+        "light.second",
+        "pinned",
+        incarnation=document["incarnation"],
+        edit_revision=document["edit_revision"],
+        actor_id="central-admin",
+        authorize=_yes,
+    )
+    await _first_native_status(peer, "unfiltered")
+    await _settle(peer.hass)
+    before = await peer.service.async_get_document(dashboard)
+    assert before["effective"] == ["light.second"]
+    assert [row["type"] for row in before["findings"]] == ["runtime_coverage"]
+    prepared = await peer.finish(peer.start())
+    assert prepared.reason == "first_set_audit_required"
+    assert await _select_and_settle(peer) == []
+    assert await peer.service.async_get_document(dashboard) == before
 
 
 async def test_selected_runtime_refuses_render_dependent_first_set_without_audit(

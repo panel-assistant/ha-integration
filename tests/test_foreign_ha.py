@@ -1,6 +1,8 @@
 """A saved foreign account is an advisory, never permission to move a panel."""
 
 import asyncio
+import json
+from collections.abc import Generator
 from datetime import timedelta
 from ipaddress import ip_address
 from types import SimpleNamespace
@@ -16,12 +18,22 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant import loader
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import instance_id
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import (
+    CLIENT_ID,
+    MockConfigEntry,
+    MockUser,
+    async_fire_time_changed,
+    async_test_home_assistant,
+)
 from pytest_socket import socket_allow_hosts
 from yarl import URL
 
@@ -31,9 +43,10 @@ from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMA
 from custom_components.panel_assistant.foreign_ha import (
     async_connected_to_other_ha,
     async_raise_foreign_ha_issue,
-    foreign_ha_issue_id,
 )
 from custom_components.panel_assistant.ha_url import DATA_INSTANCE_ID
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
+from custom_components.panel_assistant.status import parse_status_response
 from custom_components.panel_assistant.transport_binding import (
     async_raise_binding_issue,
     async_record_binding_request,
@@ -48,15 +61,23 @@ from .config_flow_helpers import (
     install_network_pin,  # noqa: F401
     install_release_catalog,  # noqa: F401
 )
+from .patch_bindings import patch_everywhere
 from .test_availability import STATUS_ENTITY, _connect, _load
-from .test_cannot_reach_home_assistant import SAVED, _repairs, _status, _warnings
-from .test_transport import DID, _hello, _open, _send
+from .test_cannot_reach_home_assistant import (
+    SAVED,
+    _polls,
+    _repairs,
+    _status,
+    _warnings,
+)
+from .test_transport import DID, HEALTH, STATUS, _hello, _open, _send
 
 OWN_ID = "1" * 32
 OTHER_ID = "2" * 32
 PANEL_CONFIG = "http://192.168.1.23:8888/api/v1/config?saved_account=1"
 OTHER_ORIGIN = "https://another-ha.example"
 IDENTITY = OTHER_ORIGIN + "/api/panel_assistant/instance"
+PANEL_CLIENT = "custom_components.panel_assistant.client.HaPaneldClient"
 
 
 def _config(url=OTHER_ORIGIN, configured=True):
@@ -103,7 +124,9 @@ async def test_saved_server_is_compared_by_identity_without_a_write(
     aioclient_mock.get(PANEL_CONFIG, json=_config(saved_url))
     aioclient_mock.get(IDENTITY, json={"instance_id": identity})
 
-    assert await async_connected_to_other_ha(hass, _client(hass)) is expected
+    assert await async_connected_to_other_ha(hass, _client(hass)) == (
+        OTHER_ORIGIN if expected else None
+    )
     assert [request[0] for request in aioclient_mock.mock_calls] == ["GET", "GET"]
     assert (await _client(hass).async_get_configured_ha_url()) == saved_url
 
@@ -118,7 +141,7 @@ async def test_authenticated_local_binding_question_retires_foreign_warning(
         data={CONF_ADDRESS: "192.168.1.23"},
     )
     entry.add_to_hass(hass)
-    assert async_raise_foreign_ha_issue(hass, entry) is True
+    assert async_raise_foreign_ha_issue(hass, entry, OTHER_ORIGIN) is True
     registry = ir.async_get(hass)
     assert (
         registry.async_get_issue(DOMAIN, foreign_ha_issue_id(entry.entry_id))
@@ -141,7 +164,7 @@ async def test_loaded_device_warning_clears_on_session_and_unload(
     hass_read_only_access_token,
 ) -> None:
     entry = await _load(hass, hass_read_only_user.id)
-    assert async_raise_foreign_ha_issue(hass, entry) is True
+    assert async_raise_foreign_ha_issue(hass, entry, OTHER_ORIGIN) is True
     await hass.async_block_till_done()
     assert hass.states.get(STATUS_ENTITY).state == "another_home_assistant"
 
@@ -156,7 +179,7 @@ async def test_loaded_device_warning_clears_on_session_and_unload(
     assert hass.states.get(STATUS_ENTITY).state == "online"
     assert registry.async_get_issue(DOMAIN, foreign_ha_issue_id(entry.entry_id)) is None
 
-    assert async_raise_foreign_ha_issue(hass, entry) is True
+    assert async_raise_foreign_ha_issue(hass, entry, OTHER_ORIGIN) is True
     await hass.config_entries.async_unload(entry.entry_id)
     assert registry.async_get_issue(DOMAIN, foreign_ha_issue_id(entry.entry_id)) is None
 
@@ -184,7 +207,7 @@ async def test_missing_credentials_or_unusable_address_never_probes_a_server(
 ) -> None:
     aioclient_mock.get(PANEL_CONFIG, json=document)
     aioclient_mock.get(IDENTITY, json={"instance_id": OTHER_ID})
-    assert await async_connected_to_other_ha(hass, _client(hass)) is False
+    assert await async_connected_to_other_ha(hass, _client(hass)) is None
     assert aioclient_mock.call_count == 1
 
 
@@ -224,7 +247,7 @@ async def test_unknown_identity_is_silent_and_redirects_are_not_followed(
 ) -> None:
     aioclient_mock.get(PANEL_CONFIG, json=_config())
     aioclient_mock.get(IDENTITY, **response)
-    assert await async_connected_to_other_ha(hass, _client(hass)) is False
+    assert await async_connected_to_other_ha(hass, _client(hass)) is None
     assert aioclient_mock.call_count == 2
     assert not ir.async_get(hass).issues
 
@@ -238,7 +261,7 @@ async def test_config_failure_is_unknown_not_an_adoption_failure(
     response,
 ) -> None:
     aioclient_mock.get(PANEL_CONFIG, **response)
-    assert await async_connected_to_other_ha(hass, _client(hass)) is False
+    assert await async_connected_to_other_ha(hass, _client(hass)) is None
     assert aioclient_mock.call_count == 1
 
 
@@ -307,7 +330,9 @@ async def test_identity_probe_sends_no_credentials_and_does_not_follow_redirects
             patch("homeassistant.helpers.frame.report_usage") as report_usage,
         ):
             for _ in range(2):
-                assert await async_connected_to_other_ha(hass, client) is not redirect
+                assert await async_connected_to_other_ha(hass, client) == (
+                    None if redirect else origin
+                )
 
     # Each probe releases its own session; closing one would only report a
     # misuse to Core and leave it open ("Unclosed client session" on production).
@@ -385,7 +410,10 @@ async def test_adoption_completes_and_links_only_positive_evidence_to_device(
         assert issue is not None
         assert issue.translation_key == "another_home_assistant"
         assert_repair_links(issue)
-        assert issue.data == {"entry_id": entry.entry_id}
+        assert issue.data == {
+            "entry_id": entry.entry_id,
+            "home_assistant": OTHER_ORIGIN,
+        }
         assert issue.is_persistent is False
         assert {"panel": entry.title}.items() <= issue.translation_placeholders.items()
     else:
@@ -557,7 +585,7 @@ async def test_a_panel_that_connected_once_and_then_cannot_is_told_what_to_allow
         await hass.async_block_till_done()
 
         # The account route stays on real TCP. Stub the separate HA identity probe.
-        with patch(
+        with patch_everywhere(
             "custom_components.panel_assistant.foreign_ha.async_other_ha_serves",
             AsyncMock(return_value=False),
         ):
@@ -582,3 +610,246 @@ async def test_a_panel_that_connected_once_and_then_cannot_is_told_what_to_allow
         assert _repairs(hass, entry) == set()
         assert _status(hass, entry) == "online"
         await client.close()
+
+
+@pytest.fixture
+def panel_answers_polls() -> Generator[None]:
+    """A panel that answers its health and status, and never opens a session."""
+    executor = SimpleNamespace(async_reconcile_entry=AsyncMock())
+    with (
+        patch(f"{PANEL_CLIENT}.async_get_health", AsyncMock(return_value=HEALTH)),
+        patch(f"{PANEL_CLIENT}.async_get_status", AsyncMock(return_value=STATUS)),
+        patch(
+            "custom_components.panel_assistant.async_resume_loaded_install_jobs",
+            AsyncMock(return_value=()),
+        ),
+        patch(
+            "custom_components.panel_assistant.async_get_install_executor",
+            AsyncMock(return_value=executor),
+        ),
+    ):
+        yield
+
+
+async def _repairs_page(hass: HomeAssistant, hass_ws_client: Any) -> set[str]:
+    """The connection Repairs an administrator sees in Settings > Repairs."""
+    user = MockUser(is_owner=True).add_to_hass(hass)
+    refresh = await hass.auth.async_create_refresh_token(user, CLIENT_ID)
+    client = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
+    await client.send_json_auto_id({"type": "repairs/list_issues"})
+    answer = await client.receive_json()
+    assert answer["success"], answer
+    await client.close()
+    return {
+        issue["translation_key"]
+        for issue in answer["result"]["issues"]
+        if issue["domain"] == DOMAIN
+    }
+
+
+@pytest.mark.parametrize(
+    ("signed_in_here", "expected"),
+    [(False, "not_signed_in"), (True, "cannot_reach_home_assistant")],
+    ids=["then-signed-out", "then-signed-in-here-but-blocked"],
+)
+@pytest.mark.parametrize(
+    "other_ha_answers",
+    [False, True],
+    ids=["control-no-warning-on-adding", "warned-on-adding"],
+)
+async def test_restart_does_not_hide_why_a_panel_added_from_another_server_is_offline(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    hass_ws_client: Any,
+    aioclient_mock: Any,
+    freezer: FrozenDateTimeFactory,
+    panel_answers_polls: None,
+    other_ha_answers: bool,
+    signed_in_here: bool,
+    expected: str,
+) -> None:
+    """Adding the panel warned about the other server; a restart ends that warning.
+
+    The panel is then signed out, or signed in here on a network that stops it
+    connecting. The owner must be told that, as for any other panel. The control
+    differs only in whether the other server answered when the panel was added.
+    """
+    aioclient_mock.get(
+        PANEL_CONFIG,
+        json=_config(),
+    )
+    aioclient_mock.get(
+        IDENTITY,
+        **(
+            {"json": {"instance_id": OTHER_ID}} if other_ha_answers else {"status": 503}
+        ),
+    )
+    assert await async_setup_component(hass, "repairs", {})
+    form = await _start_step(hass, "add_panel")
+    found = await hass.config_entries.flow.async_configure(
+        form["flow_id"], {CONF_ADDRESS: "192.168.1.23"}
+    )
+    added = await _connect_found(hass, found)
+    await hass.async_block_till_done()
+    assert added["type"] is FlowResultType.CREATE_ENTRY
+    entry_id = added["result"].entry_id
+    warned = {"another_home_assistant"} if other_ha_answers else set()
+    assert await _repairs_page(hass, hass_ws_client) == warned
+
+    # Home Assistant stops without unloading its entries, and saves on the way.
+    await hass.async_stop(force=True)
+    own_id = await instance_id.async_get(hass)
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        PANEL_CONFIG,
+        json=_config(SAVED, configured=signed_in_here),
+    )
+    aioclient_mock.get(
+        f"{SAVED}/api/panel_assistant/instance", json={"instance_id": own_id}
+    )
+
+    async with async_test_home_assistant(
+        config_dir=hass.config.config_dir
+    ) as restarted:
+        restarted.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
+        # The test Core starts with empty registries; read back what was saved.
+        await ir.async_load(restarted)
+        await restarted.config_entries.async_initialize()
+        assert await async_setup_component(restarted, "repairs", {})
+        assert await async_setup_component(restarted, DOMAIN, {})
+        await restarted.async_block_till_done()
+        entry = restarted.config_entries.async_get_entry(entry_id)
+        assert entry is not None and entry.state is ConfigEntryState.LOADED
+        try:
+            for _ in range(6):
+                freezer.tick(timedelta(seconds=31))
+                async_fire_time_changed(restarted)
+                await restarted.async_block_till_done()
+
+            assert not entry.runtime_data.coordinator.connected
+            shown = await _repairs_page(restarted, hass_ws_client)
+            assert (_status(restarted, entry), shown) == (expected, {expected})
+        finally:
+            await restarted.config_entries.async_unload(entry_id)
+            await restarted.async_stop(force=True)
+
+
+HERE = "https://this-ha.example"
+CERTIFICATE_REFUSED = parse_status_response(
+    json.dumps(
+        {
+            "warnings": [],
+            "capabilities": [],
+            "panel_assistant_transport": {
+                "phase": "waiting",
+                "refusal": "transport_failure",
+            },
+            "renderer": {
+                "mode": "builtin",
+                "state": "blocked",
+                "outcome": "transport_failed",
+                "fault": "tls_trust",
+                "fault_detail": "CertificateException",
+                "transport": "https",
+                "rendered": False,
+            },
+        }
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("added_while_elsewhere", "polls_before_move"),
+    [(False, 0), (True, 6), (True, 1)],
+    ids=["added-after-move", "moved-after-add", "moved-at-once"],
+)
+@pytest.mark.parametrize(
+    ("configured", "reported", "fault", "repair"),
+    [
+        (False, STATUS, "not_signed_in", "not_signed_in"),
+        (
+            True,
+            STATUS,
+            "cannot_reach_home_assistant",
+            "cannot_reach_home_assistant",
+        ),
+        (
+            True,
+            CERTIFICATE_REFUSED,
+            "certificate_untrusted",
+            "ha_certificate_untrusted_owner",
+        ),
+    ],
+    ids=["signed-out", "session-blocked", "certificate-refused"],
+)
+async def test_a_panel_moved_here_is_told_what_stops_it_now(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    freezer: FrozenDateTimeFactory,
+    added_while_elsewhere: bool,
+    polls_before_move: int,
+    configured: bool,
+    reported: Any,
+    fault: str,
+    repair: str,
+) -> None:
+    """The add-time warning ends once the panel proves it left the other server.
+
+    The owner follows that Repair and saves this Home Assistant's address, but
+    the panel's first connection here fails. A panel added after the same move
+    is the control: it never had the warning.
+    """
+    own_id = await instance_id.async_get(hass)
+
+    def panel_saves(url: str, configured: bool) -> None:
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(PANEL_CONFIG, json=_config(url, configured))
+        aioclient_mock.get(IDENTITY, json={"instance_id": OTHER_ID})
+        aioclient_mock.get(
+            f"{HERE}/api/panel_assistant/instance", json={"instance_id": own_id}
+        )
+
+    def told(entry: Any) -> tuple[str, set[str | None]]:
+        return _status(hass, entry), {
+            issue.translation_key
+            for issue in ir.async_get(hass).issues.values()
+            if issue.domain == DOMAIN
+            and issue.active
+            and (issue.data or {}).get("entry_id") == entry.entry_id
+        }
+
+    read_status = AsyncMock(return_value=STATUS)
+    with (
+        patch.object(
+            HaPaneldClient, "async_get_health", AsyncMock(return_value=DISCOVERY_HEALTH)
+        ),
+        patch.object(HaPaneldClient, "async_get_status", read_status),
+    ):
+        if added_while_elsewhere:
+            panel_saves(OTHER_ORIGIN, True)
+        else:
+            panel_saves(HERE, configured)
+            read_status.return_value = reported
+        form = await _start_step(hass, "add_panel")
+        found = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: "192.168.1.23"}
+        )
+        result = await _connect_found(hass, found)
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        entry = result["result"]
+        await hass.async_block_till_done()
+        await _polls(hass, freezer, polls_before_move or 6)
+        if added_while_elsewhere:
+            # Right so far: the panel is still signed in to the other server.
+            assert told(entry) == ("another_home_assistant", {"another_home_assistant"})
+
+            panel_saves(HERE, configured)
+            read_status.return_value = reported
+            await _polls(hass, freezer, 6)
+            # The panel was asked again and answered with what it now holds.
+            assert any(
+                str(call[1]) == PANEL_CONFIG for call in aioclient_mock.mock_calls
+            )
+
+        assert told(entry) == (fault, {repair})

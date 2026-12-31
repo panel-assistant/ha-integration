@@ -22,7 +22,7 @@ from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
 from .entity_filter_consumption import ConsumptionReceipt
 from .entity_filter_delivery import EntityFilterDelivery, FilterDeliveryResult
 from .entity_filter_delivery_plan import PanelFilterPlan, async_plan_panel_filter
-from .entity_filter_documents import DATA_DOCUMENTS, SCOPE_LIMIT
+from .entity_filter_document_schema import SCOPE_LIMIT
 from .entity_filter_evidence import dashboard_metadata
 from .entity_filter_observations import ObservationError, validate_applied
 from .entity_filter_seed_schema import (
@@ -34,6 +34,8 @@ from .entity_filter_seed_schema import (
 )
 from .entity_filter_shadow import filter_hash
 from .entity_filter_source import source_identity
+from .entity_filter_store import DATA_DOCUMENTS
+from .runtime import async_get_filter_runtime
 from .transport_sessions import (
     DATA_TRANSPORT,
     async_get_sessions,
@@ -948,13 +950,11 @@ async def _prepare(
     ):
         raise _Unavailable("native_inventory_changed")
     if not custody_only and capture.status["applied"]["authority"] == "panel":
-        from .entity_filter_runtime import async_get_filter_runtime
-
         runtime = async_get_filter_runtime(hass)
         enrolled = runtime is not None and runtime.enrollment_configured(entry_id)
         # Every panel entry is enrolled once setup has run, so this guard holds
         # only without a runtime. An enrolled panel's render-time additions reach
-        # it as reported misses (entity_filter_delivery_plan._panel_members).
+        # it as reported misses (entity_filter_reported_misses).
         if not enrolled and policy is not None and policy[1]:
             raise _Unavailable("runtime_discovery_required")
     # Compare the complete native receipts above. Only the session user's
@@ -1041,7 +1041,7 @@ async def _prepare(
             document = await capture.service.async_get_document(dashboard)
             if document is None:
                 raise _Unavailable("document_unavailable")
-        seeded = await capture.service.async_seed_panel(
+        seeded = await capture.service.seeds.async_seed_panel(
             dashboard,
             entry_id,
             SeedInventory((snapshot,)),

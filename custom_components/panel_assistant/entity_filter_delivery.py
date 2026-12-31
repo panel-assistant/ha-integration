@@ -157,6 +157,7 @@ class EntityFilterDelivery:
         session: PanelSession,
         *,
         on_apply_outcome: Callable[[FilterApplyOutcome], None] | None = None,
+        on_answer: Callable[[], None] | None = None,
     ) -> None:
         self._hass = hass
         self._session = session
@@ -181,6 +182,7 @@ class EntityFilterDelivery:
         self._offer_count = 0
         self._last_offered_at: float | None = None
         self._on_apply_outcome = on_apply_outcome
+        self._on_answer = on_answer
 
     def _observe_apply(
         self, attempt: FilterApplyAttempt, result: FilterDeliveryResult
@@ -362,6 +364,8 @@ class EntityFilterDelivery:
                     self._observe_apply(
                         offered, _apply_result(outcome, offered.filter_hash)
                     )
+                if self._on_answer is not None:
+                    self._on_answer()
 
             def finish_unanswered() -> None:
                 if not settled:

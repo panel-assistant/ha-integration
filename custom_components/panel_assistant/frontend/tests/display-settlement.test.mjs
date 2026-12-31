@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {createInstallController} from '../src/install-controller.mjs';
 import {createUsbTransactionPorts} from '../src/usb-transaction-ports.mjs';
 import {handOverThenOpen} from '../src/release-handoff.mjs';
@@ -12,7 +13,26 @@ const launchComponent = `${PACKAGE_ID}/${PACKAGE_ID}.MainActivity`;
 const artifact = {apkSize: 1234, apkSha256: 'a'.repeat(64), versionName: '1.2.3',
   packageId: PACKAGE_ID, launchComponent};
 
-async function fixture({shelly = true, pending = true, hold = false, density = 216, ambiguous = false, unhealthy = false, homeState = 'ready', malformedStatus = false, deferred = false} = {}) {
+// The vendor's program runs unchanged. Android's own HOME key reopens the
+// vendor where the vendor is the home screen; starting any other app pauses it.
+const settleVendor = (program, home) => spawnSync('/bin/sh', ['-c', `
+paused=$(mktemp -u)
+pm() { echo package:cloud.shelly.stargate; }
+cmd() { echo '${home}'; }
+timeout() { shift; "$@"; }
+am() { case "$*" in *cloud.shelly.stargate/*) rm -f "$paused" ;; *) touch "$paused" ;; esac; echo 'Status: ok'; }
+input() { case '${home}' in cloud.shelly.stargate/*) ;; *) touch "$paused" ;; esac; }
+pidof() { echo $$; }
+wm() { echo 'Physical density: 216'; }
+settings() { echo 1; }
+dumpsys() { echo "  ACTIVITY cloud.shelly.stargate/.activities.MainActivity 1 pid=$$"
+  if [ -e "$paused" ]; then echo '    mResumed=false mStopped=true mFinished=false'
+  else echo '    mResumed=true mStopped=false mFinished=false'; fi
+  echo '    mCurrentConfig={1.0 ?mcc 216dpi }'; }
+${program}
+rm -f "$paused"`], {encoding: 'utf8', timeout: 30000}).stdout;
+
+async function fixture({shelly = true, pending = true, hold = false, density = 216, ambiguous = false, unhealthy = false, homeState = 'ready', malformedStatus = false, deferred = false, home = null} = {}) {
   let receipt = {id: 'b'.repeat(32), phase: 'healthy', target, artifact};
   let release = {kind: 'authenticated-apk-bytes', descriptor: artifact};
   let current = true, running = true, settled = false, finishSettlement;
@@ -67,6 +87,11 @@ async function fixture({shelly = true, pending = true, hold = false, density = 2
     if (step === 'VENDOR_DISPLAY_SETTLEMENT') {
       if (!shelly) { events.push('vendor-skipped'); return frame(['skipped']); }
       events.push('native-resume');
+      if (home) {
+        const body = settleVendor(command.replace(/^shell:/, ''), home);
+        settled = body.includes('\nsettled\n');
+        return shell(body);
+      }
       if (ambiguous) return frame(['error']);
       const finish = () => {
         if (pending) { running = false; pending = false; events.push('native-shutdown'); }
@@ -84,11 +109,11 @@ async function fixture({shelly = true, pending = true, hold = false, density = 2
     }
     if (step === 'READY') return frame(['8888']);
     if (step === 'PERMISSIONS_READ') return frame(['com.other/.Reader']);
-    if (step === 'PERMISSIONS_GRANT') { events.push('grants'); return frame([`home_chooser:${deferred ? 'deferred' : 'kept'}`]); }
+    if (step === 'PERMISSIONS_GRANT') { events.push('grants'); return frame([`home_chooser:${deferred ? 'deferred' : home ? 'other_home' : 'kept'}`]); }
     if (step === 'PERMISSIONS_VERIFY') return frame([
       `com.other/.Reader:${accessibilityComponentFor(launchComponent)}`, '1', 'WRITE_SETTINGS: allow',
       'SYSTEM_ALERT_WINDOW: allow', 'REQUEST_INSTALL_PACKAGES: allow', 'not_required',
-      'granted', 'granted', 'granted', `home:${homeComponentFor(launchComponent)}`, 'device:generic']);
+      'granted', 'granted', 'granted', `home:${home ?? homeComponentFor(launchComponent)}`, 'device:generic']);
     if (step === 'VENDOR') return frame(['device:other']);
     if (step === 'SETASIDE') return frame(['absent']);
     throw new Error(`unexpected command ${step}`);
@@ -241,4 +266,19 @@ test('deferred first setup settles vendor display and requires fresh app foregro
   assert.deepEqual(f.events, ['sizing-changed', 'native-resume', 'native-shutdown', 'grants', 'launch', 'health', 'home-proof']);
   const blocked = await fixture({deferred: true, homeState: 'blocked'});
   await assert.rejects(blocked.controller.completeSetup(recommendation), /health_unavailable/);
+});
+
+test('USB setup finishes beside another home screen, and names it', async () => {
+  for (const home of ['cloud.shelly.stargate/.activities.SplashActivity', 'com.example.kiosk/.HomeActivity']) {
+    for (const deferred of [true, false]) {
+      const f = await fixture({home, deferred, homeState: deferred ? 'setup' : 'ready'});
+      const result = await f.controller.completeSetup(recommendation);
+      assert.equal(result.settlement, 'settled');
+      assert.equal(result.permissions.homeLauncher, home.split('/')[0]);
+      assert.deepEqual(f.events, ['sizing-equal', 'native-resume', 'grants', 'launch', 'health', 'home-proof']);
+      // The app must still be in front when the vendor is done.
+      const covered = await fixture({home, deferred, homeState: 'blocked'});
+      await assert.rejects(covered.controller.completeSetup(recommendation), /health_unavailable/);
+    }
+  }
 });

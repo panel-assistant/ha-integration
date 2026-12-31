@@ -6,7 +6,6 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -22,6 +21,8 @@ from .entity_filter_handover import (
 )
 from .entity_filter_observations import ObservationError, validate_applied
 from .entity_filter_publication import PanelFilterPublisher
+from .entity_filter_transport import async_register_native_filter_commands
+from .runtime import DATA_FILTER_RUNTIME, async_get_filter_runtime
 from .transport_protocol import REASON_ENTRY_UNLOADED, REASON_SUPERSEDED
 from .transport_sessions import (
     DATA_TRANSPORT,
@@ -32,7 +33,6 @@ from .transport_sessions import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-DATA_FILTER_RUNTIME: Final = "entity_filter_runtime"
 
 
 @dataclass
@@ -111,10 +111,6 @@ class EntityFilterRuntime:
         self._entries[entry.entry_id] = slot
         try:
             if self._enrolls(entry.entry_id):
-                from .entity_filter_transport import (
-                    async_register_native_filter_commands,
-                )
-
                 async_register_native_filter_commands(self._hass)
                 sessions = self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
                 session = sessions.get(entry.entry_id) if sessions is not None else None
@@ -285,9 +281,6 @@ class EntityFilterRuntime:
                 if not await authorized():
                     respond(self._settings_refused("identity_or_permission_changed"))
                     return
-                # A release can finish after its original caller stopped waiting.
-                if slot.publisher.release_confirmed(session):
-                    slot.handover_required = True
                 if not enabled:
                     released = await self.async_release(
                         session.entry_id, authorize=authorized
@@ -296,6 +289,9 @@ class EntityFilterRuntime:
                         released.status == "already_sent"
                         and slot.publisher.release_confirmed(session)
                     ):
+                        # Filtering stays on. An unanswered release stays paused
+                        # until the panel answers it.
+                        slot.publisher.resume(session)
                         respond(
                             self._settings_refused(
                                 released.reason or "release_unconfirmed"
@@ -307,6 +303,8 @@ class EntityFilterRuntime:
                     or not await authorized()
                     or not slot.publisher.can_resume(session)
                 ):
+                    if not enabled:
+                        slot.publisher.resume(session)
                     respond(self._settings_refused("identity_or_permission_changed"))
                     return
                 try:
@@ -322,10 +320,13 @@ class EntityFilterRuntime:
                         return
                     result = (terminal, None)
                 if (
-                    enabled
-                    and self._settings_enabled(result[0])
-                    and await authorized()
-                    and slot.publisher.can_resume(session)
+                    (
+                        self._settings_enabled(result[0])
+                        if enabled
+                        else result[0].outcome != "applied"
+                    )
+                    # The panel answered; the page that asked may have closed.
+                    and current()
                 ):
                     slot.publisher.resume(session)
                 respond(result)
@@ -420,6 +421,9 @@ class EntityFilterRuntime:
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "target_not_commandable"
             )
+        if session is not None and slot.publisher.release_confirmed(session):
+            # A release can finish after its original caller stopped waiting.
+            slot.handover_required = True
         if slot.handover_required and applied["authority"] != "panel":
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "native_handover_status_required"
@@ -525,15 +529,6 @@ class EntityFilterRuntime:
         domain = self._hass.data.get(DOMAIN, {})
         if domain.get(DATA_FILTER_RUNTIME) is self:
             domain.pop(DATA_FILTER_RUNTIME)
-
-
-@callback
-def async_get_filter_runtime(hass: HomeAssistant) -> EntityFilterRuntime | None:
-    """Return the optional integration-owned lifecycle object."""
-    owner: EntityFilterRuntime | None = hass.data.get(DOMAIN, {}).get(
-        DATA_FILTER_RUNTIME
-    )
-    return owner
 
 
 @callback

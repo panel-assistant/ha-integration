@@ -3,7 +3,9 @@
 import asyncio
 import json
 import logging
+import ssl
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -20,9 +22,10 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
+    parse_health_response,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     DOMAIN,
@@ -31,13 +34,17 @@ from custom_components.panel_assistant.foreign_ha import async_raise_foreign_ha_
 from custom_components.panel_assistant.ha_url import DATA_INSTANCE_ID
 from custom_components.panel_assistant.status import parse_status_response
 from custom_components.panel_assistant.transport_binding import (
+    async_raise_binding_issue,
     async_record_binding_request,
 )
 from tests.test_repair_links import assert_repair_links
 
 from .test_transport import (
     DID,
+    HEALTH,
+    _hello,
     _open,
+    _send,
     entry,  # noqa: F401
 )
 
@@ -135,7 +142,7 @@ async def test_a_signed_in_panel_that_cannot_connect_is_told_what_to_allow(
             DOMAIN, f"cannot_reach_home_assistant_{entry.entry_id}"
         )
         assert issue is not None
-        # A failure Repair offers Send to the developer through its flow.
+        # A failure Repair offers Ask the developer through its flow.
         assert issue.is_fixable and not issue.is_persistent
         assert_repair_links(issue)
         strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
@@ -287,7 +294,7 @@ async def test_a_panel_known_to_be_on_another_server_keeps_that_repair_alone(
 ) -> None:
     """The Repair raised when the panel was added already says where it is."""
     aioclient_mock.get(f"{SAVED}/api/panel_assistant/instance", exc=ClientError())
-    assert async_raise_foreign_ha_issue(hass, entry)
+    assert async_raise_foreign_ha_issue(hass, entry, SAVED)
     with _saved_account(SAVED):
         await _polls(hass, freezer, 6)
 
@@ -304,6 +311,8 @@ async def test_a_panel_known_to_be_on_another_server_keeps_that_repair_alone(
         ("credential_rejected", "not_signed_in"),
         ("auth_invalid", "not_signed_in"),
         ("unknown_panel", "not_signed_in"),
+        # Refused with no Repair for an administrator to confirm it.
+        ("panel_user_mismatch", "not_signed_in"),
     ],
 )
 async def test_a_panel_that_home_assistant_answered_is_not_told_about_its_network(
@@ -392,6 +401,68 @@ async def test_a_managed_panel_whose_sign_in_was_refused_can_sign_in_at_the_pane
     )
 
 
+def _health(suffix: str) -> Any:
+    """The panel's health line with this suffix, as Panel Assistant reads it."""
+    return patch.object(
+        HaPaneldClient,
+        "async_get_health",
+        AsyncMock(
+            return_value=parse_health_response(
+                f"ha-paneld {HEALTH.version} panel={HEALTH.panel_id}"
+                f" build={HEALTH.build} cfg={HEALTH.config_hash} did={DID}"
+                f" identity=install pkg=io.panelassistant.android proto=5-5{suffix}\n"
+            )
+        ),
+    )
+
+
+async def test_a_panel_whose_sign_in_was_refused_is_not_sent_to_its_network(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The health line alone says so; a new sign-in ends it."""
+    aioclient_mock.get(f"{SAVED}/api/panel_assistant/instance", exc=ClientError())
+    with _saved_account(SAVED), _health(" ha_signin=rejected"):
+        await _polls(hass, freezer, 6)
+        assert _status(hass, entry) == "not_signed_in"
+        assert _repairs(hass, entry) == {"sign_in_refused"}
+        issue = ir.async_get(hass).async_get_issue(
+            DOMAIN, f"not_signed_in_{entry.entry_id}"
+        )
+        assert issue is not None
+        assert_repair_links(issue)
+    # An unfamiliar value is not a refusal, and costs the panel nothing.
+    with _saved_account(SAVED), _health(" ha_signin=later"):
+        await _polls(hass, freezer, 1)
+
+    assert _status(hass, entry) == "cannot_reach_home_assistant"
+    assert _repairs(hass, entry) == {"cannot_reach_home_assistant"}
+
+
+async def test_a_connected_panel_whose_sign_in_was_refused_keeps_its_controls(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """An open session outlives the sign-in: the Repair warns, the panel is online."""
+    await _open(await hass_ws_client(hass, hass_read_only_access_token))
+    with _health(" ha_signin=rejected"):
+        await _polls(hass, freezer, 1)
+        assert entry.runtime_data.coordinator.connected
+        assert _repairs(hass, entry) == {"sign_in_refused"}
+        assert _status(hass, entry) == "online"
+    with _health(""):
+        await _polls(hass, freezer, 1)
+
+    assert entry.runtime_data.coordinator.connected
+    assert _repairs(hass, entry) == set()
+
+
 async def test_a_panel_waiting_for_its_account_to_be_confirmed_is_left_to_that(
     hass: HomeAssistant,
     entry: MockConfigEntry,  # noqa: F811
@@ -413,6 +484,117 @@ async def test_a_panel_waiting_for_its_account_to_be_confirmed_is_left_to_that(
     assert _warnings(caplog) == []
     assert _repairs(hass, entry) == set()
     assert _status(hass, entry) == "online"
+
+
+@pytest.mark.parametrize("changed_account", [False, True], ids=["same", "changed"])
+async def test_a_panel_refused_for_its_new_account_gets_only_the_confirm_repair(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    hass_ws_client: Any,
+    hass_access_token: str,
+    hass_read_only_access_token: str,
+    hass_admin_user: Any,
+    changed_account: bool,
+) -> None:
+    """The owner signed the panel in again; only the administrator can help now."""
+    aioclient_mock.get(
+        f"{SAVED}/api/panel_assistant/instance",
+        json={"instance_id": hass.data[DOMAIN][DATA_INSTANCE_ID]},
+    )
+    # Connected only after the grace, so only the lost session can start it again.
+    freezer.tick(timedelta(minutes=5))
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(client)
+    await hass.async_block_till_done()
+    await client.close()
+    await hass.async_block_till_done()
+
+    transport = {"phase": "ready"}
+    if changed_account:
+        client = await hass_ws_client(hass, hass_access_token)
+        refused = await _send(client, _hello())
+        assert refused["error"]["code"] == "panel_user_mismatch"
+        await client.close()
+        transport = {"phase": "waiting", "refusal": refused["error"]["code"]}
+    else:
+        await _open(await hass_ws_client(hass, hass_read_only_access_token))
+    await hass.async_block_till_done()
+    reported = parse_status_response(
+        json.dumps(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": transport,
+            }
+        )
+    )
+
+    with (
+        _saved_account(SAVED),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=reported)
+        ),
+    ):
+        await _polls(hass, freezer, 3)
+        assert (_status(hass, entry), _repairs(hass, entry)) == ("online", set())
+        await _polls(hass, freezer, 3)
+
+    confirm = ir.async_get(hass).async_get_issue(
+        DOMAIN, f"panel_user_mismatch_{entry.entry_id}"
+    )
+    assert (confirm is not None) is changed_account
+    if confirm is not None:
+        assert confirm.data["user_id"] == hass_admin_user.id
+    # Signing in again is what the owner has just done.
+    assert (_status(hass, entry), _repairs(hass, entry)) == ("online", set())
+
+
+async def test_a_panel_that_stops_asking_for_its_new_account_is_told_what_is_wrong(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    hass_admin_user: Any,
+) -> None:
+    """The confirm Repair can outlast the request, and must not hide a later fault.
+
+    A panel between two attempts reports no refusal, which is not a fault.
+    """
+    aioclient_mock.get(
+        f"{SAVED}/api/panel_assistant/instance",
+        json={"instance_id": hass.data[DOMAIN][DATA_INSTANCE_ID]},
+    )
+
+    def reports(**transport: str) -> Any:
+        return parse_status_response(
+            json.dumps(
+                {
+                    "warnings": [],
+                    "capabilities": [],
+                    "panel_assistant_transport": transport,
+                }
+            )
+        )
+
+    asks = reports(phase="waiting", refusal="panel_user_mismatch")
+    status = AsyncMock(return_value=asks)
+    with (
+        _saved_account(SAVED),
+        patch.object(HaPaneldClient, "async_get_status", status),
+    ):
+        async_raise_binding_issue(hass, entry, hass_admin_user.id)
+        await _polls(hass, freezer, 6)
+        status.return_value = reports(phase="connecting")
+        await _polls(hass, freezer, 1)
+        assert (_status(hass, entry), _repairs(hass, entry)) == ("online", set())
+
+        status.return_value = reports(phase="waiting", refusal="transport_failure")
+        await _polls(hass, freezer, 5)
+
+    assert _status(hass, entry) == "cannot_reach_home_assistant"
+    assert _repairs(hass, entry) == {"cannot_reach_home_assistant"}
 
 
 async def test_a_panel_that_connected_once_and_then_cannot_is_told_what_to_allow(
@@ -537,3 +719,351 @@ async def test_a_panel_refusing_the_certificate_is_told_so_and_nothing_else(
         is None
     )
     assert _status(hass, entry) == "online"
+
+
+def _set_ha_tls(
+    hass: HomeAssistant, *, use_ssl: bool, minimum_version: ssl.TLSVersion | None
+) -> None:
+    """Configure the test Home Assistant instance's HTTPS TLS floor."""
+    hass.config.api = SimpleNamespace(use_ssl=use_ssl, port=8123)  # type: ignore[assignment]
+    ctx = SimpleNamespace(minimum_version=minimum_version) if use_ssl else None
+    if hass.http is None:
+        hass.http = SimpleNamespace(context=ctx)  # type: ignore[assignment]
+    else:
+        hass.http.context = ctx  # type: ignore[assignment]
+
+
+async def test_android_8_panel_on_tls_1_3_only_ha_gets_app_update_repair(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    caplog: pytest.LogCaptureFixture,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """An Android 8/9 panel stranded by TLS-1.3-only HA is told to update the app.
+
+    Controls remain withheld without a session, firewall advice is suppressed,
+    Home Assistant TLS weakening is never suggested, the Install page is named
+    as an update path that needs no session, and the Repair clears on reconnect.
+    """
+    saved = "https://192.0.2.50:8123"
+    aioclient_mock.get(f"{saved}/api/panel_assistant/instance", exc=ClientError())
+    _set_ha_tls(hass, use_ssl=True, minimum_version=ssl.TLSVersion.TLSv1_3)
+    reported = parse_status_response(
+        json.dumps(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "transport_failure",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+            }
+        )
+    )
+    with (
+        _saved_account(saved),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=reported)
+        ),
+    ):
+        await _polls(hass, freezer, 6)
+
+    assert _repairs(hass, entry) == {"tls_1_3_app_update_required"}
+    issue = ir.async_get(hass).async_get_issue(
+        DOMAIN, f"cannot_reach_home_assistant_{entry.entry_id}"
+    )
+    assert issue is not None
+    assert issue.translation_key == "tls_1_3_app_update_required"
+    assert not issue.is_fixable and not issue.is_persistent
+    assert_repair_links(issue)
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    prefix = f"component.{DOMAIN}.issues.{issue.translation_key}."
+    text = "\n".join(
+        strings[prefix + part].format(**issue.translation_placeholders)
+        for part in ("title", "description")
+    )
+    assert "alpha needs an app update to connect to Home Assistant" in text
+    assert "TLS 1.3" in text
+    assert "Ask the developer" in text
+    assert "usb or network adb installer" not in text.lower()
+    assert "ssl_profile" not in text.lower()
+    assert "intermediate" not in text.lower()
+    assert "downgrade" not in text.lower()
+    assert "firewall" not in text.lower()
+    (warning,) = _warnings(caplog)
+    assert "TLS 1.3" in warning
+    assert "TCP port" not in warning
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(client)
+    await hass.async_block_till_done()
+    assert _repairs(hass, entry) == set()
+    assert _status(hass, entry) == "online"
+
+
+@pytest.mark.parametrize(
+    ("use_ssl", "minimum_version", "saved", "status_payload", "expected_key"),
+    [
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_3,
+            "https://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "route_unavailable",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+            },
+            "tls_1_3_app_update_required",
+            id="route-unavailable-expired-token",
+        ),
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_3,
+            "https://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "credential_unavailable",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+            },
+            "cannot_reach_home_assistant",
+            id="credential-unavailable-excluded",
+        ),
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_3,
+            "https://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "route_unavailable",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+                "renderer": {
+                    "mode": "builtin",
+                    "state": "blocked",
+                    "outcome": "transport_failed",
+                    "fault": "dns",
+                    "transport": "https",
+                    "rendered": False,
+                },
+            },
+            "cannot_reach_home_assistant",
+            id="renderer-dns-fault-excluded",
+        ),
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_3,
+            "https://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "transport_failure",
+                },
+                "panel_assistant_hardware": {"android_release": "8.1.0"},
+            },
+            "tls_1_3_app_update_required",
+            id="hardware-android-release-fallback",
+        ),
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_3,
+            "https://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "transport_failure",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 29,
+                },
+            },
+            "cannot_reach_home_assistant",
+            id="android-10-speaks-tls-1-3",
+        ),
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_2,
+            "https://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "transport_failure",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+            },
+            "cannot_reach_home_assistant",
+            id="ha-accepts-tls-1-2",
+        ),
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_3,
+            "http://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "transport_failure",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+            },
+            "cannot_reach_home_assistant",
+            id="panel-trying-http",
+        ),
+        pytest.param(
+            True,
+            ssl.TLSVersion.TLSv1_3,
+            "https://192.0.2.50:8123",
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "transport_failure",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+                "renderer": {
+                    "mode": "builtin",
+                    "state": "blocked",
+                    "outcome": "transport_failed",
+                    "fault": "refused",
+                    "transport": "https",
+                    "rendered": False,
+                },
+            },
+            "cannot_reach_home_assistant",
+            id="renderer-network-fault-is-firewall",
+        ),
+    ],
+)
+async def test_tls_1_3_app_update_repair_boundaries(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    use_ssl: bool,
+    minimum_version: ssl.TLSVersion | None,
+    saved: str,
+    status_payload: dict[str, Any],
+    expected_key: str,
+) -> None:
+    """Only Android < 10 panels trying HTTPS against TLS-1.3-only HA get this Repair."""
+    aioclient_mock.get(f"{saved}/api/panel_assistant/instance", exc=ClientError())
+    _set_ha_tls(hass, use_ssl=use_ssl, minimum_version=minimum_version)
+    reported = parse_status_response(json.dumps(status_payload))
+    with (
+        _saved_account(saved),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=reported)
+        ),
+    ):
+        await _polls(hass, freezer, 6)
+
+    assert _repairs(hass, entry) == {expected_key}
+
+
+async def test_certificate_untrusted_takes_precedence_over_tls_1_3_update_repair(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+) -> None:
+    """Certificate rejection still raises the certificate Repair on Android 8."""
+    saved = "https://192.0.2.50:8123"
+    aioclient_mock.get(f"{saved}/api/panel_assistant/instance", exc=ClientError())
+    _set_ha_tls(hass, use_ssl=True, minimum_version=ssl.TLSVersion.TLSv1_3)
+    reported = parse_status_response(
+        json.dumps(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "certificate_untrusted",
+                },
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "android_sdk": 27,
+                },
+            }
+        )
+    )
+    with (
+        _saved_account(saved),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=reported)
+        ),
+    ):
+        await _polls(hass, freezer, 6)
+
+    assert _repairs(hass, entry) == set()
+    issue = ir.async_get(hass).async_get_issue(
+        DOMAIN, f"ha_certificate_untrusted_{entry.entry_id}"
+    )
+    assert issue is not None
+    assert (
+        ir.async_get(hass).async_get_issue(
+            DOMAIN, f"cannot_reach_home_assistant_{entry.entry_id}"
+        )
+        is None
+    )

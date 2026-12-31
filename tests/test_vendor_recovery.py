@@ -8,6 +8,7 @@ import os
 import re
 import shlex
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,21 +29,19 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import adb_protocol, vendor_recovery
 from custom_components.panel_assistant.adb_credentials import AdbCredential
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     normalize_address,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
     release_panel_operation,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 from custom_components.panel_assistant.transport_sessions import (
     PanelSession,
@@ -161,13 +160,6 @@ async def panel(
     health = PanelHealth(
         "1.0.0", "panel", "1", "cfg", discovery_id=DID, package=PACKAGE, version_code=1
     )
-    status = PanelStatus(
-        0,
-        0,
-        panel_assistant_device=PanelDevice(
-            manufacturer="Shelly", model="Wall Display X2i"
-        ),
-    )
     state = SimpleNamespace(
         online=True,
         stopped=False,
@@ -245,7 +237,23 @@ async def panel(
         resend_outcome="apply",
         # Update reads whose answer is lost, one per observation.
         fail_reads=0,
+        # Shelly device codename and Stargate versionName for lockdown probes.
+        model="Wall Display X2i",
+        device="Jenna",
+        stargate_version="2.8.5",
+        lockdown_fail=False,
+        stall_second_shell=False,
+        dashboard_starts=[],
     )
+
+    def current_status() -> PanelStatus:
+        return PanelStatus(
+            0,
+            0,
+            panel_assistant_device=PanelDevice(
+                manufacturer="Shelly", model=state.model
+            ),
+        )
 
     async def get_health(_client: HaPaneldClient) -> PanelHealth:
         if not state.online:
@@ -254,7 +262,9 @@ async def panel(
 
     monkeypatch.setattr(HaPaneldClient, "async_get_health", get_health)
     monkeypatch.setattr(
-        HaPaneldClient, "async_get_status", AsyncMock(return_value=status)
+        HaPaneldClient,
+        "async_get_status",
+        AsyncMock(side_effect=lambda *_args, **_kwargs: current_status()),
     )
     signer = object.__new__(PythonRSASigner)
 
@@ -299,7 +309,7 @@ async def panel(
         # The coordinator's own reads over the managing session.
         if not state.online:
             raise UpdateFailed("offline")
-        return PanelSnapshot(health, status, None)
+        return PanelSnapshot(health, current_status(), None)
 
     monkeypatch.setattr(
         HaPaneldDataUpdateCoordinator, "_async_read_session", read_session
@@ -339,7 +349,7 @@ async def panel(
         if dispatch and "am broadcast" in command:
             activity_status = state.dispatch_activity_status
         activity_lines = None
-        if "input keyevent 3" in command and "HAPANELD_LAUNCH_BEGIN" in command:
+        if "HAPANELD_LAUNCH_BEGIN" in command:
             activity_status = state.launch_activity_status
             activity_lines = state.launch_activity_lines
         if dispatch and "am start" in command:
@@ -387,6 +397,11 @@ async def panel(
             line.replace("stopped=false", "stopped=" + str(state.stopped).lower())
             for line in users
         ]
+        version_line = (
+            f"echo {shlex.quote(f'    versionName={state.stargate_version}')}"
+            if state.stargate_version is not None
+            else ":"
+        )
         scripts = {
             "cat": "echo " + shlex.quote(state.boot),
             "cut": 'case "$*" in */proc/uptime*) echo '
@@ -417,7 +432,10 @@ async def panel(
                 )
             )
             + f"; exit {activity_status}"
-            + ";; *) printf '%s\\n' "
+            + ';; package) if [ "$2" = cloud.shelly.stargate ]; then '
+            + f"{version_line}; else printf '%s\\n' "
+            + " ".join(shlex.quote(line) for line in users)
+            + "; fi;; *) printf '%s\\n' "
             + " ".join(shlex.quote(line) for line in users)
             + ";; esac",
             "logcat": "case \"$*\" in *ShellyWallDisplay*) printf '%s\\n' "
@@ -432,10 +450,18 @@ async def panel(
             )
             + ";; esac",
             "input": "echo HOME >> " + shlex.quote(str(effects)),
-            "getprop": "exit 1"
-            if state.getprop_fails
-            else 'case "$1" in cloud.shelly.update_arrived) echo '
-            + shlex.quote(state.update_prop)
+            "getprop": 'case "$1" in ro.product.device) '
+            + (
+                "exit 1"
+                if state.device is None
+                else f"printf '%s\\n' {shlex.quote(state.device)}"
+            )
+            + ";; cloud.shelly.update_arrived) "
+            + (
+                "exit 1"
+                if state.getprop_fails
+                else f"echo {shlex.quote(state.update_prop)}"
+            )
             + ";; esac",
             # The panel's toybox `ps`, in the column set the evidence used.
             "ps": "exit 1"
@@ -483,7 +509,11 @@ async def panel(
         sent = am_effects.read_text().splitlines() if am_effects.exists() else []
         for line in sent[state.am_seen :]:
             state.am.append((time.monotonic(), line))
-            if line.startswith("start ") and state.start_works:
+            if line == f"start -n {PACKAGE}/{PACKAGE}.DashboardActivity":
+                state.dashboard_starts.append(line)
+                state.stopped = False
+                state.online = True
+            elif line.startswith("start ") and state.start_works:
                 state.main_activity = True
                 if state.after_start is not None:
                     state.after_start()
@@ -509,7 +539,7 @@ async def panel(
 
     class Device:
         def __init__(self, *_args: Any, **_kwargs: Any) -> None:
-            pass
+            self._shells = 0
 
         async def connect(self, **kwargs: Any) -> bool:
             if not state.authorized:
@@ -521,7 +551,10 @@ async def panel(
             pass
 
         async def streaming_shell(self, command: str, **_kwargs: Any) -> Any:
+            self._shells += 1
             state.commands.append(command)
+            if state.stall_second_shell and self._shells >= 2:
+                raise TimeoutError("second shell stalled on same connection")
             nonce = re.search(r"HAPANELD_\w+_BEGIN:([a-f0-9]{32})", command)[1]
             if "HAPANELD_POSTURE_BEGIN" in command:
                 yield _identity_root_output(nonce, serial=state.serial)
@@ -545,6 +578,12 @@ async def panel(
                         state.observed_update
                         or f"update=00:{scripts}:{state.update_prop}"
                     )
+                if "stargate_version:" in command:
+                    if state.lockdown_fail:
+                        lines.extend(["garbage", "garbage"])
+                    else:
+                        lines.append(f"device:{state.device or ''}")
+                        lines.append(f"stargate_version:{state.stargate_version or ''}")
                 if "logcat" in command:
                     lines.extend(state.logs)
                     lines.append(f"{state.now:.2f}")
@@ -558,6 +597,11 @@ async def panel(
                     yield b"garbled\n"
                     return
                 yield await shell(command, advance=True)
+            elif "HAPANELD_SHELLY_LOCKDOWN_BEGIN" in command:
+                if state.lockdown_fail:
+                    yield _single_output("SHELLY_LOCKDOWN", nonce, ["garbage"], 0)
+                    return
+                yield await shell(command)
             elif "HAPANELD_STARGATE_BEGIN" in command:
                 output = await shell(command, dispatch=True)
                 # The broadcast went out but its answer was lost.
@@ -565,7 +609,7 @@ async def panel(
                     output = b"garbled\n"
                 yield output
             else:
-                assert "input keyevent 3" in command
+                assert "input keyevent 3" in command or "am start -n " in command
                 yield await shell(command)
 
     monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", Device)
@@ -618,6 +662,29 @@ async def panel(
         sessions.close(sessions.get(entry.entry_id) or session, "test socket ended")
         await hass.async_block_till_done()
 
+    rearm_count = 0
+
+    async def rearm(
+        home: str,
+        *,
+        device: str | None = "Jenna",
+        stargate_version: str | None = "2.8.5",
+        session_home: str | None = None,
+        model: str | None = None,
+    ) -> None:
+        nonlocal rearm_count
+        rearm_count += 1
+        state.home = home
+        state.session_home = session_home
+        state.device = device
+        state.stargate_version = stargate_version
+        if model is not None:
+            state.model = model
+            coordinator._vendor_recovery._witness = None
+            await coordinator.async_refresh()
+        sessions.open(replace(session, token=f"session-rearm-{rearm_count}"))
+        await hass.async_block_till_done()
+
     yield SimpleNamespace(
         state=state,
         coordinator=coordinator,
@@ -625,6 +692,7 @@ async def panel(
         session=session,
         sessions=sessions,
         shutdown=shutdown,
+        rearm=rearm,
         stop=stop,
         health=health,
         observed=observed,
@@ -921,6 +989,21 @@ async def test_an_unanswered_arming_read_is_tried_again_on_the_next_poll(
     assert panel.state.homes == 1
 
 
+async def test_a_reconnected_panel_is_asked_only_after_its_connection_is_answered(
+    panel: Any, hass: HomeAssistant
+) -> None:
+    """The app drops what reaches it before that answer; no poll comes to retry."""
+    panel.state.unanswered_observations = 1
+    panel.sessions.open(replace(panel.session, token="session-back"))
+    # The hello reply follows in the same step; the app answers from here on.
+    panel.state.unanswered_observations = 0
+    await hass.async_block_till_done()
+
+    await panel.shutdown()
+
+    assert panel.state.homes == 1
+
+
 @pytest.mark.parametrize("miss", ["timeout", "failed", "empty", "partial"])
 async def test_a_session_that_never_reads_itself_stops_asking(
     panel: Any, hass: HomeAssistant, miss: str
@@ -978,6 +1061,7 @@ def _issue(hass: HomeAssistant, panel: Any) -> ir.IssueEntry | None:
 @pytest.fixture
 async def update(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
     """Fast bounds, a refresh counter, and an update that starts at the stop."""
+    confirm_seconds = vendor_recovery._CONFIRM_SECONDS
     # Absent names are tolerated so that a missing watch fails on behaviour.
     for name, value in {
         "_UPDATE_POLL_SECONDS": 0.01,
@@ -996,7 +1080,7 @@ async def update(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
 
     monkeypatch.setattr(panel.coordinator, "async_request_refresh", refresh)
     panel.state.update_prop = "1"
-    yield SimpleNamespace(refreshes=refreshes)
+    yield SimpleNamespace(refreshes=refreshes, confirm_seconds=confirm_seconds)
     # Retire the background watch before the panel fixture's teardown.
     watch = panel.coordinator._vendor_recovery._update_task
     panel.stop()
@@ -1153,14 +1237,22 @@ async def test_a_stall_without_stargate_starts_it_settles_and_sends_again(
     assert state.homes == 0
 
 
+@pytest.mark.parametrize("full_disk", [False, True])
 async def test_a_stall_that_never_answers_gets_two_attempts_then_a_repair(
-    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    fill_disk: Callable[[str], None],
+    full_disk: bool,
 ) -> None:
     _stuck_after(monkeypatch, 0)
     state = panel.state
     state.resend_resolves = False
     state.vendor_log = [VERIFY_LOG]
     state.phases = [ODM_STALL]
+    if full_disk:
+        fill_disk("panel_assistant.shelly_update")
     await panel.shutdown()
     await _until(lambda: _issue(hass, panel) is not None)
     issue = _issue(hass, panel)
@@ -1611,6 +1703,9 @@ async def test_success_is_claimed_only_when_the_same_script_leaves_its_wait(
 ) -> None:
     _stuck_after(monkeypatch, 0)
     state = panel.state
+    # Two consecutive samples must fit in the confirmation window. Keep the
+    # production budget here because the simulated panel runs real shell commands.
+    monkeypatch.setattr(vendor_recovery, "_CONFIRM_SECONDS", update.confirm_seconds)
     state.resend_outcome = outcome
     state.vendor_log = [VERIFY_LOG]
     state.phases = [ODM_STALL]
@@ -1903,3 +1998,518 @@ async def test_a_dump_without_an_activity_stack_starts_nothing(
     await _until(lambda: state.update_observations >= 30)
     assert _sent(panel) == []
     assert _issue(hass, panel) is None
+
+
+SHELLY_HOME = "cloud.shelly.stargate/.activities.SplashActivity"
+SHELLY_HOME_LONG = (
+    "cloud.shelly.stargate/cloud.shelly.stargate.activities.SplashActivity"
+)
+DASHBOARD_COMPONENT = f"{PACKAGE}/{PACKAGE}.DashboardActivity"
+
+
+@pytest.mark.parametrize(
+    ("device", "version", "session_home", "real_format"),
+    [
+        ("Jenna", "20261208-133308/2.8.6-a461cb29b", SHELLY_HOME, False),
+        ("Jenna", "2.8.7-ae4f77ca9", SHELLY_HOME_LONG, True),
+        ("SAWD-3A", "2.8.6", SHELLY_HOME, False),
+    ],
+    ids=["jenna-286-short", "jenna-287-long-real-shell", "sawd3a-286"],
+)
+async def test_locked_shelly_recovers_by_starting_dashboard_not_home_key(
+    panel: Any,
+    caplog: pytest.LogCaptureFixture,
+    device: str,
+    version: str,
+    session_home: str,
+    real_format: bool,
+) -> None:
+    """On 2.8.6+ where Shelly keeps HOME, recovery starts our dashboard directly."""
+    panel.state.real_format = real_format
+    await panel.rearm(
+        SHELLY_HOME,
+        device=device,
+        stargate_version=version,
+        session_home=session_home,
+    )
+    assert panel.coordinator._vendor_recovery._witness is not None
+    # Arming over the app session opens no ADB connection.
+    assert panel.state.commands == []
+
+    with caplog.at_level("INFO", logger=vendor_recovery.__name__):
+        await panel.shutdown(vendor_exits=True)
+
+    assert panel.state.homes == 0
+    assert panel.state.dashboard_starts == [f"start -n {DASHBOARD_COMPONENT}"]
+    assert not any("HAPANELD_SHELLY_LOCKDOWN_BEGIN" in c for c in panel.state.commands)
+    assert panel.coordinator.reachable
+    assert not panel.state.stopped
+    assert any(
+        "Started dashboard on Panel after Shelly stopped its app" in r.getMessage()
+        for r in caplog.records
+    )
+    # Witness was consumed once; repeated session closure never starts again.
+    panel.sessions.close_entry(panel.entry.entry_id, "repeat")
+    await panel.coordinator.async_refresh()
+    assert panel.state.dashboard_starts == [f"start -n {DASHBOARD_COMPONENT}"]
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "boot",
+        "home_changed",
+        "final_home",
+        "final_settings_stop",
+        "downgraded",
+        "unreadable_version",
+        "gen1_device",
+        "malformed_lockdown",
+        "update_arrived",
+        "update_script",
+        "getprop_fails",
+        "ps_fails",
+        "active_install",
+        "operation",
+    ],
+)
+async def test_locked_shelly_recovery_still_enforces_every_guard(
+    panel: Any, reason: str
+) -> None:
+    """Every existing recovery and update guard still protects locked 2.8.6+."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="Jenna",
+        stargate_version="20261208-133308/2.8.6-a461cb29b",
+    )
+    state = panel.state
+    if reason == "boot":
+        state.boot = "fb44645c-76bf-4550-a94e-b510ef9e8c68"
+    elif reason == "home_changed":
+        state.home = "com.example.kiosk/.HomeActivity"
+    elif reason == "final_home":
+        state.final_home = "com.example.kiosk/.HomeActivity"
+    elif reason == "final_settings_stop":
+        state.final_stop = (
+            f"  102.000  475  1207 I ActivityManager: Force stopping {PACKAGE} "
+            "appid=10115 user=0: from pid 1234"
+        )
+    elif reason == "downgraded":
+        state.stargate_version = "2.8.5"
+    elif reason == "unreadable_version":
+        state.stargate_version = None
+    elif reason == "gen1_device":
+        state.device = "stargate"
+    elif reason == "malformed_lockdown":
+        state.lockdown_fail = True
+    elif reason == "update_arrived":
+        state.update_prop = "/data/ota/stargate.zip"
+        state.observed_update = "update=00:0:"
+    elif reason == "update_script":
+        state.phases = [ODM_STALL]
+        state.observed_update = "update=00:0:"
+    elif reason == "getprop_fails":
+        state.observed_update = "update=00:0:"
+        state.getprop_fails = True
+    elif reason == "ps_fails":
+        state.observed_update = "update=00:0:"
+        state.ps_fails = True
+    elif reason == "active_install":
+        state.active_install = True
+    elif reason == "operation":
+        panel.entry.runtime_data.update_coordinator.data.operation = SimpleNamespace(
+            running=True
+        )
+
+    await panel.shutdown()
+
+    assert state.homes == 0
+    assert state.dashboard_starts == []
+
+
+@pytest.mark.parametrize(
+    ("device", "version", "home"),
+    [
+        ("Jenna", "2.8.5", SHELLY_HOME),
+        ("Jenna", None, SHELLY_HOME),
+        ("stargate", "2.8.6", SHELLY_HOME),
+        ("pegasus", "2.8.7-ae4f77ca9", SHELLY_HOME),
+        ("Jenna", "2.8.6", "com.example.kiosk/.HomeActivity"),
+        ("Jenna", "2.8.6", f"{SHELLY_HOME};id"),
+    ],
+    ids=[
+        "handback-285",
+        "unreadable-version",
+        "gen1-stargate",
+        "gen1-pegasus",
+        "other-launcher",
+        "unsafe-component",
+    ],
+)
+async def test_unlocked_or_other_launcher_home_never_starts_dashboard(
+    panel: Any, device: str, version: str | None, home: str
+) -> None:
+    """2.8.5 hand-backs, Gen 1, unreadable versions, and other launchers never act."""
+    await panel.rearm(home, device=device, stargate_version=version)
+
+    await panel.shutdown()
+
+    assert panel.state.homes == 0
+    assert panel.state.dashboard_starts == []
+    assert not any("HAPANELD_LAUNCH_BEGIN" in c for c in panel.state.commands)
+    assert not any("HAPANELD_SHELLY_LOCKDOWN_BEGIN" in c for c in panel.state.commands)
+
+
+async def test_locked_shelly_update_never_acts_while_running_and_hands_back_dashboard(
+    panel: Any, update: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A running Shelly update blocks launch; update end starts dashboard directly."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="Jenna",
+        stargate_version="2.8.7-ae4f77ca9",
+    )
+    state = panel.state
+    state.resumed = "cloud.shelly.stargate/.activities.MainActivity"
+    state.phases = [ODM_APPLY, ODM_APPLY, []]
+
+    with caplog.at_level("INFO", logger=vendor_recovery.__name__):
+        await panel.shutdown()
+        # While the update is running, neither HOME nor dashboard start may run.
+        await _until(lambda: state.update_observations >= 1)
+        assert state.homes == 0
+        assert state.dashboard_starts == []
+        state.update_prop = ""
+        await _until(lambda: update.refreshes)
+
+    assert state.homes == 0
+    assert state.dashboard_starts == [f"start -n {DASHBOARD_COMPONENT}"]
+    assert not any("input keyevent 3" in c for c in state.commands)
+    assert any(
+        "Started dashboard on Panel after its Shelly update ended" in r.getMessage()
+        for r in caplog.records
+    )
+
+
+@pytest.mark.parametrize(
+    "blocker",
+    [
+        "app_in_front",
+        "downgraded_after_update",
+        "property_still_set",
+        "foreground_unreadable",
+        "home_changed",
+    ],
+)
+async def test_locked_shelly_update_hand_back_enforces_every_guard(
+    panel: Any, update: Any, blocker: str
+) -> None:
+    """Post-update dashboard hand-back checks lockdown, foreground, HOME, and update."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="Jenna",
+        stargate_version="2.8.7-ae4f77ca9",
+    )
+    state = panel.state
+    state.resumed = (
+        HOME
+        if blocker == "app_in_front"
+        else "cloud.shelly.stargate/.activities.MainActivity"
+    )
+    if blocker == "foreground_unreadable":
+        state.launch_activity_status = 1
+    elif blocker == "home_changed":
+        state.final_home = "com.example.kiosk/.HomeActivity"
+    state.phases = [ODM_APPLY, []]
+
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    if blocker == "downgraded_after_update":
+        state.stargate_version = "2.8.5"
+    if blocker != "property_still_set":
+        state.update_prop = ""
+    await _until(lambda: update.refreshes)
+    await asyncio.sleep(0.05)
+
+    assert state.homes == 0
+    assert state.dashboard_starts == []
+
+
+@pytest.mark.parametrize(
+    ("model", "device"),
+    [("Wall Display X2i", "Jenna"), ("Wall Display XL", "Blake")],
+    ids=["x2i-jenna", "xl-blake"],
+)
+async def test_second_shell_stall_during_update_still_hands_back_dashboard(
+    panel: Any, update: Any, model: str, device: str
+) -> None:
+    """A connection stalling on its second shell during an update still hands back."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device=device,
+        stargate_version="2.8.7-ae4f77ca9",
+        model=model,
+    )
+    state = panel.state
+    state.stall_second_shell = True
+    state.resumed = "cloud.shelly.stargate/.activities.MainActivity"
+    state.phases = [ODM_APPLY, []]
+
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    assert state.homes == 0
+    assert state.dashboard_starts == []
+    state.update_prop = ""
+    await _until(lambda: update.refreshes)
+
+    assert state.homes == 0
+    assert state.dashboard_starts == [f"start -n {DASHBOARD_COMPONENT}"]
+
+
+async def test_update_watch_still_starts_when_version_unreadable_mid_update(
+    panel: Any, update: Any
+) -> None:
+    """An unreadable Stargate version mid-update still starts the X2i update watch."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="Jenna",
+        stargate_version=None,
+    )
+    state = panel.state
+    state.resumed = "cloud.shelly.stargate/.activities.MainActivity"
+    state.phases = [ODM_APPLY, []]
+
+    await panel.shutdown()
+    await _until(lambda: update.refreshes)
+
+    assert state.update_observations >= 2
+    assert state.homes == 0
+    assert state.dashboard_starts == []
+
+
+async def test_285_handback_during_update_does_not_hand_back_dashboard(
+    panel: Any, update: Any
+) -> None:
+    """Deliberate 2.8.5 hand-back to Shelly HOME stays untouched after an update."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="Jenna",
+        stargate_version="2.8.5",
+    )
+    state = panel.state
+    state.resumed = "cloud.shelly.stargate/.activities.MainActivity"
+    state.phases = [ODM_APPLY, []]
+
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    state.update_prop = ""
+    await _until(lambda: update.refreshes)
+
+    assert state.homes == 0
+    assert state.dashboard_starts == []
+
+
+async def test_restart_resumes_locked_shelly_update_watch_and_hands_back_dashboard(
+    panel: Any, update: Any, hass: HomeAssistant
+) -> None:
+    """A persisted Shelly-HOME update watch resumes and hands back by component."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="Jenna",
+        stargate_version="2.8.7-ae4f77ca9",
+    )
+    state = panel.state
+    state.resumed = "cloud.shelly.stargate/.activities.MainActivity"
+    state.phases = [ODM_APPLY]
+
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    watch = panel.coordinator._vendor_recovery._update_task
+    panel.stop()
+    with contextlib.suppress(asyncio.CancelledError):
+        await watch
+    await hass.async_block_till_done()
+
+    restarted = HaPaneldDataUpdateCoordinator(
+        hass, panel.coordinator.client, panel.entry.entry_id
+    )
+    stop = restarted.async_follow_session()
+    try:
+        state.phases, state.phase = [[]], 0
+        state.update_prop = ""
+        await _until(lambda: len(state.dashboard_starts) == 1)
+        resumed = restarted._vendor_recovery._update_task
+        assert resumed is not None
+        await _until(resumed.done)
+    finally:
+        stop()
+        await restarted.async_shutdown()
+
+    assert state.homes == 0
+    assert state.dashboard_starts == [f"start -n {DASHBOARD_COMPONENT}"]
+
+
+@pytest.mark.parametrize(
+    "bad_home",
+    [f"{SHELLY_HOME};id", "com.example.kiosk/.HomeActivity", 123],
+    ids=["shell-metachar", "other-launcher", "non-string"],
+)
+async def test_resume_rejects_invalid_persisted_home(
+    panel: Any, hass: HomeAssistant, bad_home: Any
+) -> None:
+    """Corrupt or non-Shelly persisted HOME values are rejected and cleared."""
+    store = panel.coordinator._vendor_recovery._store(panel.entry.entry_id)
+    await store.async_save(
+        {
+            "did": DID,
+            "address": "192.168.1.23",
+            "package": PACKAGE,
+            "boot": BOOT,
+            "home": bad_home,
+            "pid": 16524,
+            "attempts": 0,
+            "reason": None,
+        }
+    )
+    restarted = HaPaneldDataUpdateCoordinator(
+        hass, panel.coordinator.client, panel.entry.entry_id
+    )
+    await restarted._vendor_recovery._resume(panel.entry.entry_id)
+    assert restarted._vendor_recovery._update_task is None
+    assert await store.async_load() is None
+    await restarted.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("model", "device", "version"),
+    [
+        ("Wall Display XL", "Blake", "2.8.7-ae4f77ca9"),
+        ("Wall Display X1i", "Cally", "2.8.6"),
+        ("Wall Display U1", "Maverick", "2.8.6-a461cb29b"),
+        ("Wall Display D1", "Dayna", "2.8.7"),
+        ("Wall Display", "Jenna", "20261208-133308/2.8.6-a461cb29b"),
+    ],
+    ids=["xl-blake", "x1i-cally", "u1-maverick", "d1-dayna", "generic-v2-jenna"],
+)
+async def test_locked_shelly_v2_models_recover_by_starting_dashboard(
+    panel: Any, model: str, device: str, version: str
+) -> None:
+    """Every Shelly V2 model recovers by starting our dashboard on 2.8.6+."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device=device,
+        stargate_version=version,
+        model=model,
+    )
+    assert panel.coordinator._vendor_recovery._witness is not None
+    assert panel.state.commands == []
+
+    await panel.shutdown(vendor_exits=True)
+
+    assert panel.state.homes == 0
+    assert panel.state.dashboard_starts == [f"start -n {DASHBOARD_COMPONENT}"]
+    assert panel.coordinator.reachable
+    assert not panel.state.stopped
+
+
+async def test_locked_shelly_xl_update_hands_back_dashboard_after_update_ends(
+    panel: Any, update: Any
+) -> None:
+    """A Shelly Wall Display XL (Blake 2.8.7) watches updates and hands back."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="Blake",
+        stargate_version="2.8.7-ae4f77ca9",
+        model="Wall Display XL",
+    )
+    state = panel.state
+    state.resumed = "cloud.shelly.stargate/.activities.MainActivity"
+    state.phases = [ODM_APPLY, []]
+
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    assert state.homes == 0
+    assert state.dashboard_starts == []
+    state.update_prop = ""
+    await _until(lambda: update.refreshes)
+
+    assert state.homes == 0
+    assert state.dashboard_starts == [f"start -n {DASHBOARD_COMPONENT}"]
+
+
+@pytest.mark.parametrize(
+    ("model", "device"),
+    [
+        ("Wall Display XL", "Blake"),
+        ("Wall Display X1i", "Cally"),
+        ("Wall Display U1", "Maverick"),
+        ("Wall Display D1", "Dayna"),
+        ("Wall Display", "Jenna"),
+    ],
+    ids=["xl-285", "x1i-285", "u1-285", "d1-285", "generic-285"],
+)
+async def test_non_x2i_shelly_v2_does_not_arm_for_ordinary_own_home_recovery(
+    panel: Any, model: str, device: str
+) -> None:
+    """Ordinary own-HOME recovery stays strictly scoped to Wall Display X2i."""
+    await panel.rearm(
+        HOME,
+        device=device,
+        stargate_version="2.8.5",
+        model=model,
+    )
+    assert panel.coordinator._vendor_recovery._witness is None
+
+    await panel.shutdown()
+
+    assert panel.state.commands == []
+    assert panel.state.homes == 0
+    assert panel.state.dashboard_starts == []
+
+
+@pytest.mark.parametrize(
+    ("model", "device"),
+    [("Wall Display X1", "stargate"), ("Wall Display X2", "pegasus")],
+    ids=["x1-stargate", "x2-pegasus"],
+)
+async def test_legacy_gen1_x1_and_x2_models_never_arm_or_probe(
+    panel: Any, model: str, device: str
+) -> None:
+    """Legacy Gen 1 Wall Display X1 and X2 are rejected before observing."""
+    before = len(panel.observed)
+    await panel.rearm(
+        SHELLY_HOME,
+        device=device,
+        stargate_version="2.8.6",
+        model=model,
+    )
+    assert len(panel.observed) == before
+    assert panel.coordinator._vendor_recovery._witness is None
+
+    await panel.shutdown()
+
+    assert panel.state.commands == []
+    assert panel.state.homes == 0
+    assert panel.state.dashboard_starts == []
+
+
+@pytest.mark.parametrize("running_update", [False, True], ids=["stop", "update"])
+async def test_legacy_gen1_generic_wall_display_never_triggers_recovery(
+    panel: Any, running_update: bool
+) -> None:
+    """Gen 1 'Wall Display' (stargate) is rejected by the lockdown probe."""
+    await panel.rearm(
+        SHELLY_HOME,
+        device="stargate",
+        stargate_version="2.8.6",
+        model="Wall Display",
+    )
+    if running_update:
+        panel.state.update_prop = "1"
+        panel.state.phases = [ODM_APPLY]
+
+    await panel.shutdown()
+
+    assert panel.state.homes == 0
+    assert panel.state.dashboard_starts == []
+    assert panel.coordinator._vendor_recovery._update_task is None

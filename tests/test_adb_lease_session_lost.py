@@ -25,6 +25,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import (
+    adb_authorization,
     config_flow,
     local_adb,
     removal,
@@ -34,7 +35,8 @@ from custom_components.panel_assistant.adb_protocol import (
     InstallAdbError,
     InstallAdbErrorCode,
 )
-from custom_components.panel_assistant.client import CannotConnectError, PanelAddress
+from custom_components.panel_assistant.client import PanelAddress
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,
@@ -52,6 +54,7 @@ from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .test_removal import FakePanel, _open_form, panel  # noqa: F401
 
 DID = "a" * 64
@@ -159,12 +162,17 @@ async def test_removal_without_a_session_names_the_lease_and_the_ways_back(
     assert fake.installed and fake.hand_back_requests == 0
 
 
+@pytest.mark.parametrize("removed", [False, True], ids=["paired", "removed"])
 async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
     hass: HomeAssistant,
     socket_enabled: None,
     monkeypatch: pytest.MonkeyPatch,
+    removed: bool,
 ) -> None:
-    """ADB authorization can still read the paired app's lease over signed HTTP."""
+    """ADB authorization can still read the paired app's lease over signed HTTP.
+
+    An entry removed before the panel answers signs nothing more for it.
+    """
     key = ec.generate_private_key(ec.SECP256R1())
     challenge = "1" * 64
     requests = []
@@ -172,6 +180,8 @@ async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
     async def health(request: web.Request) -> web.Response:
         requests.append("challenge")
         assert dict(request.query) == {"rest_api_challenge": "1"}
+        if removed:
+            await hass.config_entries.async_remove(entry.entry_id)
         return web.Response(
             text="ha-paneld 1.1.0-rc1 panel=test build=2400 cfg=0123abcd"
             f" did={DID} rest_api_challenge={challenge}\n"
@@ -213,28 +223,34 @@ async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
             coordinator=SimpleNamespace(data=SimpleNamespace(health=health))
         )
         monkeypatch.setattr(
-            config_flow,
+            adb_authorization,
             "async_pin_entry_target",
             AsyncMock(return_value=PinnedPanelTarget(original=address, pinned=address)),
         )
-        monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
         monkeypatch.setattr(
-            config_flow,
+            adb_authorization, "async_revalidate_install_target", AsyncMock()
+        )
+        monkeypatch.setattr(
+            adb_authorization,
             "async_get_adb_credential",
             AsyncMock(return_value=SimpleNamespace(signer=object())),
         )
         monkeypatch.setattr(
-            config_flow,
+            adb_authorization,
             "async_wait_for_adb_allow",
             AsyncMock(
                 return_value=InstallTargetProbe(InstallTargetState.ADB_UNREACHABLE)
             ),
         )
         placeholders: dict[str, str] = {}
-        error = await config_flow.async_authorize_existing_panel_adb(
+        error = await adb_authorization.async_authorize_existing_panel_adb(
             hass, entry, placeholders
         )
 
+    if removed:
+        assert requests == ["challenge"]
+        assert (error, placeholders) == ("adb_unreachable", {})
+        return
     assert error == "adb_lease_switch"
     assert placeholders == {"minutes": "4"}
     assert requests == ["challenge", "status"]
@@ -275,6 +291,7 @@ def _entry(hass: HomeAssistant, server: TestServer) -> Any:
         title="Test display",
         unique_id=DID,
         data={CONF_ADDRESS: f"127.0.0.1:{server.port}"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     return entry
@@ -309,7 +326,10 @@ async def test_permission_repair_stops_retrying_adb_the_app_keeps_off(
     attempts: int,
 ) -> None:
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id=DID, data={CONF_ADDRESS: "192.168.1.30"}
+        domain=DOMAIN,
+        unique_id=DID,
+        data={CONF_ADDRESS: "192.168.1.30"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     _lost_session(hass, entry)
@@ -368,7 +388,10 @@ async def test_allowing_updates_names_the_lease_instead_of_turning_adb_on(
     error: str,
 ) -> None:
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id=DID, data={CONF_ADDRESS: "192.168.1.30"}
+        domain=DOMAIN,
+        unique_id=DID,
+        data={CONF_ADDRESS: "192.168.1.30"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     _lost_session(hass, entry)
@@ -379,17 +402,21 @@ async def test_allowing_updates_names_the_lease_instead_of_turning_adb_on(
     )
     pinned = SimpleNamespace(host="192.168.1.30", port=8888)
     monkeypatch.setattr(
-        config_flow,
+        adb_authorization,
         "async_pin_entry_target",
         AsyncMock(return_value=SimpleNamespace(pinned=pinned)),
     )
-    monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
-    monkeypatch.setattr(config_flow, "async_get_adb_credential", AsyncMock())
     monkeypatch.setattr(
-        config_flow,
+        adb_authorization, "async_revalidate_install_target", AsyncMock()
+    )
+    monkeypatch.setattr(adb_authorization, "async_get_adb_credential", AsyncMock())
+    monkeypatch.setattr(
+        adb_authorization,
         "async_wait_for_adb_allow",
         AsyncMock(return_value=InstallTargetProbe(InstallTargetState.ADB_UNREACHABLE)),
     )
 
-    assert await config_flow.async_authorize_existing_panel_adb(hass, entry) == error
+    assert (
+        await adb_authorization.async_authorize_existing_panel_adb(hass, entry) == error
+    )
     assert port.reads == [pinned]

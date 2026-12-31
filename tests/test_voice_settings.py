@@ -6,6 +6,7 @@ start.
 """
 
 import asyncio
+import base64
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any
@@ -22,14 +23,15 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.runtime import async_get_shared_settings
 from custom_components.panel_assistant.shared_settings import (
     STORAGE_KEY,
     VOICE_SEED_DELAY,
     VoicePanel,
-    async_get_shared_settings,
     seed_voice,
 )
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
+from custom_components.panel_assistant.wake_words import SharedWakeWord
 from tests.test_gestures import GESTURE_EVENT
 from tests.test_shared_settings import APPLY, StandIn, _settle
 from tests.test_transport import (
@@ -42,6 +44,7 @@ from tests.test_transport import (
 )
 from tests.test_transport import entry as entry
 from tests.test_voice_stream import _second_entry
+from tests.test_wake_words import MANIFEST, MODEL
 
 THIRD_DID = "f" * 64
 FOLLOWS = ("state", "management", "voice")
@@ -301,11 +304,15 @@ async def test_the_cards_first_read_seeds_and_every_following_panel_takes_it(
 
     # Following panels report the central values; the card says so.
     await alpha.report(expected["wake_words"], expected["pipelines"], central=True)
-    await beta.report(expected["wake_words"], central=True, missing=["nocturna"])
+    await beta.report(
+        expected["wake_words"], central=True, missing=["nocturna", "alexa"]
+    )
     await _settle(hass)
     view = (await _card(hass, hass_ws_client))["result"]
     assert view["status"]["following"] == ["alpha", "beta"]
-    assert view["status"]["installing"] == [{"panel": "beta", "words": ["Nocturna"]}]
+    # Nothing can send the panel a word Panel Assistant keeps no copy of.
+    assert view["status"]["installing"] == [{"panel": "beta", "words": ["Alexa"]}]
+    assert view["status"]["no_copy"] == [{"panel": "beta", "words": ["Nocturna"]}]
     # Panel Assistant keeps no copy of the seeded community word, so the card
     # still offers it: adding it is how the panel missing it gets one.
     assert "nocturna" in [row["id"] for row in view["community"]]
@@ -321,13 +328,33 @@ async def test_the_cards_first_read_seeds_and_every_following_panel_takes_it(
         )
         .voice
     )
-    assert beta_voice.listening == ("okay_nabu", "alexa")
+    assert beta_voice.listening == ("okay_nabu",)
 
     # Dismissed once, the notice stays gone; nothing is sent for it.
     sent = len(alpha.applies)
     dismissed = await _card(hass, hass_ws_client, type="panel_assistant/voice/dismiss")
     assert dismissed["result"]["differed"] == []
     assert len(alpha.applies) == sent
+
+    # A word Panel Assistant keeps is on its way, unless its copy is one it
+    # does not send.
+    added = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL).decode(),
+    )
+    assert added["success"], added
+    await beta.report(expected["wake_words"], central=True, missing=["hey_pickle"])
+    await _settle(hass)
+    row = {"panel": "beta", "words": ["Hey Pickle"]}
+    status = (await _card(hass, hass_ws_client))["result"]["status"]
+    assert (status["installing"], status["no_copy"]) == ([row], [])
+    with patch.object(SharedWakeWord, "installable", False):
+        status = (await _card(hass, hass_ws_client))["result"]["status"]
+    assert (status["installing"], status["no_copy"]) == ([], [row])
     for panel in (alpha, beta, gamma):
         panel.stop()
 
@@ -578,8 +605,12 @@ async def test_words_chosen_and_dropped_at_once_all_apply(
     hass_ws_client: WsClientFactory,
 ) -> None:
     shared = async_get_shared_settings(hass)
+    # Two words, so the drop is allowed whichever change arrives first.
     await _card(
-        hass, hass_ws_client, type="panel_assistant/voice/set", wake_words=["alexa"]
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        wake_words=["alexa", "hey_mycroft"],
     )
     before = shared.revision
 
@@ -596,15 +627,16 @@ async def test_words_chosen_and_dropped_at_once_all_apply(
     )
 
     assert all(reply["success"] for reply in replies), replies
-    assert set(shared.voice["wake_words"]) == {"hey_jarvis", "okay_nabu"}
+    assert set(shared.voice["wake_words"]) == {"hey_jarvis", "hey_mycroft", "okay_nabu"}
     # Every view names the revision it shows; a later one is never lower.
     revisions = [reply["result"]["revision"] for reply in replies]
     assert min(revisions) > before
     assert max(revisions) == shared.revision
     # Dropping the last word is refused, as a whole list without one is.
-    await _card(
-        hass, hass_ws_client, type="panel_assistant/voice/set", disable="okay_nabu"
-    )
+    for word in ("hey_mycroft", "okay_nabu"):
+        await _card(
+            hass, hass_ws_client, type="panel_assistant/voice/set", disable=word
+        )
     refused = await _card(
         hass, hass_ws_client, type="panel_assistant/voice/set", disable="hey_jarvis"
     )

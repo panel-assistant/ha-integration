@@ -22,8 +22,10 @@ from yarl import URL
 from .const import DOMAIN
 from .release import (
     _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES,
     _SHA256_PATTERN,
     ReleaseArtifact,
+    install_descriptor_valid,
     is_trusted_download_url,
     redirect_target,
 )
@@ -171,7 +173,14 @@ def _validate_contract(artifact: ReleaseArtifact) -> tuple[int, str, URL]:
     if (
         isinstance(descriptor.apk_size, bool)
         or not isinstance(descriptor.apk_size, int)
-        or not 1 <= descriptor.apk_size <= _MAX_APK_BYTES
+        or not 1 <= descriptor.apk_size <= _MAX_RENDERER_APK_BYTES
+        or (
+            descriptor.apk_size > _MAX_APK_BYTES
+            and (
+                descriptor.renderer != "gecko"
+                or not install_descriptor_valid(descriptor)
+            )
+        )
         or not isinstance(descriptor.apk_sha256, str)
         or _SHA256_PATTERN.fullmatch(descriptor.apk_sha256) is None
         or descriptor.apk_name != artifact.apk_name
@@ -276,7 +285,7 @@ def _custody_file_identity(
 ) -> tuple[int, int, int, int, int, int]:
     """Return security-relevant metadata for one bounded private artifact file."""
     _require_private_file(status)
-    if status.st_nlink != 1 or not 0 <= status.st_size <= _MAX_APK_BYTES:
+    if status.st_nlink != 1 or not 0 <= status.st_size <= _MAX_RENDERER_APK_BYTES:
         raise ArtifactCustodyError(ArtifactErrorCode.PATH_INVALID)
     return (
         status.st_dev,
@@ -314,7 +323,7 @@ def _hash_open_file(
         actual_size = 0
         while chunk := os.read(file_fd, _STREAM_CHUNK_BYTES):
             actual_size += len(chunk)
-            if actual_size > _MAX_APK_BYTES or actual_size > expected_size:
+            if actual_size > _MAX_RENDERER_APK_BYTES or actual_size > expected_size:
                 raise ArtifactCustodyError(invalid_code)
             digest.update(chunk)
         if actual_size != expected_size or digest.hexdigest() != expected_sha256:
@@ -1016,7 +1025,11 @@ async def _async_download_artifact(
                                 ArtifactErrorCode.RESPONSE_INVALID
                             )
                         next_size = actual_size + len(chunk)
-                        if next_size > _MAX_APK_BYTES:
+                        if next_size > (
+                            _MAX_RENDERER_APK_BYTES
+                            if expected_size > _MAX_APK_BYTES
+                            else _MAX_APK_BYTES
+                        ):
                             raise ArtifactCustodyError(ArtifactErrorCode.TOO_LARGE)
                         if next_size > expected_size:
                             raise ArtifactCustodyError(ArtifactErrorCode.SIZE_MISMATCH)

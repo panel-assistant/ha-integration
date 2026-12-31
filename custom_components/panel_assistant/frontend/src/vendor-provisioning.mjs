@@ -1,4 +1,4 @@
-import { PACKAGE_ID } from './app-identity.mjs';
+import { isLaunchComponent } from './app-identity.mjs';
 
 // Panel Assistant's custom support on the USB install path, sent exactly as
 // vendor_provisioning.py sends it; that module lists the panels that use it and
@@ -11,8 +11,8 @@ import { PACKAGE_ID } from './app-identity.mjs';
 // a record of its own. Panel Assistant's removal reads those records to put
 // them back. A test compares this program with the Python one by value.
 
-/** Meta's codenames for the Portals with a screen (2nd gen, 1st gen). */
-export const META_PORTAL_DEVICES = Object.freeze(['omni', 'aloha']);
+/** Meta's codenames for the Portals with a screen, as vendor_provisioning.py lists them. */
+export const META_PORTAL_DEVICES = Object.freeze(['omni', 'aloha', 'cipher', 'terry']);
 export const META_SCREENSAVER_COMPONENTS =
   'com.facebook.alohaapps.launcher/com.facebook.aloha.app.home.touch.HomeDreamService,' +
   'com.facebook.alohaapps.superframe/com.facebook.alohaapps.superframe.SuperframeDream';
@@ -220,16 +220,6 @@ hp_settle_vendor_display() {
   hp_package=$(printf '%s\n' "$hp_packages" |
     grep -Fx 'package:cloud.shelly.stargate')
   if [ -z "$hp_package" ]; then echo skipped; return; fi
-  hp_home=$(cmd package resolve-activity --brief \
-    -a android.intent.action.MAIN -c android.intent.category.HOME) || {
-    hp_why=home_unread; return 1; }
-  hp_home=$(printf '%s\n' "$hp_home" | tail -n 1)
-  # A first setup that deferred its HOME claim leaves Android's chooser;
-  # pressing HOME then still pauses the vendor, and the launch that follows
-  # brings the app back, so only another launcher refuses.
-  case "$hp_home" in __HOME_PACKAGE__/*) ;;
-    android/com.android.internal.app.ResolverActivity) ;;
-    *) hp_why=home_other; return 1 ;; esac
   hp_deadline=$(( $(date +%s) + 20 ))
   hp_matched=
   hp_why=vendor_not_resumed
@@ -250,8 +240,10 @@ hp_settle_vendor_display() {
     [ -z "$hp_matched" ] || break
   done
   [ -n "$hp_matched" ] || return 1
-  hp_why=home_key
-  input keyevent 3 || return 1
+  # Starting the app pauses the vendor whatever the home screen is. Pressing
+  # HOME would not where the vendor itself is the home screen.
+  hp_why=app_start
+  am start -n __LAUNCH_COMPONENT__ >/dev/null || return 1
   hp_why=vendor_not_paused
   hp_paused=0
   while [ "$(date +%s)" -lt "$hp_deadline" ]; do
@@ -279,11 +271,11 @@ hp_settle_vendor_display() {
 }
 `.trim();
 
-export function buildVendorDisplaySettlement(nonce, packageId) {
-  if (!/^[a-f0-9]{32}$/.test(nonce) || packageId !== PACKAGE_ID) fail();
+export function buildVendorDisplaySettlement(nonce, packageId, launchComponent) {
+  if (!/^[a-f0-9]{32}$/.test(nonce) || !isLaunchComponent(packageId, launchComponent)) fail();
   return [
     `echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_BEGIN:${nonce}`,
-    DISPLAY_SETTLEMENT_PROGRAM.replaceAll('__HOME_PACKAGE__', packageId),
+    DISPLAY_SETTLEMENT_PROGRAM.replaceAll('__LAUNCH_COMPONENT__', launchComponent),
     'hp_settle_vendor_display 2>/dev/null || echo "error:${hp_why:-unknown}"',
     `echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_END:${nonce}:0`,
   ].join('\n');

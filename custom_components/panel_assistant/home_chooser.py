@@ -4,9 +4,11 @@
 Success and still resolves HOME to Android's chooser (Meta's Portal does): the
 command only preselects the app there. On those panels the program presses
 HOME, reads the chooser Android shows, and presses its Always button, but only
-when the chooser's title names this app. The labels are the app's untranslated
-``app_name`` values, so the title is matched in any language; a chooser that
-offers another app, or has no Always button, is dismissed and never pressed.
+when the chooser's title names this app. A Portal names the app, whose
+``app_name`` is not translated, so that title is matched in any language. Android
+8.1 names the activity, which the app translates: only its English label is
+matched. A chooser that offers another app, or has no Always button, is dismissed
+and never pressed.
 
 Nothing here decides an install. The program sets ``hp_chooser`` to what it
 did, the caller prints it beside the HOME readback, and a HOME that is still not
@@ -24,6 +26,7 @@ from .app_identity import (
     LEGACY_PACKAGE_ID,
     PACKAGE_ID,
 )
+from .wire_values import is_package_name
 
 #: What HOME resolves to now: the last line names one component, or Android's
 #: chooser (``android/…ResolverActivity``) when nothing is preferred.
@@ -35,6 +38,9 @@ HOME_QUERY: Final = (
 #: The app's ``app_name`` (not translated) by application id. Builds up to
 #: 0.9.11 still carry the old name.
 APP_LABELS: Final = {PACKAGE_ID: ("Panel Assistant", "ha-paneld")}
+#: The dashboard activity's own English label, which Android 8.1 was seen to put
+#: in the chooser's title instead of the app's.
+ACTIVITY_LABEL: Final = "Home Assistant Dashboard"
 #: Where the chooser's window is dumped; removed straight after it is read.
 CHOOSER_DUMP: Final = "/data/local/tmp/panel-assistant-home-chooser.xml"
 #: Every word the program leaves in ``hp_chooser``.
@@ -45,7 +51,7 @@ CHOOSER_OUTCOMES: Final = (
     "set",  # set-home-activity took.
     "tapped",  # the chooser offered this app and Always was pressed.
     "other_app",  # the chooser offered another app; nothing was pressed.
-    "no_button",  # no chooser with an enabled Always button was read.
+    "no_button",  # no enabled Always button was read, or none may be pressed.
     "other_home",  # HOME names another launcher outright; no chooser to press.
 )
 
@@ -54,6 +60,15 @@ HOME_CANDIDATES_QUERY: Final = (
     "cmd package query-activities --brief "
     "-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null"
 )
+
+
+def other_home_launcher(component: str) -> str | None:
+    """The package ``HOME_QUERY`` named, unless it is this app or no app at all."""
+    package, _, activity = component.partition("/")
+    if not activity or package == PACKAGE_ID or not is_package_name(package):
+        return None
+    return package
+
 
 _QUIET: Final = ">/dev/null 2>&1"
 _ALWAYS: Final = 'resource-id="android:id/button_always"'
@@ -64,14 +79,21 @@ def home_claim_command(
     *,
     claim_allowed: str | None = None,
     claim_stdin: int | None = None,
+    press_home: bool = True,
+    withdrawn: str = "deferred",
 ) -> str:
-    """Claim HOME and set hp_chooser, rechecking optional automatic authority."""
+    """Claim HOME and set hp_chooser, rechecking optional automatic authority.
+
+    Without ``press_home`` a chooser is left as it is: the owner may be using it.
+    ``withdrawn`` is the outcome when the authority goes after HOME was pressed.
+    """
     homes = "|".join(
         f"'{name}'" for name in EQUIVALENT_HOME_COMPONENTS[launch_component]
     )
     dashboard = HOME_COMPONENTS[launch_component]
     labels = "|".join(
-        f"*'{label}'*" for label in APP_LABELS[launch_component.partition("/")[0]]
+        f"*'{label}'*"
+        for label in (*APP_LABELS[launch_component.partition("/")[0]], ACTIVITY_LABEL)
     )
     # mksh closes shell-only descriptors when starting an external command.
     # Explicit stdin redirection retains the lock in each HOME command child.
@@ -99,7 +121,7 @@ def home_claim_command(
     if claim_allowed is not None:
         # Chooser discovery waits on Android. Re-read automatic setup intent
         # immediately before pressing Always, after those waits.
-        tap = f"if {claim_allowed}; then {tap}; else hp_chooser=deferred; fi"
+        tap = f"if {claim_allowed}; then {tap}; else hp_chooser={withdrawn}; fi"
     chooser = "; ".join(
         (
             "hp_chooser=no_button",
@@ -138,6 +160,8 @@ def home_claim_command(
             f"input keyevent 4{stdin} {_QUIET} ;; esac; fi",
         )
     )
+    if not press_home:
+        chooser = "hp_chooser=no_button"
     # Android's package shell command receives stdin across Binder. A deferred
     # caller supplies its lock descriptor so remote completion retains custody
     # even if the local cmd process exits before the service finishes.

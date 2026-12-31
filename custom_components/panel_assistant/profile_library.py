@@ -14,7 +14,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import yaml  # type: ignore[import-untyped]
 from homeassistant.config_entries import ConfigEntry
@@ -23,35 +23,44 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
+from . import profile_messages as messages
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
-from .device import panel_display_name
-from .panel_backup import async_get_panel_backups
-from .profile_migration import _catalog as _migration_catalog
-from .profile_migration import _ref as _migration_ref
+from .identity_records import _panel_did
+from .panel_names import attached_panels, panel_display_name
+from .profile_catalog import ProfileConflict
+from .profile_catalog import _catalog as _migration_catalog
+from .profile_catalog import _ref as _migration_ref
+from .runtime import async_get_panel_backups
 from .transport_protocol import REASON_SUPERSEDED
 from .transport_sessions import (
     REASON_CONNECTION_CLOSED,
     PanelSession,
     async_get_sessions,
     async_sidebar_changed,
+    live_ui_session,
 )
-from .ui_relay import live_ui_session
+from .webview import SUPPLIED_PROFILES
 
 _LOGGER = logging.getLogger(__name__)
-DATA_PROFILES = "device_profiles"
 MAX_DOCUMENT_BYTES = 128 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
-_RETAINED_REVISION = "This revision is retained by profile history or panel recovery."
+# What a panel was last seen doing. Every start and every session change observes
+# it again, and nothing but the display reads the stored word before that.
+_PROGRESS = frozenset(
+    {"pending", "offline", "unsupported", "applying", "current", "error"}
+)
 
 
-def _profile(document: str, source: str) -> dict[str, Any]:
+def _profile(
+    document: str, source: str, *, loader: type = yaml.SafeLoader
+) -> dict[str, Any]:
     """Check storage bounds and YAML structure; panels validate compatibility."""
     data = document.encode("utf-8")
     if not data or len(data) > MAX_DOCUMENT_BYTES:
-        raise ValueError("A profile must contain at most 128 KiB of UTF-8 YAML.")
+        raise ValueError(messages.EMPTY_OR_TOO_LARGE)
     depth = 0
-    for event in yaml.parse(document, Loader=yaml.SafeLoader):
+    for event in yaml.parse(document, Loader=loader):
         if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None):
             raise ValueError("YAML anchors and aliases are not supported.")
         if isinstance(event, yaml.CollectionStartEvent):
@@ -60,7 +69,7 @@ def _profile(document: str, source: str) -> dict[str, Any]:
                 raise ValueError("YAML nesting exceeds 20 levels.")
         elif isinstance(event, yaml.CollectionEndEvent):
             depth -= 1
-    node = yaml.compose(document, Loader=yaml.SafeLoader)
+    node = yaml.compose(document, Loader=loader)
 
     def check(value: yaml.Node) -> None:
         if isinstance(value, yaml.MappingNode):
@@ -80,12 +89,12 @@ def _profile(document: str, source: str) -> dict[str, Any]:
                 check(child)
 
     if not isinstance(node, yaml.MappingNode):
-        raise ValueError("A profile must be one YAML mapping.")
+        raise ValueError(messages.NOT_A_PROFILE)
     check(node)
-    metadata = yaml.safe_load(document)
+    metadata = yaml.load(document, Loader=loader)
     profile_id = metadata.get("id")
     if type(metadata.get("schema")) is not int or metadata["schema"] != 2:
-        raise ValueError("This library accepts schema 2 profiles.")
+        raise ValueError(messages.OLD_FORMAT)
     if not isinstance(profile_id, str) or _ID.fullmatch(profile_id) is None:
         raise ValueError(
             "Use a lowercase profile id with letters, digits, dots or dashes."
@@ -93,29 +102,29 @@ def _profile(document: str, source: str) -> dict[str, Any]:
     for field in ("version", "display_name"):
         value = metadata.get(field)
         if not isinstance(value, str) or not value.strip() or len(value) > 256:
-            raise ValueError(
-                f"The profile needs a {field} string of at most 256 characters."
-            )
+            raise ValueError(messages.missing_field(field))
     revision = hashlib.sha256(data).hexdigest()
+    hardware = metadata.get("hardware")
+    hardware = hardware if isinstance(hardware, dict) else {}
     return {
         "key": f"{source}:{profile_id}:{revision}",
         "ref": {"id": profile_id, "revision": revision},
         "display_name": metadata["display_name"],
         "content_version": metadata["version"],
         "source": source,
+        # The panel refuses a supplied profile that fixes its relays on any other
+        # board (RuntimeProfileRegistry.stockRelayIdentityIssue).
+        "own_board_only": hardware.get("relay_count") is not None
+        or bool(hardware.get("relay_gpio_control")),
         "yaml": document,
     }
 
 
 def _stock() -> list[dict[str, Any]]:
-    return [
-        _profile(path.read_bytes().decode("utf-8"), "stock")
-        for path in sorted(Path(__file__).with_name("device_profiles").glob("*.yaml"))
-    ]
-
-
-class ProfileConflict(ValueError):
-    """A concurrent operation prevents the requested library edit."""
+    # Only accelerate packaged files. Restored stock revisions also use "stock".
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    documents = SUPPLIED_PROFILES.values()
+    return [_profile(document, "stock", loader=loader) for document in documents]
 
 
 @dataclass(frozen=True)
@@ -287,6 +296,33 @@ def _matches_receipt(receipt: dict[str, Any], token: dict[str, Any] | None) -> b
     )
 
 
+def _crash_safe(stored: dict[str, Any] | None, latest: dict[str, Any]) -> bool:
+    """Whether the stored library lacks nothing but progress from the latest one.
+
+    A stored rejection or rollback stops its intent from being sent again, so
+    leaving one is written. A stored "applied" stops nothing.
+    """
+    if stored is None:
+        return False
+    before, after = stored.get("managed", {}), latest["managed"]
+    if {**stored, "managed": {**before, "intents": None}} != {
+        **latest,
+        "managed": {**after, "intents": None},
+    }:
+        return False
+    old, new = before.get("intents", {}), after["intents"]
+    return old.keys() == new.keys() and all(
+        old[entry_id] == intent
+        or (
+            intent["state"] in _PROGRESS
+            and old[entry_id]["state"] in _PROGRESS | {"applied"}
+            and {**old[entry_id], "state": None, "result": None}
+            == {**intent, "state": None, "result": None}
+        )
+        for entry_id, intent in new.items()
+    )
+
+
 def _activation_generation(catalog: dict[str, Any]) -> int | None:
     activation = catalog.get("activation")
     generation = activation.get("generation") if isinstance(activation, dict) else None
@@ -389,6 +425,8 @@ class ProfileLibrary:
         self._migrations: dict[str, Any] = {}
         self._lock = asyncio.Lock()
         self._load_error = False
+        # The document last read back from the store; None once that is unknown.
+        self._stored: dict[str, Any] | None = None
         self._installation = uuid.uuid4().hex
         self._heads: dict[str, str] = {}
         self._members: dict[str, str] = {}
@@ -495,6 +533,7 @@ class ProfileLibrary:
             self._sequence = sequence
             self._deferred_clears = deferred_clears
             self.generation = generation
+            self._stored = saved
         except ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError:
             self._load_error = True
             _LOGGER.error("Saved profile library is invalid; refusing to overwrite it")
@@ -525,7 +564,6 @@ class ProfileLibrary:
             _LOGGER.exception("Saved profile catalogue evidence could not be read")
             return
         self._catalog_evidence = saved
-        from .transport import _panel_did
 
         for entry in self.hass.config_entries.async_entries(DOMAIN):
             entry_id = entry.entry_id
@@ -567,16 +605,19 @@ class ProfileLibrary:
     @staticmethod
     async def _async_save_verified(
         store: Store[dict[str, Any]], saved: dict[str, Any], *, durable: bool = False
-    ) -> None:
+    ) -> dict[str, Any]:
+        """Save and return the store's own copy of what it now holds."""
         # Core can expose its queued data on readback before writing it to disk.
         if durable and store.hass.is_stopping:
-            raise HomeAssistantError("The profile library is shutting down.")
+            raise HomeAssistantError(messages.SHUTTING_DOWN)
         # Core 2027.1 raises a failed write, possibly after the rename: the
         # readback, not the error, decides whether the profiles were saved.
         with suppress(WriteError):
             await store.async_save(saved)
-        if await store.async_load() != saved:
-            raise HomeAssistantError("The profile library could not be saved.")
+        stored = await store.async_load()
+        if stored is None or stored != saved:
+            raise HomeAssistantError(messages.LIBRARY_NOT_SAVED)
+        return stored
 
     @staticmethod
     def _validate_state(
@@ -748,6 +789,7 @@ class ProfileLibrary:
         cleared_assignment: tuple[str, str] | None = None,
         resolve_entry: str | None = None,
         recovered_pin: dict[str, Any] | None = None,
+        type_revision: str | None = None,
         require_durable: bool = False,
         advance: bool = True,
         notify: bool = True,
@@ -820,6 +862,7 @@ class ProfileLibrary:
                 custom,
                 retained,
                 released=released or restore_pin is not None,
+                type_revision=type_revision if entry_id == resolve_entry else None,
             )
             if (
                 previous.get("source") == "supplied"
@@ -970,9 +1013,13 @@ class ProfileLibrary:
                 "sequence": sequence,
             },
         }
-        await self._async_save_verified(
-            self.store, saved, durable=require_durable or record_catalog
-        )
+        durable = require_durable or record_catalog
+        # A save that needs the disk is still refused while Core is stopping.
+        if (durable and self.hass.is_stopping) or not _crash_safe(self._stored, saved):
+            self._stored = None  # A failed write can still have reached the disk.
+            self._stored = await self._async_save_verified(
+                self.store, saved, durable=durable
+            )
         self._custom, self._retained, self._recovery = custom, retained, recovery
         self._assignments, self._migrations = assignments, migrations
         self._heads, self._members, self._effective = heads, members, effective
@@ -1220,7 +1267,7 @@ class ProfileLibrary:
         for profile in (*self._stock, *self._custom, *self._retained):
             if profile["key"] == key:
                 return self._describe(profile, self._delete_protected_keys())
-        raise ValueError("No such profile revision.")
+        raise ValueError(messages.VERSION_GONE)
 
     def _catalog_custody_panels(self) -> dict[str, ConfigEntry | None]:
         """Find configured panels and removed entries with retained snapshots."""
@@ -1240,7 +1287,6 @@ class ProfileLibrary:
     def _catalog_matches_panel(
         entry: ConfigEntry | None, evidence: dict[str, Any]
     ) -> bool:
-        from .transport import _panel_did
 
         # The backup index retains the original config entry ID.
         return entry is None or _panel_did(entry) == evidence["did"]
@@ -1379,7 +1425,7 @@ class ProfileLibrary:
                     "convergence": self.convergence(entry.entry_id),
                     "default": self._default(entry.entry_id),
                 }
-                for entry in self.hass.config_entries.async_entries(DOMAIN)
+                for entry in attached_panels(self.hass)
             ],
         }
 
@@ -1407,9 +1453,7 @@ class ProfileLibrary:
                         "This profile was edited. Refresh before saving."
                     )
                 if profile["key"] in members and members[profile["key"]] != logical:
-                    raise ValueError(
-                        "This revision already belongs to another custom profile."
-                    )
+                    raise ValueError(messages.IN_ANOTHER_PROFILE)
                 for assignment in assignments:
                     if (
                         assignment.get(
@@ -1565,6 +1609,7 @@ class ProfileLibrary:
         retained: list[dict[str, Any]],
         *,
         released: bool = False,
+        type_revision: str | None = None,
     ) -> dict[str, Any]:
         overrides = [
             a for a in assignments if a["scope"] == "panel" and a["target"] == entry_id
@@ -1693,6 +1738,17 @@ class ProfileLibrary:
         assignment = candidates[0]
         logical = assignment.get("profile_id", members.get(assignment["key"]))
         key = heads.get(logical, assignment["key"]) if logical else assignment["key"]
+        previous = self._intents.get(entry_id, {})
+        if (
+            assignment["scope"] == "type"
+            and key.startswith("stock:")
+            and assignment in self._assignments
+            and previous.get("identity", "").startswith(f"type:{assignment['target']}:")
+            and previous.get("profile_id") == logical
+        ):
+            # A type choice is shared, but each panel takes its new built-in
+            # revision when its own app updates. A new choice always wins.
+            key = type_revision or previous["key"]
         profile = next(p for p in (*custom, *retained, *self._stock) if p["key"] == key)
         return {
             "state": "assigned",
@@ -1738,6 +1794,71 @@ class ProfileLibrary:
             ),
             None,
         )
+
+    def active_yaml_for_entry(
+        self,
+        entry_id: str | None,
+        profile_id: str | None = None,
+    ) -> str | None:
+        """Return YAML only for the panel's confirmed, current active revision.
+
+        Unlike ``yaml_for_entry``, pending panel/type assignments and intents
+        are never consulted, and cached catalog entries behind newer recorded
+        observations or with pending uncertainty/mutations are rejected:
+        releasing a device admin must reflect what is confirmed running on the
+        panel now, never stale or unproven state.
+        """
+        if self._load_error or self._catalog_evidence_load_error:
+            return None
+        if entry_id and (
+            entry_id in self._catalog_uncertain
+            or entry_id in self._catalog_read_pending
+            or entry_id in self._catalog_evidence["pending"]
+            or any(
+                eid == entry_id and (state.active > 0 or bool(state.prepared))
+                for (eid, _), state in self._catalog_mutations.items()
+            )
+        ):
+            return None
+        catalog = self._catalogs.get(entry_id) if entry_id else None
+        observation = self._catalog_observations.get(entry_id) if entry_id else None
+        if isinstance(observation, dict):
+            obs_rev = observation.get("revision")
+            cached_rev = (
+                catalog.get("catalog_revision") if isinstance(catalog, dict) else None
+            )
+            if type(obs_rev) is int and (
+                type(cached_rev) is not int or cached_rev < obs_rev
+            ):
+                return None
+        if isinstance(catalog, dict):
+            activation = catalog.get("activation")
+            if isinstance(activation, dict) and activation.get("state") == "applying":
+                return None
+            active = catalog.get("active")
+            active_ref = active.get("ref") if isinstance(active, dict) else None
+            if isinstance(active_ref, dict):
+                if profile_id is not None and active_ref.get("id") != profile_id:
+                    return None
+                matched = next(
+                    (
+                        p
+                        for p in (*self._custom, *self._retained, *self._stock)
+                        if p["ref"] == active_ref
+                    ),
+                    None,
+                )
+                return str(matched["yaml"]) if matched is not None else None
+            return None
+        if profile_id:
+            if any(
+                p["ref"]["id"] == profile_id for p in (*self._custom, *self._retained)
+            ):
+                return None
+            for profile in self._stock:
+                if profile["ref"]["id"] == profile_id:
+                    return str(profile["yaml"])
+        return None
 
     def yaml_for_entry(
         self,
@@ -1896,9 +2017,7 @@ class ProfileLibrary:
                     self._catalog_evidence_store, evidence, durable=True
                 )
             except (HomeAssistantError, OSError) as err:
-                raise HomeAssistantError(
-                    "The profile recovery evidence could not be saved."
-                ) from err
+                raise HomeAssistantError(messages.RECORDS_NOT_SAVED) from err
             self._catalog_evidence = evidence
 
     async def async_prepare_catalog_read(self, session: PanelSession) -> int:
@@ -1910,9 +2029,7 @@ class ProfileLibrary:
                 or self._catalog_evidence_load_error
                 or self.hass.is_stopping
             ):
-                raise HomeAssistantError(
-                    "The profile recovery evidence is unavailable."
-                )
+                raise HomeAssistantError(messages.RECORDS_UNAVAILABLE)
             if async_get_sessions(self.hass).get(entry_id) is not session:
                 raise HomeAssistantError(
                     "The panel catalogue changed. Refresh and retry."
@@ -2087,7 +2204,7 @@ class ProfileLibrary:
                     "The panel catalogue changed. Refresh and retry."
                 )
             if self.hass.is_stopping:
-                raise HomeAssistantError("The profile library is shutting down.")
+                raise HomeAssistantError(messages.SHUTTING_DOWN)
             previous_revision, _, _ = self._observation_base(
                 session.did,
                 self._catalog_observations.get(entry_id),
@@ -2145,7 +2262,6 @@ class ProfileLibrary:
 
     def _owns_catalog_reply(self, session: PanelSession) -> bool:
         """Check that an authenticated reply still belongs to this device entry."""
-        from .transport import _panel_did
 
         entry = self.hass.config_entries.async_get_entry(session.entry_id)
         latest = async_get_sessions(self.hass).latest(session.entry_id)
@@ -2375,9 +2491,7 @@ class ProfileLibrary:
                         await self._async_settle_catalog_read(
                             session, read_preparation, positive=exact
                         )
-                    raise HomeAssistantError(
-                        "The profile recovery evidence could not be saved."
-                    ) from err
+                    raise HomeAssistantError(messages.RECORDS_NOT_SAVED) from err
             if retired is not None and unchanged_mutation is not None:
                 del retired.prepared[unchanged_mutation.epoch]
             if complete and read_preparation is not None:
@@ -2386,16 +2500,35 @@ class ProfileLibrary:
                 )
             return live
 
-    async def async_remove_panel(self, entry: ConfigEntry) -> None:
-        """Discard the inventory and receipt, preserving snapshot dependencies."""
-        from .transport import _panel_did
+    async def async_drop_removed_panels(self) -> None:
+        """Discard the choices of panels removed before removal dropped them."""
+        kept = {a["target"] for a in self._assignments if a["scope"] == "panel"}
+        current = {entry.entry_id for entry in attached_panels(self.hass)}
+        for entry_id in (kept | self._intents.keys()) - current:
+            try:
+                await self.async_remove_panel(entry_id)
+            except HomeAssistantError, OSError:
+                # Still stored, so the next start tries again.
+                _LOGGER.exception("Could not drop a removed panel's profile choice")
+
+    async def async_remove_panel(self, entry_id: str, did: str | None = None) -> None:
+        """Discard what is kept for a panel, preserving snapshot dependencies."""
 
         async with self._lock:
-            entry_id = entry.entry_id
+            assignments = [
+                a
+                for a in self._assignments
+                if (a["scope"], a["target"]) != ("panel", entry_id)
+            ]
             if self._load_error or (
-                entry_id not in self._catalogs and entry_id not in self._migrations
+                entry_id not in self._catalogs
+                and entry_id not in self._migrations
+                and entry_id not in self._intents
+                and assignments == self._assignments
             ):
                 return
+            intents = self._intents.copy()
+            intent = intents.pop(entry_id, {})
             catalogs = self._catalogs.copy()
             migrations = self._migrations.copy()
             catalog = catalogs.pop(entry_id, {})
@@ -2405,13 +2538,15 @@ class ProfileLibrary:
             if backups is not None and backups.snapshots(entry_id):
                 # Older libraries have no separate observation. Carry only
                 # exact revision references until the last snapshot expires.
-                keys = _custom_ref_keys(migration, self._deferred_clears.get(entry_id))
+                keys = _custom_ref_keys(
+                    migration, intent, self._deferred_clears.get(entry_id)
+                )
                 if entry_id not in observations:
                     keys.update(_custom_ref_keys(catalog))
                 keys.update(migration.get("keys", ()))
                 if keys:
                     observation = observations.get(
-                        entry_id, {"did": _panel_did(entry) or "", "revision": 0}
+                        entry_id, {"did": did or "", "revision": 0}
                     )
                     observations[entry_id] = {
                         **observation,
@@ -2426,8 +2561,9 @@ class ProfileLibrary:
                 self._custom,
                 self._retained,
                 self._recovery,
-                self._assignments,
+                assignments,
                 migrations,
+                intents=intents,
                 catalogs=catalogs,
                 catalog_observations=observations,
             )
@@ -2474,7 +2610,7 @@ class ProfileLibrary:
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> bool:
+    ) -> bool | Literal["await_library"]:
         """Reconcile pending dispatches and ownership against native status."""
         async with self._lock:
             current = self._intents.get(entry_id)
@@ -2553,6 +2689,59 @@ class ProfileLibrary:
                         "error": receipt["error"],
                     },
                 )
+            elif (
+                deferred is None
+                and owner.get("source") in {"panel", "type"}
+                and owner["key"].startswith("stock:")
+                and state == "rolled_back"
+                and receipt.get("error") == "activation-superseded"
+                and _matches_receipt(receipt, owner)
+                and (active := _healthy_bundled_ref(catalog)) is not None
+                and active.get("id") == owner["ref"]["id"]
+                and active.get("revision")
+                and active != owner["ref"]
+                and catalog["selection"] == {"mode": "pinned", "ref": active}
+            ):
+                # An app update moved this panel's chosen built-in profile.
+                # Until we have those exact bytes, leave the healthy pin alone.
+                stock = next((p for p in self._stock if p["ref"] == active), None)
+                assignments = deepcopy(self._assignments)
+                retained = {p["key"]: p for p in self._retained}
+                type_revision = None
+                if stock is None:
+                    intents = deepcopy(self._intents)
+                    intents[entry_id].update(state="pending", applied_ref=active)
+                    intents[entry_id].pop("result", None)
+                else:
+                    if owner["source"] == "type":
+                        type_revision = stock["key"]
+                    else:
+                        for choice in assignments:
+                            if (
+                                choice["scope"] == "panel"
+                                and choice["target"] == entry_id
+                            ):
+                                choice["key"] = stock["key"]
+                    retained[stock["key"]] = stock
+                await self._commit(
+                    self._custom,
+                    list(retained.values()),
+                    self._recovery,
+                    assignments,
+                    self._migrations,
+                    intents=intents,
+                    catalogs={**self._catalogs, entry_id: catalog},
+                    resolve_entry=entry_id if type_revision is not None else None,
+                    type_revision=type_revision,
+                    advance=stock is not None,
+                    notify=False,
+                )
+                # A new type match can replace this intent in the same commit.
+                if stock is None and _matches_receipt(
+                    receipt, self._intents.get(entry_id)
+                ):
+                    return "await_library"
+                return False
             elif deferred is None and owner.get("source") != "supplied":
                 # A successor can replace the sole native receipt. Remember
                 # the confirmed earlier dispatch before sending that successor.
@@ -2772,7 +2961,7 @@ class ProfileLibrary:
                 if profile["source"] != "custom":
                     raise ValueError("Supplied profiles are read-only.")
                 if not profile["can_delete"]:
-                    raise ValueError(_RETAINED_REVISION)
+                    raise ValueError(messages.VERSION_KEPT)
                 custom = [p for p in self._custom if p["key"] != key]
                 members = {k: group for k, group in self._members.items() if k != key}
                 heads = {

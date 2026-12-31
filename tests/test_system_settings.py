@@ -21,13 +21,10 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.panel_assistant.central_settings import CentralPanel
+from custom_components.panel_assistant.central_group import CentralPanel
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.shared_settings import (
-    SEED_DELAY,
-    STORAGE_KEY,
-    async_get_shared_settings,
-)
+from custom_components.panel_assistant.runtime import async_get_shared_settings
+from custom_components.panel_assistant.shared_settings import SEED_DELAY, STORAGE_KEY
 from custom_components.panel_assistant.system_settings import DEFAULTS, KEYS, SYSTEM
 from custom_components.panel_assistant.transport_sessions import (
     SIDEBAR_TOPICS,
@@ -78,7 +75,7 @@ def _stored(
 class Panel:
     """A panel holding its session, as the app answers: applies, reads, writes.
 
-    ``status`` is its ``system_central`` block; an apply records its system
+    ``status`` is its status block for ``group``; an apply records that group's
     section as the block's ``fleet``. ``languages`` are the interface
     languages its settings' descriptions offer (None: it cannot say).
     """
@@ -90,8 +87,10 @@ class Panel:
         values: dict[str, str],
         status: dict[str, Any],
         languages: list[str] | None,
+        group: str = "system",
     ) -> None:
         self.ws = ws
+        self.group = group
         self.token = token
         self.values = values
         self.status = status
@@ -138,7 +137,7 @@ class Panel:
             op = event.get("op")
             if op == APPLY:
                 if self.apply_outcome == "applied":
-                    self.status["fleet"] = event["args"]["settings"].get("system")
+                    self.status["fleet"] = event["args"]["settings"].get(self.group)
                 await self._answer(
                     event,
                     self.apply_outcome,
@@ -148,7 +147,10 @@ class Panel:
                 await self._answer(
                     event,
                     "applied",
-                    {"settings": dict(self.values), "system_central": self.status},
+                    {
+                        "settings": dict(self.values),
+                        f"{self.group}_central": self.status,
+                    },
                 )
             elif op == "config.schema":
                 if self.languages is None:
@@ -166,6 +168,9 @@ class Panel:
                 await self._answer(
                     event, self.settings_outcome, {"ok": True, "status": "saved"}
                 )
+            elif event.get("kind") == "manage":
+                # A request these tests do not need: answered, so none waits 10 s.
+                await self._answer(event, "refused", None)
 
     async def request(self, message: dict[str, Any]) -> dict[str, Any]:
         await self.ws.send_json_auto_id(message)
@@ -192,6 +197,8 @@ async def _connect(
     unavailable: list[str] | None = None,
     languages: list[str] | None = LANGUAGES,
     fields: tuple[str, ...] = ("renderer_central", "system_central"),
+    group: str = "system",
+    **hello: Any,
 ) -> Panel:
     client = await hass_ws_client(hass, token)
     changes: dict[str, Any] = {
@@ -199,6 +206,7 @@ async def _connect(
         "capabilities": ["state", "events", "management"],
         "shared_settings": {},
         **dict.fromkeys(fields, 1),
+        **hello,
     }
     reply = await _send(client, _hello(**changes))
     assert reply["success"], reply
@@ -208,6 +216,7 @@ async def _connect(
         values if values is not None else _stored(),
         {"fleet": None, "own": [], "unavailable": unavailable or []},
         languages,
+        group,
     )
     for sync in ("full_begin", "full_end"):
         synced = await panel.request(

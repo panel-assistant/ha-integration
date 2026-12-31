@@ -29,8 +29,8 @@ from custom_components.panel_assistant import (
     device_setup,
     local_adb,
     provisioning,
-    vendor_recovery,
 )
+from custom_components.panel_assistant import coordinator as coordinator_module
 from custom_components.panel_assistant.adb_credentials import AdbCredentialError
 from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
 from custom_components.panel_assistant.const import (
@@ -38,6 +38,11 @@ from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
     DEVICE_SETUP_ADOPT,
     DOMAIN,
+    SOURCE_USB_INSTALL,
+)
+from custom_components.panel_assistant.panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
 )
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 
@@ -46,6 +51,7 @@ from .install_adb_fakes import (
     _identity_sections,
     _single_output,
 )
+from .patch_bindings import set_everywhere
 from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_management import MANAGED, STATUS_BODY, _connect
@@ -213,6 +219,30 @@ async def test_a_pass_a_restart_interrupted_becomes_a_repair_not_a_command(
     await hass.config_entries.async_unload(panel.entry.entry_id)
 
 
+async def test_a_reload_during_an_update_asks_for_setup_only_once_it_ends(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    sent: list[str],
+) -> None:
+    """Nobody can finish the setup of a panel that is still being updated."""
+    _prepare(panel, "no_record")
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE},
+    )
+    assert claim_panel_operation(hass, panel.entry.entry_id)
+    await _set_up(hass, panel.entry)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _issue(hass, panel.entry) is None
+
+    release_panel_operation(hass, panel.entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    issue = _issue(hass, panel.entry)
+    assert issue is not None and issue.is_fixable
+    assert sent == []
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
 SESSION_HEALTH = (
     f"ha-paneld 1.0.0 panel=alpha build=2000 cfg=1a2b3c4d did={DID}"
     f" identity=install vc={{vc}} proto=5-5 pkg={PACKAGE} setup_complete=1"
@@ -278,7 +308,8 @@ async def test_a_new_local_session_sends_no_setup_command(
 
     _prepare(panel, state)
     # No network route at all, so only the session's own channel could be used.
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(side_effect=AdbCredentialError),
@@ -382,7 +413,7 @@ async def test_a_connected_rooted_panel_sees_adb_only_to_start_a_missing_helper(
         raise OSError("trapped")
 
     monkeypatch.setattr(TcpTransportAsync, "connect", connect)
-    monkeypatch.setattr(provisioning, "async_probe_install_target", REAL_PROBE)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", REAL_PROBE)
     monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", REAL_DEVICE)
     current = [object()]
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: current[0])
@@ -407,9 +438,7 @@ async def test_a_connected_rooted_panel_sees_adb_only_to_start_a_missing_helper(
     async def observe(*_args: Any) -> Any:
         return SimpleNamespace(boot=boot[0])
 
-    monkeypatch.setattr(
-        vendor_recovery, "async_session_observation", observe, raising=False
-    )
+    monkeypatch.setattr(coordinator_module, "async_session_observation", observe)
     for _ in range(4):
         current[0] = object()
         for _ in range(72):
@@ -496,7 +525,9 @@ async def test_a_panel_never_ready_gets_one_repair_after_the_bounded_wait(
 async def test_an_update_asking_while_a_pass_runs_gets_a_pass_of_its_own(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 0)
     _prepare(panel, "no_record")
     (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
     panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
@@ -547,8 +578,7 @@ async def test_the_repair_runs_the_pass_on_confirm_and_says_when_not_ready(
     assert menu["type"] == "menu"
     assert menu["menu_options"] == [
         "confirm_setup",
-        "send_report",
-        "support_report",
+        "support",
         "stop_asking",
     ]
     form = await flow.async_step_confirm_setup()
@@ -713,3 +743,85 @@ async def test_a_panel_that_keeps_its_launcher_finishes_and_tells_the_owner_once
     assert (await confirm())["type"] == "create_entry"
     assert registry.async_get_issue(DOMAIN, notice) is None
     assert "home_screen" not in panel.entry.data[CONF_DEVICE_SETUP]
+
+
+@pytest.mark.parametrize("first_to_see_it", ["poll", "usb_installer"])
+async def test_a_usb_reinstall_finishes_the_panels_setup_without_a_repair(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    first_to_see_it: str,
+) -> None:
+    """The app was uninstalled and put back over USB on a panel already added.
+
+    The new app has a new identity, so its entry reloads. ``poll`` is the
+    control: that reload is over before the USB installer registers the panel.
+    With ``usb_installer`` the registration itself starts the reload.
+    """
+    # Twelve tries still outlast this test's wizard, in seconds, not minutes.
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 1)
+    link, new_did = "c" * 64, "e" * 64
+    _prepare(panel, "no_record")
+    entry = panel.entry
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "legacy_did": link}
+    )
+    panel.state.health = replace(panel.state.health, legacy_discovery_id=link)
+    executor = SimpleNamespace(async_reconcile_entry=AsyncMock(return_value=False))
+    with (
+        patch(
+            "custom_components.panel_assistant.async_resume_loaded_install_jobs",
+            AsyncMock(return_value=()),
+        ),
+        patch(
+            "custom_components.panel_assistant.async_get_install_executor",
+            AsyncMock(return_value=executor),
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED
+        before = entry.runtime_data
+
+        # The new app answers; its own setup wizard is still open.
+        panel.state.health = replace(
+            panel.state.health, discovery_id=new_did, setup_complete=False
+        )
+        if first_to_see_it == "poll":
+            await entry.runtime_data.coordinator.async_refresh()
+            await hass.async_block_till_done()
+            assert entry.unique_id == new_did
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": SOURCE_USB_INSTALL},
+            data={CONF_ADDRESS: entry.data[CONF_ADDRESS]},
+        )
+        assert (result["type"], result["reason"]) == ("abort", "already_configured")
+        await hass.async_block_till_done()
+        # Either way the entry took the new identity and reloaded.
+        assert entry.unique_id == new_did
+        assert entry.state is ConfigEntryState.LOADED
+        assert entry.runtime_data is not before
+        repair_during_wizard = _issue(hass, entry) is not None
+
+        # The owner finishes the wizard, which leaves the app as the home
+        # screen, and the panel is polled again.
+        (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+        panel.state.health = replace(panel.state.health, setup_complete=True)
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        seen = {
+            "Finish setting up shown during the wizard": repair_during_wizard,
+            "Finish setting up shown afterwards": _issue(hass, entry) is not None,
+            "device admin claimed": (panel.directory / "admin").exists(),
+            "model setup runs": panel.state.vendor_passes,
+            "setup still owed": _owed(entry),
+        }
+        await hass.config_entries.async_unload(entry.entry_id)
+    assert seen == {
+        "Finish setting up shown during the wizard": False,
+        "Finish setting up shown afterwards": False,
+        "device admin claimed": True,
+        "model setup runs": 1,
+        "setup still owed": None,
+    }

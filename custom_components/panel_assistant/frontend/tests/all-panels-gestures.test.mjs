@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, tick, fakeHass, mount, leaveSettings } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
-import { gestureKey } from '../src/all-panels.mjs';
+import { gestureKey } from '../src/gestures-card.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const EVIL = '<b>Goodnight</b> & bye';
@@ -185,6 +185,16 @@ test('a slow read that started before a save does not undo it', async () => {
   assert.equal($('#gesture-result').textContent, M.gestureSaved);
 });
 
+test('a gesture refused because a panel runs an older app says that panel needs an update', async () => {
+  const hass = settingsHass(gestures());
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  hass.handlers['panel_assistant/gestures/set'] = () => { throw Object.assign(Error('no'), { code: 'gesture_unavailable' }); };
+  control(rowOf($, 'edge_top')).fire('change', { target: { value: 'back' } });
+  await tick();
+  assert.equal($('#gesture-result').textContent, M.gestureErrorOldApp);
+});
+
 test('Reset sends the panel back to the All panels value and a refusal says why', async () => {
   const hass = settingsHass(gestures({}, { wave: [{ entry_id: 'one', panel: PANEL, action: 'none' }] }));
   const { $ } = await mount(hass, false, '/all/settings');
@@ -319,4 +329,31 @@ test('a saved action outside the panel menu stays readable but cannot be picked'
     assert.deepEqual(options.filter(item => !item.disabled).map(item => item.value), ['ignore', 'wake']);
   }
   assert.equal(sent(hass, 'panel_assistant/gestures/set').length, 0);
+});
+
+test('a refused gesture Reset is not still shown on the next visit', async () => {
+  const hass = settingsHass(gestures({}, { wave: [{ entry_id: 'one', panel: PANEL, action: 'none' }] }));
+  const { $ } = await mount(hass, false, '/all/settings'); await tick();
+  hass.handlers['panel_assistant/gestures/reset'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
+  exceptions(rowOf($, 'wave')).children[0].children[2].fire('click'); await tick();
+  assert.equal($('#gesture-result').textContent, M.gestureErrorPanel);
+  await leaveSettings($);
+  assert.equal($('#row-gesture-result').hidden, true);
+});
+
+test('when no shared actions are available the card names the panels that need an update', async () => {
+  const view = gestures();
+  for (const group of view.menu) group.options = [];
+  const hass = settingsHass({ ...view, older: [PANEL, 'Porch'] });
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  addGesture($, 'two_up');
+  const menu = control(rowOf($, 'two_up'));
+  assert.deepEqual(menu.children.filter(option => !option.disabled).map(option => option.textContent), [M.gestureNothing]);
+  assert.equal($('#gesture-older').textContent, `${PANEL}, Porch need an app update to follow these settings.`);
+  assert.equal($('#gesture-older').hidden, false);
+
+  hass.state = gestures();
+  await leaveSettings($);
+  assert.equal($('#gesture-older').hidden, true);
 });

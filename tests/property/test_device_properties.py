@@ -19,9 +19,9 @@ from custom_components.panel_assistant.device import (
 )
 from custom_components.panel_assistant.device import (
     panel_reported_name,
-    sidebar_url,
     version_with_build,
 )
+from custom_components.panel_assistant.panel_names import sidebar_url
 from tests.device_info_helpers import device_info_fields
 
 
@@ -110,15 +110,15 @@ def test_version_with_build_shows_both_exactly(version, build):
     assert out == f"{version} ({build})"
 
 
-@given(seg, build_st, health_st, st.one_of(st.none(), text))
-def test_sw_version_precedence(entry_id, app_build, h, fallback):
+@given(seg, build_st, health_st)
+def test_sw_version_precedence(entry_id, app_build, h):
     """The session's own version and build lead; else the health line's; else absent.
 
     Promised by the ``panel_device_info`` docstring ("the session's own version and
     build fill the firmware line whether or not the address answers") and
     ``_software_version``.
     """
-    info = panel_device_info(entry_id, snapshot(h) if h else None, fallback, app_build)
+    info = panel_device_info(entry_id, snapshot(h) if h else None, app_build)
     if app_build is not None:
         assert info["sw_version"] == version_with_build(*app_build)
     elif h is None:
@@ -129,24 +129,24 @@ def test_sw_version_precedence(entry_id, app_build, h, fallback):
         assert info["sw_version"] == h.version
 
 
-@given(seg, health_st, device_st, hardware_st, opt_text, build_st, opt_text)
+@given(seg, health_st, device_st, hardware_st, build_st, opt_text)
 def test_card_identity_name_and_link(
-    entry_id, h, device, hardware, fallback, app_build, panel_url
+    entry_id, h, device, hardware, app_build, panel_url
 ):
-    """Identifiers are the entry's own; name and link follow the stated precedence.
+    """Identifiers are the entry's own; no name is stated before the status answers.
 
     Promised by the comments above ``panel_device_info`` (identifier is the entry's
-    own) and its docstring (name fallbacks and the ``panel_url`` link).
+    own) and its docstring (unstated facts left out, and the ``panel_url`` link).
     """
     snap = snapshot(h, device, hardware) if (h or device or hardware) else None
-    info = panel_device_info(entry_id, snap, fallback or None, app_build, panel_url)
+    info = panel_device_info(entry_id, snap, app_build, panel_url)
     assert info["identifiers"] == {(DOMAIN, entry_id)}
     if device is not None and device.name:
         assert info["name"] == device.name
-    elif snap is not None and h is not None:
+    elif h is not None and snap is not None and snap.status is not None:
         assert info["name"] == h.panel_id
     else:
-        assert info["name"] == (fallback or None)
+        assert "name" not in info
     if panel_url:
         assert info["configuration_url"] == panel_url
     else:

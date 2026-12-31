@@ -17,6 +17,7 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.const import INTEGRATION_VERSION
 from custom_components.panel_assistant.device import version_with_build
+from custom_components.panel_assistant.history import FREE_SPACE_STEP
 from custom_components.panel_assistant.panel_storage import (
     STORAGE_CATEGORIES,
     CounterBaseline,
@@ -87,19 +88,17 @@ def test_declared_options_make_an_enum_and_are_copied(options, code):
 @given(
     code=_STATE_CODES,
     unit=st.one_of(st.none(), st.text(max_size=5)),
-    force=st.booleans(),
 )
-def test_state_class_unit_and_force_update_follow_the_descriptor(code, unit, force):
-    """State class, unit and force_update come straight from the descriptor.
+def test_state_class_and_unit_follow_the_descriptor(code, unit):
+    """State class and unit come straight from the descriptor.
 
-    Promised by the NativeSensor.state_class, native_unit_of_measurement and
-    force_update docstrings; an unknown state class code is None.
+    Promised by the NativeSensor.state_class and native_unit_of_measurement
+    docstrings; an unknown state class code is None.
     """
-    sensor = _native({"state_class": code, "unit": unit, "force_update": force})
+    sensor = _native({"state_class": code, "unit": unit})
     known = {c.value for c in SensorStateClass}
     assert (sensor.state_class is None) == (code is None or code not in known)
     assert sensor.native_unit_of_measurement == unit
-    assert sensor.force_update is force
 
 
 @given(
@@ -187,7 +186,7 @@ def _history(latest, baseline=None):
 
 @given(latest=_usage(), other=_usage(), use_latest=st.booleans())
 def test_storage_value_only_while_latest_is_reported(latest, other, use_latest):
-    """Free space is the state only while the latest sample is the reported one.
+    """Free space, to the nearest step, is the state only while it is reported.
 
     Promised by PanelAvailableStorageSensor.native_value; current_report and the
     last-reported attribute agree with it in extra_state_attributes.
@@ -195,7 +194,11 @@ def test_storage_value_only_while_latest_is_reported(latest, other, use_latest):
     reported = latest if use_latest else other
     sensor = _storage_sensor(_history(latest), reported)
     live = latest == reported
-    assert sensor.native_value == (latest.available_bytes if live else None)
+    if live and latest.available_bytes is not None:
+        assert sensor.native_value % FREE_SPACE_STEP == 0
+        assert abs(sensor.native_value - latest.available_bytes) <= FREE_SPACE_STEP / 2
+    else:
+        assert sensor.native_value is None
     attributes = sensor.extra_state_attributes
     assert attributes["current_report"] is live
     assert ("last_reported_available_bytes" in attributes) is (not live)
@@ -285,6 +288,7 @@ def test_storage_available_with_any_history(latest):
 
 def _status_sensor(**fields):
     sensor = object.__new__(HaPaneldStatusSensor)
+    sensor._entry_id = "entry"
     sensor.coordinator = SimpleNamespace(**fields)
     return sensor
 

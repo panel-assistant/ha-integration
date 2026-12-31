@@ -154,6 +154,7 @@ test('paged preview confirms the full archive count and adoption sends owner tok
   assert.deepEqual(calls(current, 'get')[1], { type: RETIRED + 'get', dashboard: 'lovelace', retired_incarnation: OLD,
     offset: firstReply.pins.next_offset, limit: first.limit, snapshot: firstReply.snapshot });
   assert.notEqual(firstReply.snapshot, current.readList(calls(current, 'list')[0]).snapshot);
+  assert.equal($('#ef-retired-status').textContent, 'lovelace: 51–100 of 151', 'the pins page read is said, not only the wait for it');
   const prompts = []; window.confirm = message => { prompts.push(message); return false; };
   click($('#ef-retired-adopt')); await settle();
   assert.equal(calls(current, 'adopt_pins').length, 0);
@@ -179,6 +180,25 @@ test('a mismatched archive page cannot mix pin snapshots or retain adoption auth
   assert.equal($('#ef-retired-status').getAttribute('data-kind'), 'error');
   assert.equal(canAdopt($), false); assert.equal($('#ef-add').disabled, false);
   click($('#ef-retired-adopt')); await settle(); assert.equal(calls(current, 'adopt_pins').length, 0);
+});
+
+test('a later page whose total differs from the page before it is refused', async () => {
+  const archives = Array.from({ length: 151 }, (_, n) => archive({ incarnation: (n + 1).toString(16).padStart(32, '0') }));
+  const listed = host({ archives }); const { $ } = await mount(listed);
+  click($('#ef-retired-load')); await settle();
+  listed.hass.handlers[RETIRED + 'list'] = message => { const reply = listed.readList(message); return { ...reply, retired: { ...reply.retired, total: 152 } }; };
+  click($('#ef-retired-next')); await settle();
+  assert.equal($('#ef-retired-status').getAttribute('data-kind'), 'error');
+  const pins = Array.from({ length: 151 }, (_, n) => `sensor.archived_${String(n).padStart(3, '0')}`);
+  const current = host({ archives: [archive({ pins })] }); const view = await mount(current);
+  await preview(current, view);
+  current.hass.handlers[RETIRED + 'get'] = message => {
+    const reply = current.readArchive(message);
+    return { ...reply, document: { ...reply.document, counts: { ...reply.document.counts, pins: 152 } }, pins: { ...reply.pins, total: 152 } };
+  };
+  click(view.$('#ef-retired-pins-next')); await settle();
+  assert.equal(view.$('#ef-retired-status').getAttribute('data-kind'), 'error');
+  assert.equal(canAdopt(view.$), false);
 });
 
 test('retired previews remain readable without a current document and adopt only into the selected same route', async () => {
@@ -294,7 +314,7 @@ for (const code of ['conflict', 'snapshot_changed', 'retirement_pending']) {
 
 test('nonstored or mismatched adoption replies cannot show saved success or replay intent', async () => {
   for (const patch of [{ stored: false }, { serving: true }, { dashboard: 'rooms' }, { retired_incarnation: OTHER },
-    { incarnation: OTHER }, { edit_revision: 3 }, { added: -1 }, { added: 0 }]) {
+    { incarnation: OTHER }, { edit_revision: 3 }, { added: -1 }, { added: 0 }, { already_pinned: 9 }]) {
     const current = host(); const view = await mount(current), { $ } = view; await preview(current, view);
     current.hass.handlers[RETIRED + 'adopt_pins'] = message => ({ ...current.adopt(message), ...patch });
     click($('#ef-retired-adopt')); await settle();

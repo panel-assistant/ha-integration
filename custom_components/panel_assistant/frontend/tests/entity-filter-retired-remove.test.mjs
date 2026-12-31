@@ -87,6 +87,24 @@ function heldForReload(current, view, count = 1) {
   assert.equal(calls(current, 'remove').length, count);
 }
 
+for (const sorted of [false, true]) test(`a removal lost with the connection waits for Reload and says so${sorted ? ', even after a sort pressed while away' : ''}`, async () => {
+  const current = host(), view = await mount(current), { hass } = current;
+  await preview(current, view);
+  const kept = { ...hass.handlers };
+  for (const type of Object.keys(kept)) if (type.startsWith(DOCUMENT)) hass.handlers[type] = () => { hass.connection.connected = false; return Promise.reject(3); };
+  click(view.$('#ef-retired-remove')); await settle();
+  if (sorted) { click(view.$('#ef-sort-entity_id')); await settle(); }
+  Object.assign(hass.handlers, kept);
+  hass.connection.connected = true;
+  const before = writes(current, 'get').length;
+  hass.connection.listeners.get('ready')(); await settle();
+  assert.equal(writes(current, 'get').length, before);
+  assert.equal(view.$('#ef-add').disabled, true);
+  assert.equal(view.$('#ef-status').getAttribute('data-kind'), 'error', 'the page says why it is locked');
+  assert.equal(view.$('#ef-status').textContent, frontendMessages('entityFilter', 'en').failed);
+  assert.equal(calls(current, 'remove').length, 1);
+});
+
 // Public expectations were frozen with the implementation owner before edits.
 test('Cancel preserves the archive and explicit removal sends its full inspected proof without changing the current replacement', async () => {
   const current = host(), view = await mount(current), { $ } = view; await preview(current, view);
@@ -174,7 +192,7 @@ test('nonstored nonremoved serving or mismatched removal replies hold Reload wit
 });
 
 test('success requires coherent fresh catalogue absence across all pages and a usable current readback', async () => {
-  for (const fault of ['still-present-on-later-page', 'changed-page-snapshot', 'malformed-catalogue', 'failed-current-readback']) {
+  for (const fault of ['still-present-on-later-page', 'changed-page-snapshot', 'changed-page-total', 'malformed-catalogue', 'failed-current-readback']) {
     const archives = [archive(), ...Array.from({ length: 101 }, (_, n) => archive({ dashboard: 'aaa', incarnation: (n + 16).toString(16).padStart(32, '0') }))];
     const current = host({ archives }), view = await mount(current), { $ } = view;
     await load(view); while (!action($, 'inspect')) { click($('#ef-retired-next')); await settle(); }
@@ -183,7 +201,8 @@ test('success requires coherent fresh catalogue absence across all pages and a u
     const realRemove = current.hass.handlers[RETIRED + 'remove'];
     current.hass.handlers[RETIRED + 'remove'] = message => {
       const reply = realRemove(message);
-      if (fault === 'changed-page-snapshot') current.hass.handlers[RETIRED + 'list'] = input => ({ ...current.readList(input), ...(input.offset ? { snapshot: 'b'.repeat(64) } : {}) });
+      if (fault === 'changed-page-snapshot') current.hass.handlers[RETIRED + 'list'] = input => ({ ...current.readList(input), ...(input.offset === 100 ? { snapshot: 'b'.repeat(64) } : {}) });
+      if (fault === 'changed-page-total') current.hass.handlers[RETIRED + 'list'] = input => { const page = current.readList(input); return input.offset === 50 ? { ...page, retired: { ...page.retired, total: page.retired.total + 1 } } : page; };
       if (fault === 'malformed-catalogue') current.hass.handlers[RETIRED + 'list'] = input => ({ ...current.readList(input), serving: true });
       if (fault === 'failed-current-readback') current.hass.handlers[DOCUMENT + 'get'] = () => fail('storage_error');
       return reply;

@@ -27,6 +27,8 @@ from custom_components.panel_assistant.entity_filter_analyzer import (
 from tests.test_transport import _open, _send
 from tests.test_transport import entry as entry
 
+from .patch_bindings import set_everywhere
+
 WsFactory = Callable[..., Awaitable[Any]]
 
 
@@ -756,12 +758,10 @@ async def test_unrelated_rename_cannot_alias_a_future_source_reference(
     assert current["candidates"] == ["sensor.before"]
 
 
-async def _audit_generation(hass: HomeAssistant) -> int:
-    saved = await Store[dict[str, Any]](
-        hass, 1, documents.storage_key("lovelace"), read_only=True
-    ).async_load()
-    assert saved is not None
-    return int(saved["audit_generation"])
+async def _audit_generation(service: Any) -> int:
+    current = await service.async_get_document("lovelace")
+    assert current is not None
+    return int(current["audit_generation"])
 
 
 @pytest.mark.skipif(
@@ -789,13 +789,13 @@ async def test_new_entity_on_child_of_area_device_renews_the_audit(
     )
     await _settle(hass)
     await service.async_refresh()
-    before = await _audit_generation(hass)
+    before = await _audit_generation(service)
     er.async_get(hass).async_get_or_create(
         "switch", "test", "output", suggested_object_id="output", device_id=child.id
     )
     await _settle(hass)
     await service.async_refresh()
-    after = await _audit_generation(hass)
+    after = await _audit_generation(service)
     assert after == before + int(parent_area)
 
 
@@ -823,7 +823,7 @@ async def test_device_made_a_child_of_an_area_device_renews_the_audit(
     )
     await _settle(hass)
     await service.async_refresh()
-    before = await _audit_generation(hass)
+    before = await _audit_generation(service)
     # Core converts only a device the previous run registered (on upgrade);
     # forgetting this run's registrations stands in for that restart.
     devices._live_device_ids.clear()
@@ -835,7 +835,7 @@ async def test_device_made_a_child_of_an_area_device_renews_the_audit(
     assert child.id == output.id
     await _settle(hass)
     await service.async_refresh()
-    assert await _audit_generation(hass) == before + 1
+    assert await _audit_generation(service) == before + 1
 
 
 @pytest.fixture
@@ -873,6 +873,41 @@ async def test_unchanged_filter_writes(
     assert filter_writes == [documents.storage_key("lovelace")]
 
 
+@pytest.mark.parametrize("trigger", ["resources", "registry"])
+async def test_renewed_audit_of_unchanged_analysis_is_not_written(
+    hass: HomeAssistant, service: Any, filter_writes: list[str], trigger: str
+) -> None:
+    """A card update or a new area voids old reads without rewriting the file."""
+    key = documents.storage_key("lovelace")
+    before = await service.async_get_document("lovelace")
+    async with service.lock:
+        read = service.capture_published_read_fence(["lovelace"])
+    assert read is not None
+    for index in range(3):
+        if trigger == "resources":
+            await hass.data[LOVELACE_DATA].resources.async_create_item(
+                {"res_type": "module", "url": f"/local/card.js?v={index}"}
+            )
+        else:
+            ar.async_get(hass).async_create(f"Room {index}")
+        await _settle(hass)
+        await service.async_refresh()
+    assert filter_writes == []
+    current = await service.async_get_document("lovelace")
+    assert current["audit_generation"] == before["audit_generation"] + 3
+    assert current == before | {"audit_generation": current["audit_generation"]}
+    async with service.lock:
+        assert not service.published_read_fence_current(read)
+        assert service.capture_published_read_fence(["lovelace"]) is not None
+
+    # The next real change saves the renewed audit with it.
+    await _save(hass, _config("light.second"))
+    changed = await _wait_static(hass, service, "lovelace", ["light.second"])
+    assert filter_writes == [key]
+    assert await Store[dict[str, Any]](hass, 1, key).async_load() == changed
+    assert changed["audit_generation"] > current["audit_generation"]
+
+
 async def test_running_filter_writes(
     hass: HomeAssistant,
     service: Any,
@@ -887,7 +922,9 @@ async def test_running_filter_writes(
     from custom_components.panel_assistant import transport_sessions
 
     sessions = {"test-panel": SimpleNamespace(token="connected")}
-    monkeypatch.setattr(transport_sessions, "async_get_sessions", lambda _: sessions)
+    set_everywhere(
+        monkeypatch, transport_sessions, "async_get_sessions", lambda _: sessions
+    )
     for _ in range(3):
         await service.async_refresh(reason="scope")
     assert filter_writes == []

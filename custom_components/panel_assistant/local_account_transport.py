@@ -5,16 +5,17 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from homeassistant.auth.const import GROUP_ID_USER
 from homeassistant.auth.models import TOKEN_TYPE_NORMAL, RefreshToken
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import STORAGE_KEY, ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import STORAGE_DIR
 
 from .const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
@@ -23,7 +24,8 @@ from .const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
-from .local_account import LocalAccountBinding, LocalAccounts, get_local_accounts
+from .removed_panels import _replacement_is_saved
+from .runtime import get_local_accounts
 from .transport_protocol import OUTCOME_APPLIED, OUTCOME_REFUSED
 from .transport_sessions import (
     PanelSession,
@@ -31,6 +33,10 @@ from .transport_sessions import (
     async_manage_outcome,
     session_manages,
 )
+
+if TYPE_CHECKING:
+    from .local_account import LocalAccountBinding, LocalAccounts
+
 
 _PROBE: Final = "local_account.probe"
 _OFFER: Final = "local_account.offer"
@@ -219,6 +225,19 @@ async def _offer(
         ):
             _finish_setup(hass, entry)
         return
+    # A restart finds only what is on the disk. An entry saved without its account
+    # does not know the panel's own sign-in, and would refuse the panel for good.
+    # Core's save starts over with every change to any entry, so there is no limit.
+    while not await hass.async_add_executor_job(
+        _replacement_is_saved,
+        hass.config.path(STORAGE_DIR, STORAGE_KEY),
+        entry.entry_id,
+        session.did,
+        session.user_id,
+    ):
+        await asyncio.sleep(0.2)
+        if hass.is_stopping or not _eligible(hass, entry, session):
+            return
     try:
         candidate = await accounts.async_prepare(entry.entry_id, old, did=session.did)
         if candidate is None or not _eligible(hass, entry, session):
@@ -301,8 +320,11 @@ def async_local_account_hello(
     previous = running.get(entry.entry_id)
     if previous is not None:
         previous.cancel()
-    task = hass.async_create_task(
-        _offer(hass, accounts, entry, session), eager_start=False
+    # In the background: the wait for the disk must not hold up Core's start.
+    task = hass.async_create_background_task(
+        _offer(hass, accounts, entry, session),
+        f"{DOMAIN} {entry.title} own sign-in",
+        eager_start=False,
     )
     running[entry.entry_id] = task
 

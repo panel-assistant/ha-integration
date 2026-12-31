@@ -16,18 +16,20 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant import repairs_removal
+from custom_components.panel_assistant import issue_ids, repairs_removal
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_setup import device_setup_issue_id
-from custom_components.panel_assistant.repairs_failure import adb_authorization_issue_id
-from custom_components.panel_assistant.repairs_permission import permission_issue_id
-from custom_components.panel_assistant.repairs_removal import (
+from custom_components.panel_assistant.issue_ids import (
     ISSUE_REMOVE_FROM_PANEL,
-    RemoveFromPanelFlow,
+    adb_authorization_issue_id,
     async_dismiss_removal_notification,
-    async_request_removal,
     removal_issue_id,
     removal_notification_id,
+)
+from custom_components.panel_assistant.repairs_permission import permission_issue_id
+from custom_components.panel_assistant.repairs_removal import (
+    RemoveFromPanelFlow,
+    async_request_removal,
 )
 from custom_components.panel_assistant.repairs_root import root_issue_id
 from tests.repair_flow_helpers import bind_issue
@@ -105,7 +107,7 @@ def test_dismiss_withdraws_only_the_entrys_notice(entry_id):
     Promised by ``async_dismiss_removal_notification`` ("withdraw the notice").
     """
     hass = MagicMock()
-    with patch.object(repairs_removal, "persistent_notification") as pn:
+    with patch.object(issue_ids, "persistent_notification") as pn:
         async_dismiss_removal_notification(hass, entry_id)
     pn.async_dismiss.assert_called_once_with(hass, removal_notification_id(entry_id))
 
@@ -172,7 +174,7 @@ def _run_flow_step(entry_id, step, entry):
     bind_issue(flow, removal_issue_id(entry_id))
     with (
         patch.object(repairs_removal, "ir") as ir,
-        patch.object(repairs_removal, "persistent_notification") as pn,
+        patch.object(issue_ids, "persistent_notification") as pn,
     ):
         result = asyncio.run(getattr(flow, step)())
     return hass, ir, pn, result

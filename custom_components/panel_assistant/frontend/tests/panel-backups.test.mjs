@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
-import { frontendMessages, formatFrontendMessage } from '../src/frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from '../src/frontend-localization.mjs';
 import { backupTime, lastCheck, previewLines, sourcesFor } from '../src/panel-backups.mjs';
 
 const M = frontendMessages('backups', 'en');
@@ -70,6 +70,7 @@ test('Back up now asks Panel Assistant for a backup of that panel and reads the 
   assert.deepEqual(hass.ws.map(m => m.type), ['panel_assistant/panel_backups/back_up', 'panel_assistant/panel_backups']);
   assert.equal(hass.ws[0].entry_id, 'two');
   assert.ok(texts(card($, 'two')).includes(M.backedUp));
+  assert.equal($('#pb-live').textContent, M.backedUp);
 });
 
 test('a panel without automatic backups shows one explanation and still offers Back up now', async () => {
@@ -82,7 +83,7 @@ test('a panel without automatic backups shows one explanation and still offers B
     },
     'panel_assistant/panel_backups/back_up': () => ({ snapshot_id: 'new' }),
   });
-  const note = 'Automatic backups need a connected panel app that can back up without approval. Back up now may ask for approval on the panel.';
+  const note = M.automaticBackupsUnavailable;
   assert.equal(texts(card($, 'two')).filter(text => text === note).length, 1);
   assert.ok(!texts(card($, 'two')).includes(M.whenBackedUp));
   assert.ok(!texts(card($, 'one')).includes(note));
@@ -103,14 +104,42 @@ test('a restore previews what the panel would change, and only a confirmation ap
   const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(box.getAttribute('data-phase'), 'preview');
   assert.ok(texts(box).includes('Settings to restore: 42'));
-  assert.ok(texts(box).some(text => text.includes('screen_rotation')));
+  assert.ok(texts(box).includes(formatFrontendMessage(M.previewSkipped, { count: 1 })));
+  assert.ok(!texts(box).some(text => text.includes('screen_rotation')), 'a setting is never named by its internal id');
+  assert.ok($('#pb-live').textContent.includes('Settings to restore: 42'), 'what it would change is also announced');
   press(box, M.restoreNow);
   await tick(); await tick();
   assert.deepEqual(hass.ws[1], { type: 'panel_assistant/panel_backups/restore', entry_id: 'one', source_entry_id: 'one', snapshot_id: 's1', dry_run: false });
   const done = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(done.getAttribute('data-phase'), 'started');
-  assert.ok(texts(done).includes(formatFrontendMessage(M.restoreStarted, { panel: EVIL })));
+  // After an app restart or a timeout the panel's reply has no final outcome.
+  const check = formatFrontendMessage('The restore started, but the result is unknown. Check the settings on {panel} before trying again.', { panel: EVIL });
+  assert.ok(texts(done).includes(check), texts(done).join(' '));
+  assert.ok($('#pb-live').textContent.includes(check));
+  for (const tab of ['logs', 'backups']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
+  assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-phase')), 'and the outcome is gone on the next visit');
 });
+
+for (const [ended, detail] of [
+  ['succeeded', '{panel} was restored.'],
+  ['partial', '{panel} was partly restored.'],
+  ['failed', '{panel} was not restored.'],
+  ['unrecognized', M.restoreStarted],
+]) {
+  test(`the restore box and announcement report the panel outcome: ${ended}`, async () => {
+    const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 3 } : { status: 'started', ended }) });
+    press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+    await tick();
+    press(card($, 'one'), M.restoreNow);
+    await tick(); await tick();
+    const expected = formatFrontendMessage(detail, { panel: EVIL });
+    const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+    assert.ok(texts(box).includes(expected));
+    assert.ok($('#pb-live').textContent.includes(expected));
+    press(box, M.close);
+    assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-phase')));
+  });
+}
 
 test('a refused before-restore backup says nothing was restored', async () => {
   const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => {
@@ -125,6 +154,82 @@ test('a refused before-restore backup says nothing was restored', async () => {
   assert.equal(box.getAttribute('data-phase'), 'error');
   assert.ok(texts(box).includes(M.restoreNotBackedUp));
 });
+
+// Home Assistant and the panel stay up while only this browser's connection drops: the reply to `command` is
+// held, `finished` is what the list reads once Home Assistant has done the work, and the drop refuses the
+// pending request as the connection library does. Without `lost` the same work is answered normally.
+async function workWhileConnected({ command, reply, finished, begin, lost }) {
+  const view = list();
+  let up = true;
+  let settle;
+  const { $, hass } = await open({
+    // A request sent while the connection is down gets no answer from it.
+    'panel_assistant/panel_backups': () => (up ? structuredClone(view) : new Promise(() => {})),
+    [command]: m => (m.dry_run ? { config_keys: 3 } : new Promise((resolve, reject) => { settle = { resolve, reject }; })),
+  });
+  await begin($);
+  assert.ok(settle, 'the request is waiting for its reply');
+  if (lost) {
+    up = false;
+    hass.connection.connected = false;
+    hass.connection.listeners.get('disconnected')?.();
+    settle.reject({ type: 'result', success: false, error: { code: 3, message: 'Connection lost' } });
+    await tick(); await tick();
+  }
+  finished(view.panels[0]);
+  if (lost) {
+    up = true;
+    hass.connection.connected = true;
+    hass.connection.listeners.get('ready')();
+  } else settle.resolve(reply);
+  await tick(); await tick();
+  return texts(card($, 'one'));
+}
+
+for (const lost of [false, true]) {
+  test(`a restore the panel completed is not reported as nothing changed ${lost ? 'after the browser lost its connection' : 'while the browser stays connected'}`, async () => {
+    const shown = await workWhileConnected({
+      lost, command: 'panel_assistant/panel_backups/restore', reply: { status: 'started' },
+      begin: async $ => {
+        press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+        await tick();
+        press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+        await tick();
+      },
+      finished: panel => {
+        panel.snapshots.push(snap('before', '2026-11-19T10:00:00Z', 'before_restore'));
+        panel.log.unshift({ at: '2026-11-19T10:00:05Z', event: 'restored', detail: 'one/s1' }, { at: '2026-11-19T10:00:00Z', event: 'stored', detail: 'before' });
+      },
+    });
+    assert.ok(shown.includes(formatFrontendMessage(M.lastBackup, { time: backupTime('2026-11-19T10:00:00Z', 'en'), reason: M.triggerBeforeRestore })), 'the list was read again after the restore');
+    assert.ok(!shown.includes(M.restoreFailed), `the panel was restored, but the page says: ${M.restoreFailed}`);
+  });
+
+  test(`a backup Home Assistant kept is not reported as failed ${lost ? 'after the browser lost its connection' : 'while the browser stays connected'}`, async () => {
+    const shown = await workWhileConnected({
+      lost, command: 'panel_assistant/panel_backups/back_up', reply: { snapshot_id: 'new' },
+      begin: async $ => { press(card($, 'one'), M.backUpNow); await tick(); },
+      finished: panel => {
+        panel.snapshots.push(snap('new', '2026-11-19T10:00:00Z', 'manual'));
+        panel.log.unshift({ at: '2026-11-19T10:00:00Z', event: 'stored', detail: 'new' });
+      },
+    });
+    assert.ok(shown.includes(formatFrontendMessage(M.lastBackup, { time: backupTime('2026-11-19T10:00:00Z', 'en'), reason: M.triggerManual })), 'the list was read again after the backup');
+    assert.ok(!shown.includes(M.backUpFailed), `the backup was kept, but the page says: ${M.backUpFailed}`);
+  });
+
+  test(`a backup Home Assistant deleted is not reported as kept ${lost ? 'after the browser lost its connection' : 'while the browser stays connected'}`, async () => {
+    globalThis.window.confirm = () => true;
+    const shown = await workWhileConnected({
+      lost, command: 'panel_assistant/panel_backups/delete', reply: {},
+      begin: async $ => { press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.delete); await tick(); },
+      finished: panel => { panel.snapshots = panel.snapshots.filter(kept => kept.id !== 's1'); },
+    });
+    assert.ok(shown.includes(formatFrontendPlural(M, 'backups', 'backupsMany', 1, { count: 1 })), 'the list was read again after the delete');
+    assert.ok(!shown.includes(M.deleteFailed), `the backup was deleted, but the page says: ${M.deleteFailed}`);
+    assert.ok(shown.includes(lost ? M.deleteUnknown : M.deleted));
+  });
+}
 
 test('a replacement panel restores from another panel\'s backup chosen in a pop-up menu, removed panels included', async () => {
   const { $, hass } = await open({ 'panel_assistant/panel_backups/restore': () => ({ config_keys: 7 }) });
@@ -157,6 +262,21 @@ test('Delete asks first and removes only that backup', async () => {
   assert.ok(asked[0].includes(backupTime('2026-11-16T03:00:00Z', 'en')));
 });
 
+test('the same result twice in a row is announced twice: the status line is emptied before each action', async () => {
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/delete': () => ({}) });
+  window.confirm = () => true;
+  hass.fetchWithAuth = async () => ({ ok: false, status: 500 });
+  const snapshot = id => walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === id);
+  for (const [action, said] of [[M.delete, M.deleted], [M.download, M.downloadFailed]]) {
+    for (const id of ['s1', 's2']) {
+      press(snapshot(id), action);
+      assert.equal($('#pb-live').textContent, '', `${action} ${id}`);
+      await tick(); await tick();
+      assert.equal($('#pb-live').textContent, said);
+    }
+  }
+});
+
 test('Download fetches the kept archive with the signed-in user and saves it under the snapshot id', async () => {
   const { $, hass } = await open();
   const fetched = [];
@@ -180,6 +300,8 @@ test('helpers: the last check, the restore sources and the preview lines', () =>
   assert.deepEqual(sourcesFor(panels, 'one').map(s => s.panel.entry_id), ['gone']);
   assert.deepEqual(previewLines({ config_keys: 0, profile_restart_required: true, mystery: 'x' }, M), ['Settings to restore: 0', M.previewRestart]);
   assert.deepEqual(previewLines(null, M), []);
+  assert.deepEqual(previewLines({ config_skipped: ['adb_enabled', 'ha_ca'], config_warnings: ['adb_enabled: kept off', 'Sign in again after the restore'] }, M),
+    [formatFrontendMessage(M.previewSkipped, { count: 2 }), 'Sign in again after the restore'], 'a skipped setting is counted, not repeated');
 });
 
 test('a restore being applied is never replaced by another preview, and its outcome still shows', async () => {
@@ -199,14 +321,47 @@ test('a restore being applied is never replaced by another preview, and its outc
   assert.equal(walk(card($, 'one')).find(e => e.getAttribute('data-phase')).getAttribute('data-phase'), 'started');
 });
 
-test('a preview the panel cannot give says nothing was changed', async () => {
-  const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error('The panel refused it.'), { code: 'panel_restore_failed' }); } });
+test('a panel without room for the restore says so, in the preview and when it is applied', async () => {
+  for (const refusedAt of [true, false]) {
+    const { $ } = await open({ 'panel_assistant/panel_backups/restore': msg => {
+      if (msg.dry_run === refusedAt) throw Object.assign(Error('insufficient-storage'), { code: 'panel_storage_full' });
+      return { dry_run: true };
+    } });
+    press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+    await tick();
+    if (!refusedAt) { press(card($, 'one'), M.restoreNow); await tick(); }
+    const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+    assert.ok(texts(box).includes(M.restoreNoSpace));
+  }
+});
+
+test('a preview the panel refuses shows the panel\'s own reason', async () => {
+  const reason = 'invalid backup config';
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error(reason), { code: 'panel_restore_failed' }); } });
   press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
   await tick();
   const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(box.getAttribute('data-phase'), 'error');
-  assert.ok(texts(box).includes(M.previewFailed));
+  assert.ok(texts(box).includes(formatFrontendMessage(M.restoreRefused, { reason })), texts(box).join(' | '));
   assert.ok(!buttons(box).some(b => b.textContent === M.restoreNow));
+});
+
+test('a preview that got no answer says nothing was changed', async () => {
+  for (const code of ['panel_not_connected', 'panel_restore_unconfirmed']) {
+    const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error('no answer'), { code }); } });
+    press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+    await tick();
+    const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+    assert.ok(texts(box).includes(M.previewFailed), code);
+    assert.ok(!buttons(box).some(b => b.textContent === M.restoreNow));
+  }
+});
+
+test('Back up now that fails also points at Home Assistant storage, not only the connection', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('The panel could not be backed up.'), { code: 'panel_backup_failed' }); } });
+  press(card($, 'one'), M.backUpNow);
+  await tick(); await tick(); await tick();
+  assert.ok(texts(card($, 'one')).some(text => text.includes('check that Home Assistant has free storage space')));
 });
 
 
@@ -234,6 +389,33 @@ test('a busy panel says so, at the preview and at the restore', async () => {
   const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(box.getAttribute('data-phase'), 'error');
   assert.ok(texts(box).includes(M.panelBusy));
+});
+
+test('a backup that can no longer be used says to choose another, at the preview and at the restore', async () => {
+  const unusable = () => { throw Object.assign(Error('That backup is no longer kept.'), { code: 'panel_backup_not_found' }); };
+  const previewing = await open({ 'panel_assistant/panel_backups/restore': unusable });
+  press(walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick(); await tick();
+  assert.ok(texts(walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreBackupUnusable));
+
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 3 } : unusable()) });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  assert.ok(texts(walk(card($, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreBackupUnusable));
+});
+
+test('a restore the panel did not confirm is not reported as refused', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => {
+    if (m.dry_run) return { config_keys: 3 };
+    throw Object.assign(Error('The panel did not confirm the restore.'), { code: 'panel_restore_unconfirmed' });
+  } });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  assert.ok(texts(walk(card($, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreFailed));
 });
 
 test('Back up now on a busy panel says it is busy', async () => {
@@ -338,4 +520,113 @@ test('manual recovery deletion asks for confirmation and sends the chosen file o
   } finally {
     window.confirm = previousConfirm;
   }
+});
+
+test('a failed Back up now goes when the panel is checked again, or when the owner leaves', async () => {
+  const view = list();
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('no'), { code: 'panel_not_connected' }); },
+  });
+  const failed = () => texts(card($, 'one')).includes(M.backUpFailed);
+  const fail = async () => { press(card($, 'one'), M.backUpNow); await tick(); await tick(); };
+  await fail();
+  await hass.notice('backups'); await tick();
+  assert.ok(failed(), 'a refresh with nothing newer keeps it');
+  view.panels[0].snapshots.push(snap('new', '2026-11-19T10:00:00Z', 'change'));
+  view.panels[0].log.unshift({ at: '2026-11-19T10:00:00Z', event: 'stored', detail: 'new' });
+  await hass.notice('backups'); await tick();
+  assert.ok(!failed());
+  assert.equal($('#pb-live').textContent, '');
+  await fail();
+  assert.ok(failed());
+  for (const tab of ['logs', 'backups']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
+  assert.ok(!failed());
+});
+
+for (const [action, refused, act, shown] of [
+  ['back_up', 'panel_not_connected', one => press(one, M.backUpNow), M.backUpFailed],
+  ['delete', 'panel_not_connected', one => press(one, M.delete), M.deleteFailed],
+  ['restore', 'panel_restore_failed', async (one, $) => { press(one, M.restore); await tick(); press(card($, 'one'), M.restoreNow); }, 'Not enough memory.'],
+]) {
+  test(`a refused ${action} is shown before the list is read again, so leaving clears only what was seen`, async t => {
+    const previousConfirm = window.confirm;
+    t.after(() => { window.confirm = previousConfirm; });
+    window.confirm = () => true;
+    let hold = false; const waiting = [];
+    const { $ } = await open({
+      'panel_assistant/panel_backups': () => hold ? new Promise(resolve => waiting.push(() => resolve(structuredClone(list())))) : structuredClone(list()),
+      [`panel_assistant/panel_backups/${action}`]: message => {
+        if (message.dry_run) return { config_keys: 1 };
+        hold = true;
+        throw Object.assign(Error('Not enough memory.'), { code: refused });
+      },
+    });
+    await act(card($, 'one'), $); await tick(); await tick();
+    assert.equal(waiting.length, 1, 'the list is still being read');
+    assert.ok(texts(card($, 'one')).some(text => text.includes(shown)), 'the card gives the outcome');
+    assert.ok($('#pb-live').textContent.includes(shown), 'and so does the status line');
+  });
+}
+
+test('a restore refused while the owner is on another tab says so when they come back', async () => {
+  let refuse;
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': message => message.dry_run ? { config_keys: 1 }
+    : new Promise((_, reject) => { refuse = () => reject(Object.assign(Error('Not enough memory.'), { code: 'panel_restore_failed' })); }) });
+  const go = async tab => { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); };
+  press(card($, 'one'), M.restore); await tick();
+  press(card($, 'one'), M.restoreNow); await tick();
+  await go('logs'); refuse(); await tick(); await go('backups');
+  assert.ok(texts(card($, 'one')).includes(formatFrontendMessage(M.restoreRefused, { reason: 'Not enough memory.' })));
+});
+
+test('a Back up now that failed while the owner is on another tab says so, though the failure itself was logged', async () => {
+  const view = list();
+  let refuse;
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/back_up': () => new Promise((_, reject) => { refuse = () => {
+      view.panels[0].log.unshift({ at: '2026-11-19T10:00:00Z', event: 'failed', detail: 'unreadable' });
+      reject(Object.assign(Error('no'), { code: 'panel_backup_failed' }));
+    }; }),
+  });
+  const go = async tab => { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); };
+  press(card($, 'one'), M.backUpNow); await tick();
+  await go('logs'); refuse(); await tick(); await go('backups');
+  assert.ok(texts(card($, 'one')).includes(M.backUpFailed));
+  assert.equal($('#pb-live').textContent, M.backUpFailed);
+  view.panels[0].log.unshift({ at: '2026-11-19T11:00:00Z', event: 'unchanged', detail: 's2' });
+  await hass.notice('backups'); await tick();
+  assert.ok(!texts(card($, 'one')).includes(M.backUpFailed), 'a later check still clears it');
+});
+
+test('a refused restore stays on the card when the backup kept first pushed the restored one off the list', async () => {
+  const view = list();
+  const { $ } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/restore': message => {
+      if (message.dry_run) return { config_keys: 1 };
+      view.panels[0].snapshots = [snap('kept', '2026-11-19T10:00:00Z', 'before_restore'), snap('s2', '2026-11-18T09:30:00Z', 'change')];
+      throw Object.assign(Error('Not enough memory.'), { code: 'panel_restore_failed' });
+    },
+  });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore); await tick();
+  press(card($, 'one'), M.restoreNow); await tick(); await tick();
+  assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-snapshot') === 's1'));
+  const boxes = walk(card($, 'one')).filter(e => e.getAttribute('data-phase'));
+  assert.equal(boxes.length, 1);
+  assert.ok(texts(boxes[0]).includes(formatFrontendMessage(M.restoreRefused, { reason: 'Not enough memory.' })));
+});
+
+test('the first check a panel ever has clears its failed Back up now', async () => {
+  const view = list();
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('no'), { code: 'panel_not_connected' }); },
+  });
+  press(card($, 'two'), M.backUpNow); await tick(); await tick();
+  assert.ok(texts(card($, 'two')).includes(M.backUpFailed));
+  view.panels[1].log.unshift({ at: '2026-11-19T11:00:00Z', event: 'stored', detail: 'new' });
+  await hass.notice('backups'); await tick();
+  assert.ok(!texts(card($, 'two')).includes(M.backUpFailed));
 });

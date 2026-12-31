@@ -31,8 +31,12 @@ from homeassistant.helpers.storage import Store
 
 from . import adb_protocol as adb
 from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
-from .app_identity import EQUIVALENT_HOME_COMPONENTS, LAUNCH_COMPONENTS
-from .client import CannotConnectError, HaPaneldError
+from .app_identity import (
+    EQUIVALENT_HOME_COMPONENTS,
+    HOME_COMPONENTS,
+    LAUNCH_COMPONENTS,
+)
+from .client_errors import CannotConnectError, HaPaneldError
 from .const import DOMAIN, help_url
 from .home_chooser import HOME_QUERY
 from .install_jobs import async_get_install_job_manager
@@ -42,18 +46,42 @@ from .install_network import (
     async_revalidate_install_target,
 )
 from .install_receipt import InstallJobError
+from .panel_names import panel_display_name
+from .panel_operations import claim_panel_operation, release_panel_operation
+from .store_save import async_save_or_log
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_RECOVERY_OBSERVE
 from .transport_sessions import async_get_sessions, async_manage, session_manages
+from .vendor_provisioning import (
+    SHELLY_HOME_LOCKDOWN_PROBE,
+    VendorResponseError,
+    parse_shelly_home_lockdown,
+    shelly_home_lockdown_command,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-    from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+    from .coordinator import HaPaneldDataUpdateCoordinator
+    from .runtime import PanelSnapshot
     from .transport_sessions import PanelSession
 
 _LOGGER = logging.getLogger(__name__)
 _VENDOR = "cloud.shelly.stargate"
+_X2I_MODEL = "Wall Display X2i"
+# Shelly models eligible for locked-HOME (2.8.6+) recovery. Legacy Wall
+# Display X1 and X2 are excluded; legacy "Wall Display" is rejected by the
+# V2 codename + version lockdown probe before any action runs.
+_LOCKED_HOME_MODELS = frozenset(
+    {
+        _X2I_MODEL,
+        "Wall Display XL",
+        "Wall Display X1i",
+        "Wall Display U1",
+        "Wall Display D1",
+        "Wall Display",
+    }
+)
 _GRACE_SECONDS = 1.0
 _RECOVERY_SECONDS = 8.0
 _STOP_AGE_SECONDS = 10.0
@@ -204,8 +232,6 @@ def update_issue_id(entry_id: str) -> str:
 
 
 def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> None:
-    from .device import panel_display_name
-
     learn_more_url = help_url("repair", issue=ISSUE_UPDATE_STUCK)
     # Every key in _REASON_KEYS has English text (test_vendor_recovery).
     translation_key = _REASON_KEYS[reason]
@@ -461,6 +487,9 @@ class _Context:
     # None for a watch resumed after Home Assistant restarted.
     session: PanelSession | None
     package: str
+    # Only Wall Display X2i uses ordinary own-HOME recovery; other V2 models
+    # recover solely when 2.8.6+ firmware keeps Stargate as HOME.
+    own_home_recovery: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -485,6 +514,7 @@ def _observation(nonce: str, package: str, *, logs: bool = False) -> str:
         # Retain all process reassignments, including other packages, to reject
         # recycled actor PIDs. Missing history at the arm cursor refuses recovery.
         commands.append(_UPDATE_PROBE)
+        commands.extend(SHELLY_HOME_LOCKDOWN_PROBE)
         commands.append(
             "logcat -d -v monotonic -s ActivityManager:I "
             "| grep -E 'Start proc |Force stopping |"
@@ -500,6 +530,17 @@ def _homes(package: str) -> set[str]:
         for launch in LAUNCH_COMPONENTS[package]
         for home in EQUIVALENT_HOME_COMPONENTS[launch]
     }
+
+
+def _dashboard_component(package: str) -> str:
+    return HOME_COMPONENTS[LAUNCH_COMPONENTS[package][-1]]
+
+
+def _is_vendor_home(home: str) -> bool:
+    return (
+        home.startswith(f"{_VENDOR}/")
+        and adb._SERVICE_COMPONENT.fullmatch(home) is not None
+    )
 
 
 def _long_component(component: str) -> str:
@@ -656,7 +697,7 @@ class VendorRecovery:
         if (
             device is None
             or device.manufacturer != "Shelly"
-            or device.model != "Wall Display X2i"
+            or device.model not in _LOCKED_HOME_MODELS
             or entry is None
             or session is None
             or not session_manages(session)
@@ -673,6 +714,7 @@ class VendorRecovery:
             entry.data[CONF_ADDRESS],
             session,
             health.package,
+            own_home_recovery=device.model == _X2I_MODEL,
         )
         key = (context.did, context.address, session.token, context.package)
         if key == self._key or not self._current(context, connected=True):
@@ -694,7 +736,11 @@ class VendorRecovery:
         if self._task is not None and not self._task.done():
             self._task.cancel()
         self._task = self._coordinator.hass.async_create_task(
-            work, "Shelly dashboard recovery"
+            work,
+            "Shelly dashboard recovery",
+            # A session opens before its hello is answered, and the app drops
+            # what it is asked until then.
+            eager_start=False,
         )
 
     def close(self) -> None:
@@ -739,14 +785,16 @@ class VendorRecovery:
                 self._key = None
             return
         # Recovery compares this HOME with the one it reads over ADB.
-        if observed is not None and self._current(context, connected=True):
+        if (
+            observed is not None
+            and (context.own_home_recovery or _is_vendor_home(observed.home))
+            and self._current(context, connected=True)
+        ):
             self._witness = _Witness(
                 context, observed.boot, observed.uptime, observed.home
             )
 
     async def _recover(self, witness: _Witness) -> None:
-        from .panel_operations import claim_panel_operation, release_panel_operation
-
         coordinator = self._coordinator
         hass, context = coordinator.hass, witness.context
         entry_id = context.entry.entry_id
@@ -796,7 +844,7 @@ class VendorRecovery:
                 lines, status = adb._parse_single_section(
                     body, prefix="RECOVERY", nonce=nonce
                 )
-                if len(lines) < 7:
+                if len(lines) < 9:
                     return
                 # Monotonic log rendering can move slightly between logcat
                 # invocations. Sample uptime after the scan, and compare the
@@ -807,37 +855,46 @@ class VendorRecovery:
                 running = _update_running(lines[5])
                 if running is None:
                     return  # The update state is unknown: never HOME.
+                locked = parse_shelly_home_lockdown(lines[6:8])
                 if running:
                     # A Shelly update stops the app on purpose: never HOME.
                     # The watch needs only this panel's identity; the stop,
                     # HOME and stopped state belong to the update now.
                     if status == 0 and boot == witness.boot and self._allowed(context):
                         # The HOME read over ADB, accepted as the recovery
-                        # accepts it, is the one a later hand-back may press.
-                        self._watch_update(
-                            context,
-                            boot,
-                            home
-                            if home in _homes(context.package)
-                            and _long_component(home) == _long_component(witness.home)
-                            else None,
-                        )
+                        # accepts it, is the one a later hand-back may act on.
+                        hand_back_home: str | None = None
+                        locked_match = False
+                        if _long_component(home) == _long_component(witness.home):
+                            if context.own_home_recovery and home in _homes(
+                                context.package
+                            ):
+                                hand_back_home = home
+                            elif _is_vendor_home(home) and locked:
+                                hand_back_home = home
+                                locked_match = True
+                        if context.own_home_recovery or locked_match:
+                            self._watch_update(context, boot, hand_back_home)
                     return
                 if status == 0 and boot == witness.boot:
                     async_delete_update_issue(hass, entry_id)
-                stop = _vendor_stop(lines[6:-1], witness, now, vendor_pid)
+                stop = _vendor_stop(lines[8:-1], witness, now, vendor_pid)
                 # The boot id the app stated over its session binds this ADB
                 # endpoint to the same physical panel in the same boot.
                 if (
                     status != 0
                     or boot != witness.boot
-                    or home not in _homes(context.package)
                     or _long_component(home) != _long_component(witness.home)
                     or not stopped
                     or stop is None
                     or not self._allowed(context)
                 ):
                     return
+                locked_home = False
+                if not (context.own_home_recovery and home in _homes(context.package)):
+                    if not (_is_vendor_home(home) and locked):
+                        return
+                    locked_home = True
                 fresh = await async_get_durable_adb_credential(hass)
                 if (
                     fresh.generation_id != credential.generation_id
@@ -847,14 +904,19 @@ class VendorRecovery:
                     or not self._allowed(context)
                 ):
                     return
+                action = (
+                    f"am start -n {_dashboard_component(context.package)} >/dev/null"
+                    if locked_home
+                    else "input keyevent 3"
+                )
                 nonce = token_hex(16)
-                # Repeat the mutable navigation guards in the shell that sends
-                # HOME; never repair the default or bypass an explicit Admin HOME.
+                # Repeat the mutable navigation guards in the shell that acts;
+                # never repair the default or bypass an explicit Admin HOME.
                 command = "; ".join(
                     [
                         f"echo HAPANELD_LAUNCH_BEGIN:{nonce}",
                         f"if {_NO_UPDATE} && "
-                        f"[ \"$({HOME_QUERY})\" = '{home}' ] && "
+                        f'[ "$({HOME_QUERY})" = {shlex.quote(home)} ] && '
                         f"dumpsys package {context.package} "
                         "| grep '^ *User 0:.* installed=true' "
                         "| grep -q ' stopped=true' && "
@@ -862,7 +924,7 @@ class VendorRecovery:
                         f"| grep -F 'Force stopping {context.package} ' "
                         "| tail -n 1 | sed 's/^.*ActivityManager: //')\" = "
                         f"{shlex.quote(stop)} ]; "
-                        "then input keyevent 3; else false; fi",
+                        f"then {action}; else false; fi",
                         f"echo HAPANELD_LAUNCH_END:{nonce}:$?",
                     ]
                 )
@@ -871,7 +933,9 @@ class VendorRecovery:
                 )
                 if outcome is adb.LaunchOutcome.STARTED:
                     _LOGGER.info(
-                        "Sent HOME to %s after Shelly stopped its app",
+                        "Started dashboard on %s after Shelly stopped its app"
+                        if locked_home
+                        else "Sent HOME to %s after Shelly stopped its app",
                         context.entry.title,
                     )
                     await coordinator.async_request_refresh()
@@ -932,7 +996,11 @@ class VendorRecovery:
                 not isinstance(boot, str)
                 or str(UUID(boot)) != boot
                 or package not in LAUNCH_COMPONENTS
-                or not (home is None or home in _homes(package))
+                or not (
+                    home is None
+                    or home in _homes(package)
+                    or (isinstance(home, str) and _is_vendor_home(home))
+                )
                 or not (pid is None or (isinstance(pid, int) and pid > 0))
                 or not isinstance(attempts, int)
                 or not 0 <= attempts <= _UPDATE_ATTEMPTS
@@ -965,7 +1033,7 @@ class VendorRecovery:
         record = {**(self._record or {}), **changes}
         if record != self._record:
             self._record = record
-            await self._store(context.entry.entry_id).async_save(record)
+            await async_save_or_log(self._store(context.entry.entry_id), record)
 
     async def _clear(self, entry_id: str) -> None:
         self._record = None
@@ -1059,9 +1127,7 @@ class VendorRecovery:
             await asyncio.sleep(_UPDATE_POLL_SECONDS)
 
     async def _hand_back(self, context: _Context, boot: str, home: str) -> None:
-        """Send HOME once after the update, if the app is not in front."""
-        from .panel_operations import claim_panel_operation, release_panel_operation
-
+        """Return to the dashboard once after the update, if it is not in front."""
         hass = self._coordinator.hass
         entry_id = context.entry.entry_id
         if not self._allowed(context, connected=None) or not claim_panel_operation(
@@ -1069,6 +1135,31 @@ class VendorRecovery:
         ):
             return
         try:
+            locked_home = False
+            if home not in _homes(context.package):
+                if not _is_vendor_home(home):
+                    return
+                probe_nonce = token_hex(16)
+                _probe_dispatched, probe_result = await self._adb(
+                    context,
+                    shelly_home_lockdown_command(probe_nonce),
+                    "SHELLY_LOCKDOWN",
+                    probe_nonce,
+                    mutate=False,
+                )
+                if probe_result is None or probe_result[1] != 0:
+                    return
+                try:
+                    if not parse_shelly_home_lockdown(probe_result[0]):
+                        return
+                except VendorResponseError:
+                    return
+                locked_home = True
+            action = (
+                f"am start -n {_dashboard_component(context.package)} >/dev/null"
+                if locked_home
+                else "input keyevent 3"
+            )
             nonce = token_hex(16)
             # The shell repeats every navigation guard: the same boot, no
             # update running, the HOME the app stated, and the app not in front.
@@ -1077,10 +1168,10 @@ class VendorRecovery:
                     f"echo HAPANELD_LAUNCH_BEGIN:{nonce}",
                     '[ "$(cat /proc/sys/kernel/random/boot_id)" = '
                     f"{shlex.quote(boot)} ] && {_NO_UPDATE} && "
-                    f"[ \"$({HOME_QUERY})\" = '{home}' ] && "
+                    f'[ "$({HOME_QUERY})" = {shlex.quote(home)} ] && '
                     f"{_RESUMED_READ} && "
                     f"! printf '%s\\n' \"$hp_t\" | grep -qF ' {context.package}/' "
-                    "&& input keyevent 3",
+                    f"&& {action}",
                     f"echo HAPANELD_LAUNCH_END:{nonce}:$?",
                 ]
             )
@@ -1089,7 +1180,9 @@ class VendorRecovery:
             )
             if result is not None and result[1] == 0:
                 _LOGGER.info(
-                    "Sent HOME to %s after its Shelly update ended",
+                    "Started dashboard on %s after its Shelly update ended"
+                    if locked_home
+                    else "Sent HOME to %s after its Shelly update ended",
                     context.entry.title,
                 )
         finally:
@@ -1139,8 +1232,6 @@ class VendorRecovery:
         when nothing was sent. The attempt is counted and persisted before
         anything is sent, and given back only when nothing was.
         """
-        from .panel_operations import claim_panel_operation, release_panel_operation
-
         hass = self._coordinator.hass
         entry_id = context.entry.entry_id
         if not self._allowed(context, connected=None) or not claim_panel_operation(

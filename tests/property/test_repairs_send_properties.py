@@ -25,6 +25,8 @@ from custom_components.panel_assistant.repairs_send import (
 )
 from tests.repair_flow_helpers import bind_issue
 
+from ..patch_bindings import set_everywhere
+
 _TOKEN = st.text(alphabet="abcdef0123456789", min_size=1, max_size=8)
 _LEAF = st.one_of(
     st.none(),
@@ -225,7 +227,9 @@ def test_hidden_removes_the_shared_identity_named_by_the_issue_id(shared):
     from custom_components.panel_assistant import diagnostics
 
     with MonkeyPatch.context() as mp:
-        mp.setattr(diagnostics, "hide_panel_identifiers", lambda hass, eid, data: data)
+        set_everywhere(
+            mp, diagnostics, "hide_panel_identifiers", lambda hass, eid, data: data
+        )
         _patch_issue(mp, None)
         flow = _Flow(_hass(), f"merged_panel_identity_{shared}")
         data = {"a": f"x{shared}y", "b": [shared, 3]}
@@ -262,7 +266,7 @@ def test_confirmed_report_is_not_sent_for_a_recreated_issue(seconds):
 
         flow.async_step_init = init
         flow._confirmed = ("body", base.isoformat(), "digest")
-        result = await flow.async_step_send_report({})
+        result = await flow.async_step_support({})
         return result, init_calls
 
     with MonkeyPatch.context() as mp:

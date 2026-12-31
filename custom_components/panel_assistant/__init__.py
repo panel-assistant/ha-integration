@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from time import monotonic
 
@@ -15,17 +16,21 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
-# Loaded with the package: the coordinator imports it inside a function (a cycle).
-from . import vendor_recovery as vendor_recovery
+from . import vendor_recovery
 from .artifact_cache import sweep_artifact_cache
 from .blob import async_get_blobs
+from .bluetooth_proxy import DATA_BLUETOOTH_PROXIES, async_get_bluetooth_proxies
+from .broadcast import async_setup_broadcast
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import async_register_browser_panel
 from .build_feed import BuildFeedError, normalize_feed_url
+from .calls import async_setup_calls
+from .central_settings import async_setup_central
 from .client import (
     HaPaneldClient,
     PanelHealth,
@@ -33,7 +38,7 @@ from .client import (
     normalize_address,
 )
 from .const import CONF_AUTHORITY, CONF_DEVICE_SETUP, DEVICE_SETUP_ADOPT, DOMAIN
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+from .coordinator import HaPaneldDataUpdateCoordinator
 from .device import (
     async_follow_panel_name,
     async_refresh_panel_device,
@@ -41,7 +46,8 @@ from .device import (
     panel_device_info,
     panel_reported_name,
 )
-from .device_setup import async_follow_update_repairs
+from .device_profiles import async_setup_device_profiles
+from .device_setup import OWED_INSTALL, async_follow_update_repairs, async_mark_owed
 from .device_setup import async_forget_entry as async_forget_device_setup
 from .device_setup import async_reconcile as async_reconcile_device_setup
 from .embed import (
@@ -53,20 +59,39 @@ from .embed import (
     async_setup_embed,
     panel_state,
 )
-from .entry_issues import async_delete_entry_issues, async_reconcile_issues
-from .feed_coordinator import CONF_BUILD_FEED, DATA_BUILD_FEED, BuildFeedCoordinator
-from .foreign_ha import async_clear_foreign_ha_issue
+from .entity_filter_admin import async_setup_filter_admin
+from .entity_filter_documents import async_setup_filter_documents
+from .entity_filter_runtime import async_setup_filter_runtime
+from .entity_filter_store import DATA_DOCUMENTS
+from .entry_issues import (
+    async_delete_entry_issues,
+    async_follow_disabled_entries,
+    async_reconcile_issues,
+)
+from .feed_coordinator import CONF_BUILD_FEED, BuildFeedCoordinator
 from .frontend_floor import async_load_modern_floor
+from .gesture_actions import async_follow_gestures, async_setup_gestures
 from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
+from .identity_records import CONF_MOVE, _panel_did
 from .install_artifacts import register_feed_download_host
 from .install_executor import (
     async_get_install_executor,
     async_resume_loaded_install_jobs,
 )
+from .issue_ids import (
+    async_clear_foreign_ha_issue,
+    async_dismiss_removal_notification,
+    foreign_ha_issue_id,
+)
+from .known_panel_search import (
+    async_get_known_panel_search,
+    async_setup_known_panel_search,
+)
 from .lifecycle import async_setup_lifecycle
-from .local_https import CONF_LOCAL_HTTPS, async_setup_local_https
+from .local_account import async_local_accounts
+from .local_https import CONF_LOCAL_HTTPS, async_setup_local_https_settings
 from .native import CONF_NATIVE_ENTITIES, NATIVE_ONLY_PLATFORMS
 from .notifications import (
     async_add_notify_target,
@@ -74,16 +99,20 @@ from .notifications import (
     async_setup_notification_callbacks,
 )
 from .overview import async_setup_overview
-from .panel_backup import async_get_panel_backups, async_setup_panel_backups
+from .panel_backup import async_setup_panel_backups
 from .panel_backup_reclaim import async_follow_reclaim
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
-from .panel_logs import DATA_PANEL_LOGS, async_setup_panel_logs
+from .panel_logs import async_setup_panel_logs
+from .panel_names import panel_display_name
 from .panel_storage import async_get_panel_storage, async_setup_panel_storage
+from .panel_updates import async_setup_panel_updates
 from .presence_sources import (
     async_get_presence_sources,
     async_setup_presence_commands,
 )
+from .profile_convergence import async_get_profile_convergence
+from .profile_runtime import async_setup_profile_runtime
 from .removed_panels import (
     async_forget_removed_panel,
     async_load_removed_panels,
@@ -96,39 +125,53 @@ from .repairs_not_signed_in import (
 )
 from .repairs_offline import async_clear_offline
 from .repairs_previous_apps import async_follow_previous_apps
-from .repairs_removal import async_dismiss_removal_notification
 from .repairs_restart import async_setup_restart_check
 from .repairs_restore import async_reconcile_restore_issue
 from .repairs_upgrade import (
     async_evaluate_app_too_old,
     async_evaluate_old_app,
 )
+from .replacement import async_finish_identity
 from .rest_api_fallback import current_fallback_credentials, paired_session_required
+from .runtime import (
+    DATA_BUILD_FEED,
+    DATA_PANEL_LOGS,
+    DATA_PROFILES,
+    HaPaneldConfigEntry,
+    HaPaneldRuntimeData,
+    PanelSnapshot,
+    async_get_filter_runtime,
+    async_get_panel_backups,
+)
+from .session_carrier import SessionCarrier
+from .shelly_overlay import async_delete_shelly_overlay_issue
 from .sidebar_report import async_setup_sidebar_report
 from .transport import async_delete_merged_identity_issue, async_setup_transport
+from .transport_binding import async_discard_binding_request
 from .transport_protocol import REASON_ENTRY_UNLOADED
 from .transport_sessions import async_get_sessions
 from .ui_relay import async_setup_ui_relay
 from .update_coordinator import PanelUpdateCoordinator, PanelUpdateSnapshot
-from .voice import (
-    async_follow_voice,
-    async_load_voice,
-    async_setup_voice,
-    satellite_known,
-)
+from .voice import async_setup_voice
 from .voice_commands import async_setup_voice_commands
+from .voice_platform import async_follow_voice, async_load_voice, satellite_known
+from .voice_settings import async_setup_voice_settings
 from .voice_stream import async_get_voice_stream, async_setup_voice_stream
+from .wake_clips import async_get_wake_clips, async_setup_wake_clips
 from .wake_words import async_delete_wake_word_issues
+from .webview_ownership import async_adopt_pending_webview_ownership
 
 PLATFORMS = [Platform.SENSOR, Platform.UPDATE, *NATIVE_ONLY_PLATFORMS]
 # Panels are config entries. YAML can configure an optional build feed. The legacy
-# native_entities key is ignored, and so is entity_filter_entries: every panel that
-# offers the capability now uses the central entity filter without enrolment.
+# native_entities key is ignored, local_https is imported once into the
+# integration's options, and entity_filter_entries is ignored because every panel
+# that offers the capability now uses the central entity filter without enrolment.
 CONF_ENTITY_FILTER_ENTRIES = "entity_filter_entries"
 CONFIG_SCHEMA = vol.Schema(
     {
         vol.Optional(DOMAIN): vol.All(
             cv.deprecated(CONF_ENTITY_FILTER_ENTRIES),
+            cv.deprecated(CONF_LOCAL_HTTPS),
             vol.Schema(
                 {
                     vol.Optional(CONF_BUILD_FEED): cv.string,
@@ -167,6 +210,71 @@ class _SetupTimes:
     entries: dict[str, float] = field(default_factory=dict)
     # Entries whose panel had not answered within FIRST_ANSWER_WAIT_SECONDS.
     unanswered: set[str] = field(default_factory=set)
+    slowest_await: str = ""
+    await_seconds: float = 0.0
+    scheduling: str = ""
+
+    async def wait(self, stage: str, job: Awaitable[object]) -> None:
+        """Measure wall time, including scheduling, only across this await."""
+        start = monotonic()
+        await job
+        elapsed = monotonic() - start
+        if elapsed > self.await_seconds:
+            self.slowest_await = stage
+            self.await_seconds = elapsed
+
+    @contextmanager
+    def sample_scheduling(self, loop: asyncio.AbstractEventLoop) -> Iterator[None]:
+        """Sample contention once a second through Core's ten-second warning.
+
+        One outstanding clock read at most. Never await it or add it to Core's
+        tracked startup jobs. The samples overlap the awaits and each other.
+        """
+        lag = 0.0
+        dispatch: float | None = None
+        probe: asyncio.Future[float] | None = None
+        sent = 0.0
+        samples = 0
+        timer: asyncio.TimerHandle
+
+        def collect() -> None:
+            nonlocal dispatch, probe
+            if probe is not None and probe.done():
+                if not probe.cancelled() and probe.exception() is None:
+                    dispatch = max(dispatch or 0.0, probe.result() - sent)
+                probe = None
+
+        def sample() -> None:
+            nonlocal lag, probe, sent, samples, timer
+            lag = max(lag, loop.time() - timer.when())
+            samples += 1
+            collect()
+            if probe is None:
+                sent = monotonic()
+                probe = loop.run_in_executor(None, monotonic)
+            if samples < 10:
+                timer = loop.call_later(1, sample)
+
+        timer = loop.call_later(1, sample)
+        try:
+            yield
+        finally:
+            timer.cancel()
+            if samples < 10:
+                lag = max(lag, loop.time() - timer.when())
+            collect()
+            if samples or lag:
+                delay = "unmeasured" if dispatch is None else f"{dispatch:.2f} s"
+                if probe is not None:
+                    probe.cancel()
+                    delay += (
+                        " (sample pending)"
+                        if dispatch is None
+                        else " (another sample pending)"
+                    )
+                self.scheduling = (
+                    f", peak sampled loop lag {lag:.2f} s, executor dispatch {delay}"
+                )
 
 
 def _setup_times(hass: HomeAssistant) -> _SetupTimes | None:
@@ -183,13 +291,17 @@ def _log_setup_time(hass: HomeAssistant) -> None:
     slowest = max(times.entries.values(), default=0.0)
     _LOGGER.info(
         "Panel Assistant set up in %.2f s (shared %.2f s, panels %d set up side by"
-        " side, slowest panel %.2f s, not answered within %.1f s: %d)",
+        " side, slowest panel %.2f s, not answered within %.1f s: %d,"
+        " slowest shared await %s %.2f s%s)",
         times.shared + slowest,
         times.shared,
         len(times.entries),
         slowest,
         FIRST_ANSWER_WAIT_SECONDS,
         len(times.unanswered),
+        times.slowest_await,
+        times.await_seconds,
+        times.scheduling,
     )
 
 
@@ -202,9 +314,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         # to a running instance is not a start.
         hass.data.setdefault(DOMAIN, {})[DATA_SETUP_TIMES] = times
         async_at_started(hass, _log_setup_time)
+        with times.sample_scheduling(hass.loop):
+            await _async_setup_shared(hass, config, times)
+        times.shared = monotonic() - began
+    else:
+        await _async_setup_shared(hass, config, times)
+    return True
+
+
+async def _async_setup_shared(
+    hass: HomeAssistant, config: ConfigType, times: _SetupTimes
+) -> None:
     # Read once per run, before any panel's status sensor reports against it.
-    await async_load_modern_floor(hass, config)
-    await hass.async_add_executor_job(sweep_artifact_cache, hass)
+    await times.wait("frontend floor", async_load_modern_floor(hass, config))
+    await times.wait(
+        "artifact sweep", hass.async_add_executor_job(sweep_artifact_cache, hass)
+    )
     if CONF_NATIVE_ENTITIES in config.get(DOMAIN, {}):
         _LOGGER.warning(
             "%s: %s is no longer used and can be removed: every panel talks to"
@@ -215,64 +340,55 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # Before the saved Repairs return, so a restored update Repair folds in
     # the setup Repair of the same panel.
     async_follow_update_repairs(hass)
-    await async_reconcile_issues(hass)
+    await times.wait("repairs", async_reconcile_issues(hass))
+    async_follow_disabled_entries(hass)
     # Before the commands exist, so no hello is answered without them.
-    await async_load_removed_panels(hass)
-    await async_setup_panel_storage(hass)
-    await async_setup_panel_backups(hass)
+    await times.wait("removed panels", async_load_removed_panels(hass))
+    await times.wait("panel storage", async_setup_panel_storage(hass))
+    await times.wait("panel backups", async_setup_panel_backups(hass))
     async_setup_panel_backup_ws(hass)
     # Once started, so Home Assistant's own backup schedule can be read.
     async_at_started(hass, async_setup_panel_backup_sweep)
-    from .wake_clips import async_setup_wake_clips
 
     async_setup_wake_clips(hass)
-    await async_setup_connection_info(hass)
-    await async_setup_lifecycle(hass)
-    await async_setup_voice_stream(hass)
-    await async_setup_panel_logs(hass)
-    from .gesture_actions import async_setup_gestures
+    await times.wait("connection info", async_setup_connection_info(hass))
+    await times.wait("lifecycle", async_setup_lifecycle(hass))
+    await times.wait("voice stream", async_setup_voice_stream(hass))
+    async_setup_broadcast(hass)
+    async_setup_calls(hass)
+    await times.wait("panel logs", async_setup_panel_logs(hass))
 
     async_setup_gestures(hass)
-    from .voice_settings import async_setup_voice_settings
 
     async_setup_voice_settings(hass)
 
-    from .central_settings import async_setup_central
-
     async_setup_central(hass)
-    from .entity_filter_admin import async_setup_filter_admin
-    from .entity_filter_documents import async_setup_filter_documents
 
-    await async_setup_filter_documents(hass)
-    await async_setup_filter_admin(hass)
-    from .entity_filter_runtime import async_setup_filter_runtime
+    await times.wait("filter documents", async_setup_filter_documents(hass))
+    await times.wait("filter admin", async_setup_filter_admin(hass))
 
     async_setup_filter_runtime(hass, enrolled=None)
-    await async_check_managed_users(hass)
+    await times.wait("managed users", async_check_managed_users(hass))
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
     async_setup_presence_commands(hass)
     async_setup_voice(hass)
-    await async_setup_voice_commands(hass)
+    await times.wait("voice commands", async_setup_voice_commands(hass))
     async_setup_embed(hass)
     async_setup_sidebar_report(hass)
     async_setup_ui_relay(hass)
     async_setup_overview(hass)
-    from .device_profiles import async_setup_device_profiles
-    from .profile_runtime import async_setup_profile_runtime
 
-    await async_setup_device_profiles(hass)
-    await async_setup_profile_runtime(hass)
+    await times.wait("device profiles", async_setup_device_profiles(hass))
+    await times.wait("profile runtime", async_setup_profile_runtime(hass))
     async_register_browser_delivery(hass)
     async_get_blobs(hass)
-    await async_register_browser_panel(hass)
-    await async_setup_restart_check(hass)
-    from .known_panel_search import async_setup_known_panel_search
+    await times.wait("browser panel", async_register_browser_panel(hass))
+    await times.wait("restart check", async_setup_restart_check(hass))
 
-    await async_setup_known_panel_search(hass)
-    from .panel_updates import async_setup_panel_updates
+    await times.wait("panel search", async_setup_known_panel_search(hass))
 
-    await async_setup_panel_updates(hass)
+    await times.wait("panel updates", async_setup_panel_updates(hass))
     feed = config.get(DOMAIN, {}).get(CONF_BUILD_FEED)
     if feed is not None:
         try:
@@ -290,28 +406,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             hass.async_create_background_task(
                 coordinator.async_refresh(), f"{DOMAIN} first build feed read"
             )
-    if config.get(DOMAIN, {}).get(CONF_LOCAL_HTTPS, False):
-        await async_setup_local_https(hass)
+    await times.wait(
+        "local HTTPS",
+        async_setup_local_https_settings(
+            hass, yaml_enabled=config.get(DOMAIN, {}).get(CONF_LOCAL_HTTPS)
+        ),
+    )
     # Last, so a resumed install downloads from the feed configured above. With
     # or without a configured panel: a first install a restart interrupted is
     # otherwise looked at by nothing until someone adds a panel.
-    await _async_resume_install_jobs(hass)
-    times.shared = monotonic() - began
-    return True
-
-
-@dataclass(slots=True)
-class HaPaneldRuntimeData:
-    """Runtime data for one config entry."""
-
-    client: HaPaneldClient
-    coordinator: HaPaneldDataUpdateCoordinator
-    update_coordinator: PanelUpdateCoordinator
-    platforms: list[Platform]
-    voice_setup: Callable[[], Awaitable[None]] | None = None
-
-
-type HaPaneldConfigEntry = ConfigEntry[HaPaneldRuntimeData]
+    await times.wait("install jobs", _async_resume_install_jobs(hass))
 
 
 async def _async_first_read(
@@ -375,7 +479,6 @@ async def _async_reconcile_install_receipt(
     if await executor.async_reconcile_entry(entry.entry_id, address, health) is True:
         # The install was finished by this restart, not by its add flow, so
         # its device setup pass never started: the Repair asks for it.
-        from .device_setup import OWED_INSTALL, async_mark_owed
 
         async_mark_owed(hass, entry, OWED_INSTALL)
         return True
@@ -410,6 +513,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             data={**entry.data, CONF_DEVICE_SETUP: DEVICE_SETUP_ADOPT},
             minor_version=3,
         )
+    if entry.version == 1 and entry.minor_version < 4:
+        # RC installs and explicit choices wrote the same flag. Only the
+        # running Panel Assistant release determines the update channel now.
+        options = dict(entry.options)
+        options.pop("prerelease_panel_builds", None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=4)
     return True
 
 
@@ -424,8 +533,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
 
 
 async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> bool:
-    from .identity import reconcile_identity
-
     address = normalize_address(entry.data[CONF_ADDRESS])
 
     client = HaPaneldClient(
@@ -453,10 +560,11 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         f"{DOMAIN} {entry.title} first read",
     )
     answered = await _async_wait_first_read(first_read)
-    if not reconcile_identity(hass, entry):
+    if not await async_finish_identity(hass, entry):
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="panel_identity_conflict"
         )
+    await async_adopt_pending_webview_ownership(hass, entry)
     if answered and coordinator.data is not None:
         await _async_reconcile_install_receipt(
             hass, entry, address.stored_value, coordinator.data.health
@@ -515,7 +623,6 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         return panel_device_info(
             entry.entry_id,
             coordinator.data,
-            entry.title,
             coordinator.app_build,
             f"{coordinator.client.address.base_url}/" if unreachable else None,
         )
@@ -533,7 +640,13 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         # Core before 2026.11 uses a TypedDict and has no from_info method.
         registry.async_get_or_create(config_entry_id=entry.entry_id, **card())
 
+    loaded_id = entry.unique_id
+
     def refresh_card() -> None:
+        # A replacement changes the entry before unloading its old coordinator.
+        # Its last snapshot cannot confirm the new panel's name.
+        if entry.unique_id != loaded_id and CONF_MOVE in entry.data:
+            return
         async_refresh_panel_device(
             hass, entry.entry_id, card(), panel_reported_name(coordinator.data)
         )
@@ -542,7 +655,6 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     entry.async_on_unload(coordinator.async_add_listener(refresh_card))
     entry.async_on_unload(async_follow_panel_name(hass, entry, coordinator))
     entry.async_on_unload(async_settle_install_area_on_edit(hass, entry))
-    from .gesture_actions import async_follow_gestures
 
     # Before the event platform, so no reported gesture goes unanswered; and
     # apart from it, so a disabled gesture entity never stops the actions.
@@ -558,7 +670,12 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     entry.async_on_unload(async_get_ha_certificates(hass).attach(entry.entry_id))
 
     def clear_foreign_ha_warning() -> None:
-        if coordinator.connected:
+        issue = ir.async_get(hass).async_get_issue(
+            DOMAIN, foreign_ha_issue_id(entry.entry_id)
+        )
+        # A restart keeps the record of the warning but not the warning, which
+        # would then hide every other reason the panel is not connected.
+        if issue is not None and (coordinator.connected or not issue.active):
             async_clear_foreign_ha_issue(hass, entry.entry_id)
 
     clear_foreign_ha_warning()
@@ -590,23 +707,22 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         )
     )
     entry.async_on_unload(
-        lambda: async_delete_not_signed_in_issue(hass, entry.entry_id)
+        lambda: async_delete_not_signed_in_issue(
+            hass, entry.entry_id, keep_ignored=True
+        )
     )
     # After the old-app refusal, which stands in for this when both apply.
     async_evaluate_app_too_old(hass, entry)
     entry.async_on_unload(
         coordinator.async_add_listener(lambda: async_evaluate_app_too_old(hass, entry))
     )
-    from .known_panel_search import async_get_known_panel_search
 
     # Again after a reload, whose unload stopped a search still waiting.
     if (search := async_get_known_panel_search(hass)) is not None:
         search.arm()
-    from .profile_convergence import async_get_profile_convergence
 
     if (profiles := async_get_profile_convergence(hass)) is not None:
         profiles.changed(entry.entry_id)
-    from .entity_filter_runtime import async_get_filter_runtime
 
     if (filters := async_get_filter_runtime(hass)) is not None:
         entry.async_on_unload(filters.attach(entry))
@@ -631,26 +747,21 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         await entry.runtime_data.voice_setup()
     async_delete_microphone_issue(hass, entry.entry_id)
     vendor_recovery.async_delete_update_issue(hass, entry.entry_id)
+    async_delete_shelly_overlay_issue(hass, entry.entry_id)
     async_delete_wake_word_issues(hass, entry)
     unloaded = await hass.config_entries.async_unload_platforms(
         entry, entry.runtime_data.platforms
     )
     if unloaded:
-        from .entity_filter_runtime import async_get_filter_runtime
-
         if (filters := async_get_filter_runtime(hass)) is not None:
             await filters.async_detach(entry.entry_id, entry=entry)
         async_remove_notify_target(hass, entry.entry_id)
-        from .bluetooth_proxy import DATA_BLUETOOTH_PROXIES
 
         if (proxies := hass.data.get(DATA_BLUETOOTH_PROXIES)) is not None:
             proxies.entry_unloaded(entry.entry_id)
-        from .known_panel_search import async_get_known_panel_search
 
         if (search := async_get_known_panel_search(hass)) is not None:
             search.entry_unloaded(entry.entry_id)
-        if (storage := async_get_panel_storage(hass)) is not None:
-            await storage.async_flush(entry.entry_id)
     return unloaded
 
 
@@ -661,8 +772,6 @@ def _async_watch_backup_changes(
     coordinator: HaPaneldDataUpdateCoordinator,
 ) -> CALLBACK_TYPE:
     """Back the panel up when what a restore would put back changes."""
-    from .session_carrier import SessionCarrier
-
     carrier = SessionCarrier(hass, entry.entry_id, did=entry.unique_id)
 
     def code() -> int | None:
@@ -695,12 +804,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # in-memory tries behind.
     async_forget_device_setup(entry.entry_id)
     async_clear_offline(hass, entry)
-    from .entity_filter_documents import DATA_DOCUMENTS
-    from .entity_filter_runtime import async_get_filter_runtime
-    from .local_account import async_local_accounts
-    from .profile_library import DATA_PROFILES
-    from .transport import _panel_did
-    from .transport_binding import async_discard_binding_request
 
     accounts = await async_local_accounts(hass)
     async_discard_binding_request(hass, _panel_did(entry))
@@ -726,10 +829,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         logs.prune_receipts()
     if (library := domain.get(DATA_PROFILES)) is not None:
         try:
-            await library.async_remove_panel(entry)
+            await library.async_remove_panel(entry.entry_id, _panel_did(entry))
         except Exception:
             _LOGGER.exception("Could not prune the removed panel's profile data")
-    from .bluetooth_proxy import async_get_bluetooth_proxies
 
     async_get_bluetooth_proxies(hass).remove(entry.entry_id)
     # The panel's Sendspin key goes with its entry; a re-added panel gets a new one.
@@ -738,12 +840,13 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Its backups stay a while, so they can be restored onto its replacement.
     if (backups := async_get_panel_backups(hass)) is not None:
         try:
-            await backups.async_mark_removed(entry.entry_id, entry.title)
+            await backups.async_mark_removed(
+                entry.entry_id, panel_display_name(hass, entry)
+            )
         except Exception:
             _LOGGER.warning(
                 "The removed panel's backups could not be marked", exc_info=True
             )
-    from .wake_clips import async_get_wake_clips
 
     # Its wake clips go in the background, and with the last panel the whole
     # folder; removal does not wait on the disk. A failure is logged there, and

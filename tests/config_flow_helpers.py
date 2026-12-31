@@ -16,6 +16,7 @@ from custom_components.panel_assistant.client import (
     PanelAddress,
     PanelHealth,
 )
+from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.const import (
     DOMAIN,
 )
@@ -30,6 +31,15 @@ from custom_components.panel_assistant.release import (
     InstallDescriptor,
     ReleaseArtifact,
 )
+
+from .patch_bindings import patch_everywhere
+
+# For a MockConfigEntry in the format a running Home Assistant has migrated it to;
+# without it Core 2027.1 refuses an options flow for an entry it never set up.
+CURRENT_FORMAT = {
+    "version": HaPaneldConfigFlow.VERSION,
+    "minor_version": HaPaneldConfigFlow.MINOR_VERSION,
+}
 
 HEALTH = PanelHealth(
     version="0.9.0",
@@ -69,7 +79,6 @@ RELEASE = ReleaseArtifact(
     protocol_min=5,
     protocol_max=5,
 )
-LEGACY_RELEASE = replace(RELEASE, descriptor=None)
 
 
 @pytest.fixture(autouse=True)
@@ -108,7 +117,7 @@ def install_network_pin() -> SimpleNamespace:
             "custom_components.panel_assistant.config_flow.async_pin_install_target",
             AsyncMock(side_effect=_pin),
         ) as pin_mock,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_revalidate_install_target",
             AsyncMock(side_effect=_revalidate),
         ) as revalidate_mock,
@@ -127,7 +136,8 @@ def _executor_for() -> SimpleNamespace:
         async_ensure_job=AsyncMock(return_value=None),
         async_end_stalled_jobs=AsyncMock(return_value=()),
         async_wait=AsyncMock(),
-        is_updating_webview=MagicMock(return_value=False),
+        dialog_step=MagicMock(return_value="installing"),
+        async_look_soon=MagicMock(),
     )
 
 

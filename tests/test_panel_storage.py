@@ -2,17 +2,18 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 from unittest.mock import AsyncMock, PropertyMock, patch
 
 import pytest
 from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN
 from homeassistant.components.update import SERVICE_INSTALL
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import HaPaneldClient
@@ -20,7 +21,13 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.panel_assistant.panel_storage import async_setup_panel_storage
+from custom_components.panel_assistant.panel_storage import (
+    PanelStorage,
+    StorageUsage,
+    async_get_panel_storage,
+    async_setup_panel_storage,
+    parse_storage_usage,
+)
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 
 from .http_fakes import FakeResponse, FakeSession
@@ -37,6 +44,7 @@ from .test_transport import DID, HEALTH, WsClientFactory, _hello, _send
 FIRST = 1795219200000
 LATER = FIRST + 86400000
 STORAGE_KEY = f"{DOMAIN}.panel_storage"
+HOUR = 3600
 
 
 class _PendingStatus:
@@ -136,6 +144,21 @@ async def _http_refresh(
         await hass.async_block_till_done()
 
 
+async def _assert_historical_diagnostics(
+    hass: HomeAssistant, entry: MockConfigEntry, available_bytes: int
+) -> None:
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    history = diagnostics["storage_usage_history"]
+    assert history["current_report"] is False
+    assert history["latest"]["available_bytes"] == available_bytes
+
+
+async def _shut_down(hass: HomeAssistant) -> None:
+    """Let every store write what it still holds, as Core does when it stops."""
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+
+
 async def _assert_historical_storage(
     hass: HomeAssistant, entry: MockConfigEntry, available_bytes: int
 ) -> None:
@@ -145,10 +168,7 @@ async def _assert_historical_storage(
     assert state.attributes["last_reported_available_bytes"] == available_bytes
     assert "owner_action" not in state.attributes
     assert "health_checked_at" not in state.attributes
-    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
-    history = diagnostics["storage_usage_history"]
-    assert history["current_report"] is False
-    assert history["latest"]["available_bytes"] == available_bytes
+    await _assert_historical_diagnostics(hass, entry, available_bytes)
 
 
 async def test_status_http_retains_a_timestamped_baseline_and_marks_old_data(
@@ -219,6 +239,7 @@ async def test_status_http_retains_a_timestamped_baseline_and_marks_old_data(
     # Read the persisted comparison through the same diagnostics caller a
     # restarted Home Assistant uses.
     assert await hass.config_entries.async_unload(entry.entry_id)
+    await _shut_down(hass)
     assert entry.entry_id in hass_storage[STORAGE_KEY]["data"]
     await async_setup_panel_storage(hass)
     assert (await async_get_config_entry_diagnostics(hass, entry))[
@@ -227,6 +248,34 @@ async def test_status_http_retains_a_timestamped_baseline_and_marks_old_data(
 
     await hass.config_entries.async_remove(entry.entry_id)
     assert entry.entry_id not in hass_storage[STORAGE_KEY]["data"]
+
+
+async def test_a_full_disk_stops_neither_a_reload_nor_a_removal(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    hass_storage: dict[str, Any],
+    fill_disk: Callable[[str], None],
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(hass, entry, _status(_usage(FIRST, 400_000_000)))
+    repair = f"wake_word_{entry.entry_id}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        repair,
+        data={"entry_id": entry.entry_id},
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="wake_word",
+    )
+    fill_disk(STORAGE_KEY)
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.config_entries.async_remove(entry.entry_id)
+
+    # What follows the storage history in a removal is still cleaned up.
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
 
 
 async def test_partial_startup_samples_start_independent_storage_trends(
@@ -281,20 +330,20 @@ async def test_partial_startup_samples_start_independent_storage_trends(
         == original.attributes["measured_at"]
     )
 
-    changed_total = _usage(LATER + 2000, 325_000_000, sqlite_wal=712_000)
+    changed_total = _usage(LATER + 2000, 360_000_000, sqlite_wal=712_000)
     changed_total["total_bytes"] = 2_000_000_000
     await _http_refresh(hass, entry, _status(changed_total))
     different_volume = _state(hass, entry)
-    assert different_volume.state == "325000000"
+    assert different_volume.state == "350000000"
     assert different_volume.attributes["available_change_bytes"] is None
     assert "available_baseline_at" not in different_volume.attributes
     assert different_volume.attributes["sqlite_wal_change_bytes"] == 200_000
 
-    same_volume = _usage(LATER + 3000, 310_000_000, sqlite_wal=812_000)
+    same_volume = _usage(LATER + 3000, 300_000_000, sqlite_wal=812_000)
     same_volume["total_bytes"] = changed_total["total_bytes"]
     await _http_refresh(hass, entry, _status(same_volume))
     resized = _state(hass, entry)
-    assert resized.attributes["available_change_bytes"] == -15_000_000
+    assert resized.attributes["available_change_bytes"] == -60_000_000
     assert (
         resized.attributes["available_baseline_at"]
         == different_volume.attributes["measured_at"]
@@ -308,11 +357,11 @@ async def test_partial_startup_samples_start_independent_storage_trends(
     assert "available_baseline_at" not in returned.attributes
     assert returned.attributes["sqlite_wal_change_bytes"] == 350_000
 
-    latest = _usage(LATER + 5000, 280_000_000, sqlite_wal=912_000)
+    latest = _usage(LATER + 5000, 230_000_000, sqlite_wal=912_000)
     latest["categories"]["screenshots"] = 20_000
     await _http_refresh(hass, entry, _status(latest))
     resumed = _state(hass, entry)
-    assert resumed.attributes["available_change_bytes"] == -10_000_000
+    assert resumed.attributes["available_change_bytes"] == -60_000_000
     assert (
         resumed.attributes["available_baseline_at"]
         == returned.attributes["measured_at"]
@@ -324,6 +373,7 @@ async def test_partial_startup_samples_start_independent_storage_trends(
     )
 
     assert await hass.config_entries.async_unload(entry.entry_id)
+    await _shut_down(hass)
     assert entry.entry_id in hass_storage[STORAGE_KEY]["data"]
     await async_setup_panel_storage(hass)
     history = (await async_get_config_entry_diagnostics(hass, entry))[
@@ -331,7 +381,7 @@ async def test_partial_startup_samples_start_independent_storage_trends(
     ]
     assert history["baseline"]["measured_at_ms"] == FIRST + 1000
     assert history["latest"]["measured_at_ms"] == LATER + 5000
-    assert history["changes_bytes"]["available"] == -10_000_000
+    assert history["changes_bytes"]["available"] == -60_000_000
     assert history["changes_bytes"]["sqlite_wal"] == 400_000
     assert history["changes_bytes"]["screenshots"] == 20_000
     assert history["baseline_at_ms_by_counter"]["available"] == LATER + 4000
@@ -368,6 +418,7 @@ async def test_incomplete_capacity_reports_preserve_only_comparable_history(
     assert changed.attributes["available_change_bytes"] is None
 
     assert await hass.config_entries.async_unload(entry.entry_id)
+    await _shut_down(hass)
     await async_setup_panel_storage(hass)
     history = (await async_get_config_entry_diagnostics(hass, entry))[
         "storage_usage_history"
@@ -457,6 +508,100 @@ async def test_native_snapshot_exposes_the_panels_own_pressure_warning(
     assert latest["categories"]["transient_stages"] == 990_000
 
 
+@pytest.mark.parametrize("renamed", [False, True], ids=["quiet", "registry-write"])
+@pytest.mark.parametrize("ending", ["sample", "no-sample", "no-answer"])
+async def test_a_dropped_session_keeps_free_space_until_the_next_poll(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    renamed: bool,
+    ending: str,
+) -> None:
+    """A reconnect is not news; the poll that follows it decides what is shown."""
+    entry = await _load(hass, hass_read_only_user.id)
+    coordinator = entry.runtime_data.coordinator
+
+    async def answer(panel: Any, status: bytes) -> None:
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        response = await panel.answer(
+            await panel.manage(),
+            "applied",
+            result={"health": HEALTH_LINE, "status": status.decode()},
+        )
+        assert response["success"]
+        await refresh
+        await hass.async_block_till_done()
+
+    with _http_blocked():
+        panel = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        for sample in range(2):
+            await answer(panel, _pressure_status(FIRST + sample, 400_000_000))
+        shown = _state(hass, entry)
+        assert shown.attributes["current_report"] is True
+
+        await panel.client.close()
+        await hass.async_block_till_done()
+        assert _state(hass, entry) is shown
+        if renamed:
+            er.async_get(hass).async_update_entity(shown.entity_id, icon="mdi:sd")
+            await hass.async_block_till_done()
+            assert _state(hass, entry).state == "unknown"
+
+        if ending == "no-answer":
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+            await _assert_historical_storage(hass, entry, 400_000_000)
+            return
+        panel = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        if ending == "no-sample":
+            await answer(panel, _status())
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        else:
+            await answer(panel, _pressure_status(FIRST + 2, 400_000_000))
+            back = _state(hass, entry)
+            assert back.state == "400000000"
+            assert back.attributes["current_report"] is True
+            assert back.attributes["owner_action"] == "review_pressure"
+        await panel.client.close()
+
+
+async def test_a_dropped_session_ends_the_report_when_no_poll_will_follow(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """With polling switched off nothing would ever correct a figure kept."""
+    entry = await _load(hass, hass_read_only_user.id)
+    coordinator = entry.runtime_data.coordinator
+    with _http_blocked():
+        panel = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        await panel.answer(
+            await panel.manage(),
+            "applied",
+            result={
+                "health": HEALTH_LINE,
+                "status": _pressure_status(FIRST, 400_000_000).decode(),
+            },
+        )
+        await refresh
+        await hass.async_block_till_done()
+        assert _state(hass, entry).attributes["current_report"] is True
+
+        hass.config_entries.async_update_entry(entry, pref_disable_polling=True)
+        await panel.client.close()
+        await hass.async_block_till_done()
+        await _assert_historical_storage(hass, entry, 400_000_000)
+
+
 @pytest.mark.parametrize("legacy", [False, True], ids=["fresh-status", "legacy-status"])
 async def test_native_hello_does_not_restore_previous_session_storage(
     hass: HomeAssistant,
@@ -488,9 +633,12 @@ async def test_native_hello_does_not_restore_previous_session_storage(
         assert _state(hass, entry).state == "400000000"
         assert _state(hass, entry).attributes["owner_action"] == "review_pressure"
 
+        # The entity waits for the next poll; diagnostics call the sample old at once.
+        shown = _state(hass, entry)
         await panel.client.close()
         await hass.async_block_till_done()
-        await _assert_historical_storage(hass, entry, 400_000_000)
+        assert _state(hass, entry) is shown
+        await _assert_historical_diagnostics(hass, entry, 400_000_000)
 
         replacement = await _connect(
             hass, hass_ws_client, hass_read_only_access_token, MANAGED
@@ -500,7 +648,8 @@ async def test_native_hello_does_not_restore_previous_session_storage(
         assert request["op"] == "snapshot"
         # The new hello has arrived and its snapshot request is still unanswered.
         try:
-            await _assert_historical_storage(hass, entry, 400_000_000)
+            assert _state(hass, entry) is shown
+            await _assert_historical_diagnostics(hass, entry, 400_000_000)
         finally:
             status = _status() if legacy else _status(_usage(LATER, 350_000_000))
             assert (
@@ -789,3 +938,167 @@ async def test_invalid_storage_extension_leaves_old_status_usable(
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["status"]["storage_usage"] is None
     assert diagnostics["status"]["storage_health"]["state"] == "healthy"
+
+
+class _Clock:
+    """Move the event loop's clock, which times Store's delayed writes."""
+
+    def __init__(self, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.hass = hass
+        self.elapsed = 0
+        real = hass.loop.time
+        monkeypatch.setattr(hass.loop, "time", lambda: real() + self.elapsed)
+
+    async def advance(self, seconds: int) -> None:
+        self.elapsed += seconds
+        await self.settle()
+
+    async def settle(self) -> None:
+        # Due timers run after the tasks already waiting for the loop.
+        await asyncio.sleep(0)
+        await self.hass.async_block_till_done()
+
+
+@pytest.fixture
+def clock(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> _Clock:
+    return _Clock(hass, monkeypatch)
+
+
+async def _tracker(hass: HomeAssistant) -> PanelStorage:
+    await async_setup_panel_storage(hass)
+    storage = async_get_panel_storage(hass)
+    assert storage is not None
+    return storage
+
+
+def _sample(seconds: int, **counters: Any) -> StorageUsage:
+    """A panel's report ``seconds`` after its first, with the same counters.
+
+    Only its count of everything ever written grows, which is no reason to save.
+    """
+    usage = _usage(FIRST + seconds * 1000, 400_000_000, **counters)
+    usage["emmc"] = {"ext4_lifetime_write_kbytes": 1_000_000 + seconds}
+    sample = parse_storage_usage(usage)
+    assert sample is not None
+    return sample
+
+
+def _saved_seconds(hass_storage: dict[str, Any], entry_id: str) -> int:
+    """How long after its first report the panel's saved latest one was made."""
+    saved = hass_storage[STORAGE_KEY]["data"][entry_id]
+    return (saved["latest"]["measured_at_ms"] - FIRST) // 1000
+
+
+async def test_staggered_polls_save_once_an_hour(
+    hass: HomeAssistant, hass_storage: dict[str, Any], clock: _Clock
+) -> None:
+    storage = await _tracker(hass)
+    panels = [f"panel-{number}" for number in range(5)]
+    writes = 0
+    written = None
+    # Each panel reports once a minute, twelve seconds after the one before it.
+    while clock.elapsed < 4 * HOUR:
+        for panel in panels:
+            storage.async_observe(panel, panel, _sample(clock.elapsed))
+            await clock.settle()
+            if hass_storage[STORAGE_KEY] is not written:
+                written = hass_storage[STORAGE_KEY]
+                writes += 1
+            await clock.advance(12)
+            if hass_storage[STORAGE_KEY] is not written:
+                written = hass_storage[STORAGE_KEY]
+                writes += 1
+            # The file never falls more than an hour and one poll behind.
+            assert clock.elapsed - _saved_seconds(hass_storage, panel) <= HOUR + 72
+
+    # One for each panel's first report, then one an hour.
+    assert len(panels) + 3 <= writes <= len(panels) + 4
+
+
+async def test_a_new_comparison_start_is_saved_at_once(
+    hass: HomeAssistant, hass_storage: dict[str, Any], clock: _Clock
+) -> None:
+    storage = await _tracker(hass)
+    # A second report in the same loop turn must not postpone the first save.
+    storage.async_observe("panel", "one", _sample(0))
+    storage.async_observe("panel", "one", _sample(1))
+    await clock.settle()
+    assert _saved_seconds(hass_storage, "panel") == 1
+
+    storage.async_observe("panel", "one", _sample(60))
+    await clock.settle()
+    assert _saved_seconds(hass_storage, "panel") == 1
+
+    # A counter's first value does not wait for the hourly save already due.
+    storage.async_observe("panel", "one", _sample(120, compiled_code=5))
+    await clock.settle()
+    saved = hass_storage[STORAGE_KEY]["data"]["panel"]
+    assert saved["counter_baselines"]["compiled_code"]["value"] == 5
+
+    # Nor does another installation behind the same entry.
+    storage.async_observe("panel", "one", _sample(180, compiled_code=5))
+    storage.async_observe("panel", "two", _sample(240))
+    await clock.settle()
+    saved = hass_storage[STORAGE_KEY]["data"]["panel"]
+    assert saved["identity"] == "two"
+    assert saved["baseline"]["measured_at_ms"] == FIRST + 240_000
+
+    # The hourly save still follows.
+    storage.async_observe("panel", "two", _sample(300))
+    await clock.advance(HOUR + 1)
+    assert _saved_seconds(hass_storage, "panel") == 300
+
+
+async def test_shutdown_saves_the_newest_report(
+    hass: HomeAssistant, hass_storage: dict[str, Any], clock: _Clock
+) -> None:
+    storage = await _tracker(hass)
+    for seconds in (0, 60, 120):
+        storage.async_observe("panel", "one", _sample(seconds))
+        await clock.settle()
+    assert _saved_seconds(hass_storage, "panel") == 0
+    await _shut_down(hass)
+    assert _saved_seconds(hass_storage, "panel") == 120
+    # The write counts reported since the last save went with it.
+    points = hass_storage[STORAGE_KEY]["data"]["panel"]["write_points"]
+    assert [point["value"] for point in points] == [1_000_000, 1_000_060, 1_000_120]
+
+
+async def test_hourly_saves_continue_after_a_panel_is_removed(
+    hass: HomeAssistant, hass_storage: dict[str, Any], clock: _Clock
+) -> None:
+    storage = await _tracker(hass)
+    for panel in ("kept", "removed"):
+        storage.async_observe(panel, panel, _sample(0))
+    await clock.settle()
+    # The removal's own write takes over the hourly save this report asked for.
+    storage.async_observe("kept", "kept", _sample(60))
+    await storage.async_forget("removed")
+    assert set(hass_storage[STORAGE_KEY]["data"]) == {"kept"}
+    assert _saved_seconds(hass_storage, "kept") == 60
+
+    storage.async_observe("kept", "kept", _sample(120))
+    await clock.advance(HOUR + 1)
+    assert _saved_seconds(hass_storage, "kept") == 120
+
+
+async def test_unloading_an_entry_keeps_its_unsaved_report(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    hass_storage: dict[str, Any],
+    clock: _Clock,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    for seconds in (0, 60):
+        sample = _usage(FIRST + seconds * 1000, 400_000_000)
+        await _http_refresh(hass, entry, _status(sample))
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await clock.advance(HOUR + 1)
+    assert _saved_seconds(hass_storage, entry.entry_id) == 60
+
+    # The entry loads again and its next report is saved in turn.
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await _http_refresh(hass, entry, _status(_usage(FIRST + 120_000, 400_000_000)))
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await clock.advance(HOUR + 1)
+    assert _saved_seconds(hass_storage, entry.entry_id) == 120

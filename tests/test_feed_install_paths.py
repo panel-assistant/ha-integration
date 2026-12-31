@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -29,10 +29,7 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.feed_coordinator import (
-    DATA_BUILD_FEED,
-    BuildFeedCoordinator,
-)
+from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 from custom_components.panel_assistant.install_artifacts import ArtifactCustodyError
 from custom_components.panel_assistant.install_plan import (
     InstallPlanError,
@@ -42,11 +39,14 @@ from custom_components.panel_assistant.release import (
     ReleaseResolutionError,
     artifact_identity_matches,
 )
+from custom_components.panel_assistant.runtime import DATA_BUILD_FEED
 from tests.test_install_jobs import (
     Clock,
     emulate_home_assistant_store_file,
 )
 from tests.test_install_plan import CREDENTIAL_ID, pinned_target, probe
+
+from .patch_bindings import patch_everywhere
 
 __all__ = ["emulate_home_assistant_store_file"]
 
@@ -138,9 +138,8 @@ async def test_both_paths_offer_only_the_newest_compatible_choice_per_channel(
 ) -> None:
     _install_feed(hass, _build(772), _build(771, hashlib.sha256(b"771").hexdigest()))
     github = [{"tag": "v0.9.7-rc3", "prerelease": True}]
-    with patch.object(
-        release_catalog,
-        "async_resolve_update_candidates",
+    with patch_everywhere(
+        f"{release_catalog.__name__}.async_resolve_update_candidates",
         AsyncMock(
             return_value=[
                 SimpleNamespace(
@@ -171,8 +170,9 @@ async def test_catalog_resolves_only_the_apps_build_tag(
 ) -> None:
     """A bare build tag names an old-app build, which is never resolved."""
     _install_feed(hass, _build(772))
-    with patch.object(
-        release_catalog, "async_resolve_update_candidates", AsyncMock(return_value=[])
+    with patch_everywhere(
+        f"{release_catalog.__name__}.async_resolve_update_candidates",
+        AsyncMock(return_value=[]),
     ):
         choices = await release_catalog.async_list_install_choices(hass)
         assert [choice["tag"] for choice in choices] == ["build-772-successor"]
@@ -192,7 +192,9 @@ async def test_github_outage_still_offers_feed_builds_but_not_nothing(
     hass: HomeAssistant,
 ) -> None:
     outage = AsyncMock(side_effect=ReleaseResolutionError)
-    with patch.object(release_catalog, "async_resolve_update_candidates", outage):
+    with patch_everywhere(
+        f"{release_catalog.__name__}.async_resolve_update_candidates", outage
+    ):
         with pytest.raises(ReleaseResolutionError):
             await release_catalog.async_list_install_choices(hass)
         _install_feed(hass, _build())
@@ -202,9 +204,8 @@ async def test_github_outage_still_offers_feed_builds_but_not_nothing(
 
 async def test_without_a_feed_the_list_is_github_only(hass: HomeAssistant) -> None:
     github = [{"tag": "v0.9.6", "prerelease": False}]
-    with patch.object(
-        release_catalog,
-        "async_resolve_update_candidates",
+    with patch_everywhere(
+        f"{release_catalog.__name__}.async_resolve_update_candidates",
         AsyncMock(
             return_value=[
                 SimpleNamespace(

@@ -13,8 +13,10 @@
  */
 export const PACKAGE_ID = 'io.panelassistant.android';
 // The old app's id, kept only so preflight still probes for it and refuses a
-// panel that holds it, and for the release-name grammar of frozen old asset names.
+// panel that holds it, for the release-name grammar of frozen old asset names,
+// and, with its launcher, so a browser's saved job of the old app still reads.
 export const LEGACY_PACKAGE_ID = 'io.github.maxlyth.hapaneld';
+export const LEGACY_LAUNCH_COMPONENT = 'io.github.maxlyth.hapaneld/.MainActivity';
 // The app's device admin, which only locks the screen (app_identity.py).
 export const DEVICE_ADMIN_RECEIVER = 'io.panelassistant.android.platform.PanelDeviceAdminReceiver';
 

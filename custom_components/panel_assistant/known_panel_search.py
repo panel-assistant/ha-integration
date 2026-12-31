@@ -2,8 +2,8 @@
 
 Fully Kiosk, Shelly, ESPHome and the mobile app integration may already know a
 wall panel. Opening Add integration always looks for them (`discovery.py`).
-With the owner's consent, this module also looks once in the background, so
-their Discovered cards are waiting without anyone opening Add integration:
+Unless the owner turned it off, this module also looks once in the background,
+so their Discovered cards are waiting without anyone opening Add integration:
 
 - never during startup: the search waits `START_DELAY` after Home Assistant has
   started, then until the event loop is idle (`BUSY_LAG_SECONDS`), checking
@@ -12,8 +12,8 @@ their Discovered cards are waiting without anyone opening Add integration:
   time the add-panel form gives it (`_MIGRATION_LOOKUP_SECONDS`);
 - an address Panel Assistant already has an entry for is never contacted, and a
   card already offered or ignored is not raised again;
-- stopped by Home Assistant stopping, by the last panel entry unloading, and by
-  the owner turning it off.
+- stopped by Home Assistant stopping, by the last panel entry unloading, being
+  removed or being disabled, and by the owner turning it off.
 
 The search raises its cards through the same discovery step as Add integration,
 so the two cannot disagree about what is offered.
@@ -53,6 +53,7 @@ from .discovery import (
     configured_entries_for_host,
     migration_lookup_seconds,
 )
+from .transport_sessions import async_sidebar_changed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,11 +61,8 @@ DATA_KNOWN_PANEL_SEARCH: Final = "known_panel_search"
 STORAGE_KEY: Final = f"{DOMAIN}.known_panel_search"
 STORAGE_VERSION: Final = 1
 
-# Off while Panel Assistant awaits admission to the HACS default list
-# (hacs/default pull request 11105), whose review asked that other
-# integrations' devices are not contacted unprompted; on once it is included
-# (maintainer, 2026-11-14). Only an owner who never chose follows this default.
-DEFAULT_ENABLED: Final = False
+# Only an owner who never chose follows this; a stored choice, on or off, wins.
+DEFAULT_ENABLED: Final = True
 
 # On production, the rate of state writes after `homeassistant_started` fell
 # back within 1.5x its pre-restart baseline by minute 1 (median), minute 13
@@ -129,11 +127,12 @@ class KnownPanelSearch:
         async_at_started(self._hass, self._async_started)
 
     async def async_set_enabled(self, enabled: bool) -> None:
-        """Save the owner's choice; turning it off stops a search under way."""
-        from .transport_sessions import async_sidebar_changed
+        """Save the owner's choice; turning it off stops a search under way.
 
-        self._chosen = enabled
+        A save that raises (Core 2027.1 on) changes nothing: the owner sees it.
+        """
         await self._store.async_save({"enabled": enabled})
+        self._chosen = enabled
         if enabled:
             self.arm()
         else:
@@ -205,6 +204,11 @@ class KnownPanelSearch:
             or self._timer is not None
             or self._task is not None
             or self._stopping
+            # A panel that never loaded has no unload to stop the search. One added
+            # or enabled later arms it again.
+            or not self._hass.config_entries.async_entries(
+                DOMAIN, include_ignore=False, include_disabled=False
+            )
         ):
             return
         now = dt_util.utcnow()

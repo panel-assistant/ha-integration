@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import (
     install_adb,
@@ -28,10 +29,8 @@ from custom_components.panel_assistant.adb_protocol import (
     InstallOutcome,
     LaunchOutcome,
 )
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    PanelAddress,
-)
+from custom_components.panel_assistant.client import PanelAddress
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.install_adb import (
     DefiniteCleanupReason,
     StagedApk,
@@ -75,6 +74,7 @@ from .install_executor_harness import (  # noqa: F401 - the store fixture is aut
     artifact,
     create_job,
     emulate_home_assistant_store_file,
+    one_failed_read,
     seed_phase,
     target,
 )
@@ -1514,6 +1514,37 @@ async def test_artifact_mismatch_is_rejected_without_staging(
 
 
 @pytest.mark.parametrize(
+    "phase", [InstallPhase.ARTIFACT_READY, InstallPhase.REVALIDATING]
+)
+async def test_resumed_executor_rejects_recovered_artifact_with_wrong_digest(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, phase: InstallPhase
+) -> None:
+    """An APK fetched again after a restart must still be the approved one."""
+    receipt, restarted = await seed_phase(hass, phase)
+    harness = Harness(monkeypatch)
+    harness.download_mutation = "sha256"
+
+    await InstallExecutor(hass, restarted).async_wait(receipt.job_id)
+    refused = await InstallJobManager(hass).async_get(receipt.job_id)
+
+    assert "stage" not in harness.events
+    assert refused.phase is InstallPhase.FAILED
+    assert refused.failure_stage is phase
+    assert refused.result_code is InstallResultCode.ARTIFACT_REJECTED
+    assert refused.result_subcode == "artifact:artifact_ready_invalid"
+    [(_release, execution_id)] = harness.download_arguments
+    assert harness.local_cleanup_job_ids == [execution_id]
+
+    # The approved APK, fetched again at the same point, still installs.
+    harness.download_mutation = None
+    receipt, restarted = await seed_phase(hass, phase)
+    completed = await InstallExecutor(hass, restarted).async_wait(receipt.job_id)
+
+    assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
+    assert harness.events.count("stage") == 1
+
+
+@pytest.mark.parametrize(
     "phase",
     [
         InstallPhase.DOWNLOADING,
@@ -2330,6 +2361,85 @@ async def test_cancel_cleanup_failure_keeps_safe_request_retryable(
     assert completed.result_code is InstallResultCode.CANCELLED_BY_USER
 
 
+def cancel_just_before(
+    monkeypatch: pytest.MonkeyPatch,
+    manager: InstallJobManager,
+    write: str,
+    phase: InstallPhase,
+) -> None:
+    """Store the owner's cancel after the worker's read, before this one write."""
+    real = getattr(manager, write)
+
+    async def overtaken(
+        job_id: str, revision: int, wanted: InstallPhase, **fields: Any
+    ) -> InstallJobReceipt:
+        if wanted is phase:
+            current = await manager.async_get(job_id)
+            await manager.async_request_cancel(job_id, current.revision)
+        return await real(job_id, revision, wanted, **fields)
+
+    monkeypatch.setattr(manager, write, overtaken)
+
+
+async def test_cancel_just_before_the_copy_ends_as_cancelled(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing was sent to the panel, so the owner's cancel is all that happened."""
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    harness = Harness(monkeypatch)
+    cancel_just_before(
+        monkeypatch, manager, "async_verify_mutation_barrier", InstallPhase.STAGING
+    )
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+    await hass.async_block_till_done()
+
+    assert "stage" not in harness.events
+    assert harness.local_cleanup_job_ids == [harness.download_arguments[0][1]]
+    assert completed.phase is InstallPhase.CANCELLED
+    assert not ir.async_get(hass).issues
+
+
+@pytest.mark.parametrize(
+    ("broken", "error", "phase", "subcode"),
+    [
+        (
+            "preflight_error",
+            InstallAdbErrorCode.TARGET_INCOMPATIBLE,
+            InstallPhase.FAILED,
+            "adb:target_incompatible",
+        ),
+        (
+            "stage_error",
+            InstallAdbErrorCode.STAGE_AMBIGUOUS,
+            InstallPhase.RECOVERY_REQUIRED,
+            "adb:stage_ambiguous",
+        ),
+    ],
+)
+async def test_cancel_just_before_a_failure_is_stored_keeps_what_happened(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    broken: str,
+    error: InstallAdbErrorCode,
+    phase: InstallPhase,
+    subcode: str,
+) -> None:
+    """The late cancel neither stops the worker nor hides an uncertain copy."""
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    harness = Harness(monkeypatch)
+    setattr(harness, broken, InstallAdbError(error))
+    cancel_just_before(monkeypatch, manager, "async_transition", phase)
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+    assert completed.phase is phase
+    assert completed.result_subcode == subcode
+    assert completed.cancel_requested
+
+
 async def test_resume_hook_is_explicit_and_getter_is_process_wide(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2403,6 +2513,31 @@ async def test_concurrent_loaded_entry_resume_does_not_clean_active_staging_work
     assert harness.events.count("install") == 1
     assert harness.events.count("local_cleanup") == 1
     assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
+
+
+async def test_resuming_after_a_failed_read_does_not_clean_active_staging_worker(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The failed read drops the worker's claim; its copy is still under way."""
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    harness = Harness(monkeypatch)
+    harness.stage_entered = asyncio.Event()
+    harness.stage_release = asyncio.Event()
+    executor = await async_get_install_executor(hass)
+    worker = await executor.async_ensure_job(receipt.job_id)
+    assert worker is not None
+    await harness.stage_entered.wait()
+
+    with one_failed_read():
+        await install_executor.async_resume_loaded_install_jobs(hass)
+
+    copying = await manager.async_get(receipt.job_id)
+    cleaned = harness.events.count("local_cleanup")
+    harness.stage_release.set()
+    await worker
+    assert copying.phase is InstallPhase.STAGING
+    assert cleaned == 0
 
 
 async def test_concurrent_loaded_entry_resume_quarantines_restart_only_once(
@@ -2586,10 +2721,10 @@ async def test_a_dialog_waiting_for_the_webview_step_is_woken_while_it_runs(
     )
     executor = InstallExecutor(hass, manager)
 
-    await executor.async_wait(receipt.job_id, until_webview=True)
-    assert executor.is_updating_webview(receipt.job_id)
+    await executor.async_wait(receipt.job_id, while_step="installing")
+    assert executor.dialog_step(receipt.job_id) == "updating_webview"
     release.set()
     completed = await executor.async_wait(receipt.job_id)
 
     assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
-    assert not executor.is_updating_webview(receipt.job_id)
+    assert executor.dialog_step(receipt.job_id) is None

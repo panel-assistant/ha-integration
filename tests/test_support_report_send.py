@@ -28,20 +28,20 @@ from yarl import URL
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
-from custom_components.panel_assistant.coordinator import PanelSnapshot
-from custom_components.panel_assistant.repairs import (
-    NEW_ISSUE_URL,
-    InstallerFailureFlow,
-)
-from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
-    async_clear_failure,
-    async_record_update_failure,
+from custom_components.panel_assistant.failure_reports import (
     async_support_report,
     async_support_report_upload,
-    panel_failure_issue_id,
 )
+from custom_components.panel_assistant.failure_store import _failure_store
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.repairs import InstallerFailureFlow
+from custom_components.panel_assistant.repairs_failure import (
+    async_clear_failure,
+    async_record_update_failure,
+)
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import parse_status_response
+from custom_components.panel_assistant.support_links import NEW_ISSUE_URL
 from custom_components.panel_assistant.support_report import (
     COMPACT_REPORT_LIMIT,
     SUPPORT_REPORT_MARKER,
@@ -57,7 +57,7 @@ MAC = "02:00:00:aa:bb:cc"
 
 
 def report_field(form: dict[str, Any]) -> str:
-    """The copyable report is the default of the Support report field."""
+    """The copyable report is the default of the Manual step's field."""
     field = next(item for item in form["data_schema"] if item["name"] == "report")
     assert field["selector"]["text"]["multiline"] is True
     return field["default"]
@@ -126,9 +126,9 @@ async def _step(client: Any, flow_id: str, body: dict[str, Any]) -> dict[str, An
 
 async def _send(client: Any, issue_id: str) -> dict[str, Any]:
     menu = await _open(client, issue_id)
-    assert "send_report" in menu["menu_options"]
-    confirm = await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
-    assert confirm["step_id"] == "send_report"
+    assert "support" in menu["menu_options"]
+    confirm = await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    assert confirm["step_id"] == "support"
     assert confirm["errors"] is None or confirm["errors"] == {}
     return await _step(client, menu["flow_id"], {})
 
@@ -140,8 +140,7 @@ async def test_installer_failure_menu_offers_send_before_support_report(
     menu = await _open(await hass_client(), issue_id)
     assert menu["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
 
@@ -222,7 +221,7 @@ async def test_send_failure_keeps_the_owner_on_the_confirmation(
     issue_id = await _update_repair(hass)
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, **answer)
     result = await _send(await hass_client(), issue_id)
-    assert result["step_id"] == "send_report"
+    assert result["step_id"] == "support"
     assert result["errors"] == {"base": "send_failed"}
     assert result["description_placeholders"]["issue_url"]
     record = (await _failure_store(hass).load())[issue_id]
@@ -236,7 +235,8 @@ async def test_support_report_field_is_compact_and_bounded(
     await _seed(hass, issue_id, [_event(index) for index in range(16)])
     client = await hass_client()
     menu = await _open(client, issue_id)
-    form = await _step(client, menu["flow_id"], {"next_step_id": "support_report"})
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    form = await _step(client, menu["flow_id"], {"how_to_report": "manual"})
     assert form["step_id"] == "support_report"
     assert "report" not in (form["description_placeholders"] or {})
     report = report_field(form)
@@ -276,7 +276,8 @@ async def test_an_oversized_newest_event_is_trimmed_from_the_front(
     await _seed(hass, issue_id, [_event(0), newest])
     client = await hass_client()
     menu = await _open(client, issue_id)
-    form = await _step(client, menu["flow_id"], {"next_step_id": "support_report"})
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    form = await _step(client, menu["flow_id"], {"how_to_report": "manual"})
     report = report_field(form)
 
     assert len(report) <= COMPACT_REPORT_LIMIT
@@ -340,7 +341,7 @@ async def test_simultaneous_confirmations_upload_once_and_share_the_reference(
     client = await hass_client()
     menus = [await _open(client, issue_id) for _ in range(2)]
     for menu in menus:
-        await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+        await _step(client, menu["flow_id"], {"next_step_id": "support"})
     confirms = [
         asyncio.ensure_future(_step(client, menu["flow_id"], {})) for menu in menus
     ]
@@ -379,7 +380,7 @@ async def test_a_closed_dialog_still_records_the_upload(
     flow.hass = hass
     bind_issue(flow, issue_id)
     # The confirmation was shown for this report.
-    await flow.async_step_send_report()
+    await flow.async_step_support()
     # The step's wait is cancelled (dialog gone, Core stopping the flow).
     confirm = asyncio.ensure_future(flow._async_send_report())
     await entered.wait()
@@ -423,7 +424,7 @@ async def test_a_late_upload_of_an_older_report_keeps_the_newer_reference(
 
     async def confirm() -> asyncio.Future[dict[str, Any]]:
         menu = await _open(client, issue_id)
-        await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+        await _step(client, menu["flow_id"], {"next_step_id": "support"})
         return asyncio.ensure_future(_step(client, menu["flow_id"], {}))
 
     first = await confirm()
@@ -443,11 +444,13 @@ async def test_a_late_upload_of_an_older_report_keeps_the_newer_reference(
     assert len(aioclient_mock.mock_calls) == 2
 
 
+@pytest.mark.parametrize("how", ["automatic", "manual"])
 async def test_a_report_cleared_in_another_dialog_is_never_sent(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     repairs_ready: None,
     hass_client: Any,
+    how: str,
 ) -> None:
     issue_id = await _update_repair(hass)
     aioclient_mock.post(
@@ -456,12 +459,12 @@ async def test_a_report_cleared_in_another_dialog_is_never_sent(
     client = await hass_client()
     sender = await _open(client, issue_id)
     clearer = await _open(client, issue_id)
-    await _step(client, sender["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, sender["flow_id"], {"next_step_id": "support"})
     await _step(client, clearer["flow_id"], {"next_step_id": "clear_error"})
     cleared = await _step(client, clearer["flow_id"], {})
     assert cleared["type"] == "create_entry"
 
-    result = await _step(client, sender["flow_id"], {})
+    result = await _step(client, sender["flow_id"], {"how_to_report": how})
     assert result["type"] == "create_entry"
     assert aioclient_mock.mock_calls == []
     assert issue_id not in await _failure_store(hass).load()
@@ -480,7 +483,7 @@ async def test_a_stale_confirmation_never_sends_a_newer_failure(
     )
     client = await hass_client()
     stale = await _open(client, issue_id)
-    await _step(client, stale["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, stale["flow_id"], {"next_step_id": "support"})
     await async_clear_failure(hass, issue_id)
     entry_id = hass.config_entries.async_entries(DOMAIN)[0].entry_id
     await async_record_update_failure(
@@ -492,12 +495,10 @@ async def test_a_stale_confirmation_never_sends_a_newer_failure(
     assert result["type"] == "menu"
     assert aioclient_mock.mock_calls == []
     # The replacement Repair keeps its report and can still be sent on purpose.
+    newer = (await _open(client, issue_id))["flow_id"]
+    await _step(client, newer, {"next_step_id": "support"})
     assert "a newer failure" in report_field(
-        await _step(
-            client,
-            (await _open(client, issue_id))["flow_id"],
-            {"next_step_id": "support_report"},
-        )
+        await _step(client, newer, {"how_to_report": "manual"})
     )
     sent = await _send(client, issue_id)
     assert sent["step_id"] == "report_sent"
@@ -520,7 +521,7 @@ async def test_a_stale_confirmation_never_sends_an_identical_repeat(
     )
     client = await hass_client()
     stale = await _open(client, issue_id)
-    await _step(client, stale["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, stale["flow_id"], {"next_step_id": "support"})
     confirmed = await async_support_report_upload(hass, issue_id)
     await async_clear_failure(hass, issue_id)
     entry_id = hass.config_entries.async_entries(DOMAIN)[0].entry_id
@@ -579,7 +580,7 @@ async def test_a_clear_and_repeat_during_the_confirmation_read_is_never_sent(
     stale = await _open(client, issue_id)
     store.lock = RacingLock()  # type: ignore[assignment]
     armed = True
-    await _step(client, stale["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, stale["flow_id"], {"next_step_id": "support"})
     store.lock = real_lock
     assert not armed
 
@@ -649,8 +650,8 @@ async def test_send_opens_with_the_panel_section_and_survives_its_status_moving(
     )
     client = await hass_client()
     menu = await _open(client, issue_id)
-    confirm = await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
-    assert confirm["step_id"] == "send_report"
+    confirm = await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    assert confirm["step_id"] == "support"
     # A poll answers between the confirmation and Submit.
     coordinator.data = replace(
         coordinator.data, health=replace(coordinator.data.health, version="1.0.6")
@@ -679,7 +680,8 @@ async def test_send_opens_with_the_panel_section_and_survives_its_status_moving(
 
     # The copy, meant for public pasting, hides them.
     copy_menu = await _open(client, issue_id)
-    copy = await _step(client, copy_menu["flow_id"], {"next_step_id": "support_report"})
+    await _step(client, copy_menu["flow_id"], {"next_step_id": "support"})
+    copy = await _step(client, copy_menu["flow_id"], {"how_to_report": "manual"})
     report = report_field(copy)
     for identifier in (DID, SERIAL, MAC):
         assert identifier not in report
@@ -701,7 +703,7 @@ async def test_an_install_before_the_panel_was_added_says_it_has_no_panel(
         issue_id,
         is_fixable=True,
         severity=ir.IssueSeverity.ERROR,
-        translation_key="installer_failure",
+        translation_key="installer_failure_transport_failed",
         data={"key": issue_id},
     )
     await _seed(hass, issue_id, [{"kind": "install", "reason": "install_failed"}])

@@ -1,6 +1,6 @@
-"""Every Repair that states a failure offers Send to the developer and the copy.
+"""Every Repair that states a failure offers Ask the developer, no other report option.
 
-The catalogue is the list of Repairs: each one either offers both report steps
+The catalogue is the list of Repairs: each one either offers it
 or is named here as informational. Each flow is opened as Core opens it, and
 the Repairs that had no flow of their own are driven through the Repairs API.
 """
@@ -25,9 +25,9 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 from custom_components.panel_assistant.address import async_raise_address_issue
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 from custom_components.panel_assistant.repairs_send import REPORT_ONLY_ISSUES
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,
@@ -51,13 +51,21 @@ INFORMATIONAL = {
     "home_screen_kept",
     "managed_user_deleted",
     "old_app_needs_090",
+    "panel_app_too_new",
     "panel_app_too_old",
     # Clears by itself when the panel answers; there is nothing to report.
     "panel_offline",
     "panel_proximity_setup",
+    # Clears by itself when the panel has room; nothing has failed yet.
+    "panel_storage_low",
     "permissions_turned_off",
     "remove_previous_apps",
     "restart_required",
+    # Home Assistant refused the sign-in; the owner signs in again.
+    "sign_in_refused",
+    # Android 8/9 needs the TLS 1.3 app update; the owner updates the app.
+    "tls_1_3_app_update_required",
+    "shelly_overlay_showing",
     "volume_number_removed",
     "wake_word_kept",
 }
@@ -75,18 +83,16 @@ NOT_YET_REPORTING = {
 }
 
 
-def test_every_failure_repair_in_the_catalogue_offers_both_report_steps() -> None:
+def test_every_failure_repair_in_the_catalogue_offers_support() -> None:
     assert set(STRINGS) >= INFORMATIONAL | NOT_YET_REPORTING
     for key, issue in STRINGS.items():
         steps = issue.get("fix_flow", {}).get("step", {})
         if key in INFORMATIONAL | NOT_YET_REPORTING:
-            assert "send_report" not in steps, key
+            assert "support" not in steps, key
             continue
-        assert {"send_report", "report_sent", "support_report"} <= set(steps), key
+        assert {"support", "report_sent", "support_report"} <= set(steps), key
         assert "send_failed" in issue["fix_flow"]["error"], key
-        assert {"send_report", "support_report"} <= set(
-            steps["init"]["menu_options"]
-        ), key
+        assert {"support"} <= set(steps["init"]["menu_options"]), key
 
 
 @pytest.fixture
@@ -170,7 +176,7 @@ async def test_every_failure_repair_opens_on_a_menu_with_send(
         bind_issue(flow, issue_id)
         menu = await flow.async_step_init(data)
         assert menu["type"] == "menu", key
-        assert {"send_report", "support_report"} <= set(menu["menu_options"]), key
+        assert "support" in menu["menu_options"], key
         assert set(menu["menu_options"]) <= set(
             STRINGS[key]["fix_flow"]["step"]["init"]["menu_options"]
         ), key
@@ -221,10 +227,10 @@ async def test_a_flowless_failure_repair_sends_its_report(
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
 
     menu = await _open(client, issue_id)
-    assert menu["menu_options"] == ["send_report", "support_report", "ignore"]
+    assert menu["menu_options"] == ["support", "ignore"]
     # The guidance the Repair showed before it had a flow is still shown.
     assert menu["description_placeholders"]["address"] == "kitchen.local"
-    confirm = await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+    confirm = await _step(client, menu["flow_id"], {"next_step_id": "support"})
     sent = await _step(client, confirm["flow_id"], {})
 
     assert sent["step_id"] == "report_sent"
@@ -249,16 +255,56 @@ async def test_a_failed_send_leaves_the_owner_on_the_copy_path(
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=503, json={"error": "x"})
 
     menu = await _open(client, issue_id)
-    await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
     failed = await _step(client, menu["flow_id"], {})
 
-    assert failed["step_id"] == "send_report"
+    assert failed["step_id"] == "support"
     assert failed["errors"] == {"base": "send_failed"}
-    copy_menu = await _open(client, issue_id)
-    copy = await _step(client, copy_menu["flow_id"], {"next_step_id": "support_report"})
+    copy = await _step(client, menu["flow_id"], {"how_to_report": "manual"})
     report = next(item for item in copy["data_schema"] if item["name"] == "report")
     assert "panel_address_unreachable" in report["default"]
     assert "panel.address" not in report["default"]
+
+
+async def test_the_support_page_offers_two_ways_with_automatic_selected(
+    hass: HomeAssistant, repairs_ready: None, hass_client: Any
+) -> None:
+    _entry, issue_id = await _address_repair(hass)
+    client = await hass_client()
+    menu = await _open(client, issue_id)
+
+    page = await _step(client, menu["flow_id"], {"next_step_id": "support"})
+
+    (how,) = page["data_schema"]
+    assert (how["name"], how["default"]) == ("how_to_report", "automatic")
+    offered = how["selector"]["select"]["options"]
+    assert offered == ["automatic", "manual"]
+    catalogue = json.loads(
+        (
+            Path(__file__).parents[1] / "custom_components/panel_assistant/strings.json"
+        ).read_text()
+    )
+    assert set(catalogue["selector"]["how_to_report"]["options"]) == set(offered)
+
+
+@pytest.mark.parametrize("how", ["automatic", "manual"])
+async def test_a_repair_that_clears_while_support_is_open_sends_nothing(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+    how: str,
+) -> None:
+    _entry, issue_id = await _address_repair(hass)
+    client = await hass_client()
+    menu = await _open(client, issue_id)
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    result = await _step(client, menu["flow_id"], {"how_to_report": how})
+
+    assert (result["type"], result["reason"]) == ("abort", "report_cleared")
+    assert aioclient_mock.mock_calls == []
 
 
 async def test_ignore_keeps_the_repair_listed_as_ignored(
@@ -298,13 +344,14 @@ async def test_the_binding_report_names_the_users_only_when_sent(
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
 
     menu = await _open(client, issue_id)
-    assert menu["menu_options"] == ["confirm_bind", "send_report", "support_report"]
-    copy = await _step(client, menu["flow_id"], {"next_step_id": "support_report"})
+    assert menu["menu_options"] == ["confirm_bind", "support"]
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    copy = await _step(client, menu["flow_id"], {"how_to_report": "manual"})
     report = next(item for item in copy["data_schema"] if item["name"] == "report")
     assert user.id not in report["default"]
     back = await _step(client, menu["flow_id"], {})
     assert back["type"] == "menu"
-    await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
     await _step(client, menu["flow_id"], {})
     body = aioclient_mock.mock_calls[0][2].decode("utf-8")
     assert f"binding.requested_user_id: {user.id}" in body
@@ -339,8 +386,8 @@ async def test_the_identity_report_names_the_new_identity_only_when_sent(
     report = next(item for item in copy["data_schema"].schema if item == "report")
     assert "b" * 64 not in report.default()
     assert "c" * 64 not in report.default()
-    await flow.async_step_send_report()
-    await flow.async_step_send_report({})
+    await flow.async_step_support()
+    await flow.async_step_support({})
     body = aioclient_mock.mock_calls[0][2].decode("utf-8")
     assert f"identity.did: {'b' * 64}" in body
     assert f"identity.legacy_did: {'c' * 64}" in body
@@ -406,13 +453,14 @@ async def test_a_shared_identity_report_describes_every_panel_sharing_it(
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
 
     menu = await _open(client, issue_id)
-    copy = await _step(client, menu["flow_id"], {"next_step_id": "support_report"})
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    copy = await _step(client, menu["flow_id"], {"how_to_report": "manual"})
     report = next(item for item in copy["data_schema"] if item["name"] == "report")
     # The shared identity is in the Repair's own ID; the copy hides it there too.
     assert did not in report["default"]
     assert "panel[1].health.version: 1.0.6" in report["default"]
     await _step(client, menu["flow_id"], {})
-    await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
     await _step(client, menu["flow_id"], {})
     body = aioclient_mock.mock_calls[0][2].decode("utf-8")
     assert f"panel[0].health.discovery_id: {did}" in body
@@ -432,7 +480,8 @@ async def test_a_shared_identity_stays_hidden_after_the_panels_take_new_ones(
     client = await hass_client()
 
     menu = await _open(client, merged_identity_issue_id(did))
-    copy = await _step(client, menu["flow_id"], {"next_step_id": "support_report"})
+    await _step(client, menu["flow_id"], {"next_step_id": "support"})
+    copy = await _step(client, menu["flow_id"], {"how_to_report": "manual"})
     report = next(item for item in copy["data_schema"] if item["name"] == "report")
     assert did not in report["default"]
     assert "repair.issue_id: merged_panel_identity_**REDACTED**" in report["default"]

@@ -18,7 +18,7 @@ export function versionText(config, language = 'en') {
 
 // The app's header lock-up (PageShell.kt brandLockup): the mark, the name drawn inline so it takes
 // the text colour, and the version caption beneath, filled in as text by the caller.
-const NAME = NAME_SVG.replace(/<!--[^]*?-->\s*/g, '').trim()
+const NAME = NAME_SVG.trim()
   .replace('<svg ', '<svg class="brand-name" role="img" aria-label="Panel Assistant" ');
 export const BRAND_HTML = `<div class="wiz-brand"><img class="logo" src="${BRAND_ICON}" alt="">`
   + `<span class="brand">${NAME}<small class="brand-version" id="brand-version"></small></span></div>`;
@@ -53,7 +53,7 @@ export const WIZARD_CSS = `${TOKENS_CSS}${COMPONENTS_CSS}
    foot. Drop the text clear of it without growing the lock-up: the name stays on the house's edge. */
 .wiz-brand .brand-version{margin:3px 0 -3px}
 .wiz a.wiz-primary{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:16px;font-size:1rem}
-.bar{height:.5rem;border-radius:1rem;background:var(--divider);overflow:hidden;margin:1rem 0 .9rem}
+.bar{height:.5rem;border-radius:1rem;background:var(--card);border:1px solid var(--border2);overflow:hidden;margin:1rem 0 .9rem}
 .bar>div{height:100%;width:0;background:var(--primary);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 [hidden]{display:none!important}

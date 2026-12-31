@@ -51,6 +51,7 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.status import PanelStatus
 
 from .install_adb_fakes import _identity_root_output, _single_output
+from .patch_bindings import set_everywhere
 from .test_install_adb_grants import _run_on_stand_in_panel
 
 DID = "d" * 64
@@ -116,7 +117,8 @@ async def panel(
     monkeypatch.setattr(
         HaPaneldClient, "async_get_status", AsyncMock(return_value=PanelStatus(0, 0))
     )
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=AdbCredential(object.__new__(PythonRSASigner), "key")),
@@ -140,10 +142,11 @@ async def panel(
             InstallTargetState.INSTALLED, "Test Panel", "SERIAL-1", "arm64-v8a", 34
         )
 
-    monkeypatch.setattr(provisioning, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probe)
     from custom_components.panel_assistant import install_jobs
 
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(
@@ -196,6 +199,7 @@ async def panel(
             if (
                 "HAPANELD_PERMISSIONS_BEGIN" in command
                 or "HAPANELD_NOTIFICATIONS_BEGIN" in command
+                or "HAPANELD_SHELLY_LOCKDOWN_BEGIN" in command
             ):
                 if "HAPANELD_NOTIFICATIONS_BEGIN" in command:
                     await pause_at("notifications")
@@ -797,7 +801,8 @@ async def test_completed_setup_uses_local_shell_without_network_adb(
         local_shell=device,
     )
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=target))
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(
@@ -886,3 +891,219 @@ async def test_a_pending_home_android_did_not_refuse_stays_unfinished(
     assert tries[-1]["home_readback"] == (
         (panel.directory / "home").read_text().strip()
     )
+
+
+@pytest.mark.parametrize(
+    "home_pending", [False, True], ids=["settled", "stale_pending"]
+)
+async def test_shelly_deliberate_handback_is_never_undone_by_device_setup(
+    panel: Any, home_pending: bool
+) -> None:
+    """A deliberate hand-back to Shelly's home screen stays untouched by setup."""
+    shelly = "cloud.shelly.stargate"
+    shelly_home = f"{shelly}/.activities.MainActivity"
+    (panel.directory / "prop.ro.product.device").write_text("Jenna\n")
+    (panel.directory / f"package.{shelly}").touch()
+    (panel.directory / f"appop.{shelly}.SYSTEM_ALERT_WINDOW").write_text("allow\n")
+    (panel.directory / "home").write_text(shelly_home + "\n")
+    if home_pending:
+        # Stale pending snapshot racing with a hand-back already committed on panel.
+        (panel.directory / "handback.after.shell.offer").write_text(shelly_home + "\n")
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=home_pending
+    )
+
+    await _pass(panel)
+
+    assert (panel.directory / "home").read_text().strip() == shelly_home
+    assert panel.state.vendor_passes == 0
+    assert (
+        panel.directory / f"appop.{shelly}.SYSTEM_ALERT_WINDOW"
+    ).read_text().strip() == "allow"
+    assert not any(
+        line.startswith("cmd package set-home-activity")
+        for line in (panel.directory / "calls").read_text().splitlines()
+    )
+
+
+@pytest.mark.parametrize(
+    ("device", "version", "home", "home_pending", "should_hide"),
+    [
+        (
+            "Jenna",
+            "20261208-133308/2.8.6-a461cb29b",
+            "cloud.shelly.stargate/.activities.SplashActivity",
+            False,
+            True,
+        ),
+        (
+            "Jenna",
+            "2.8.7-ae4f77ca9",
+            "cloud.shelly.stargate/.activities.SplashActivity",
+            True,
+            True,
+        ),
+        (
+            "SAWD-3A",
+            "2.8.6",
+            "cloud.shelly.stargate/.activities.SplashActivity",
+            False,
+            True,
+        ),
+        (
+            "Jenna",
+            "2.8.5",
+            "cloud.shelly.stargate/.activities.SplashActivity",
+            False,
+            False,
+        ),
+        (
+            "Jenna",
+            None,
+            "cloud.shelly.stargate/.activities.SplashActivity",
+            False,
+            False,
+        ),
+        (
+            "stargate",
+            "2.8.6",
+            "cloud.shelly.stargate/.activities.SplashActivity",
+            False,
+            False,
+        ),
+        (
+            "Jenna",
+            "2.8.6",
+            "com.example.kiosk/.HomeActivity",
+            False,
+            False,
+        ),
+    ],
+    ids=[
+        "jenna-286-settled",
+        "jenna-287-pending-refused",
+        "sawd3a-286-settled",
+        "jenna-285-handback",
+        "jenna-unreadable-version",
+        "gen1-stargate",
+        "non-shelly-home",
+    ],
+)
+async def test_device_setup_runs_vendor_setup_without_home_only_on_locked_shelly(
+    panel: Any,
+    device: str,
+    version: str | None,
+    home: str,
+    home_pending: bool,
+    should_hide: bool,
+) -> None:
+    """Device setup hides Shelly buttons when 2.8.6+ firmware keeps HOME."""
+    shelly = "cloud.shelly.stargate"
+    (panel.directory / "prop.ro.product.device").write_text(f"{device}\n")
+    (panel.directory / f"package.{shelly}").touch()
+    if version is not None:
+        (panel.directory / f"version.{shelly}").write_text(f"{version}\n")
+    (panel.directory / "home").write_text(f"{home}\n")
+    if home_pending:
+        (panel.directory / "refuse.home").touch()
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=home_pending
+    )
+
+    record = await _pass(panel)
+
+    assert record is not None
+    assert panel.state.vendor_passes == (1 if should_hide else 0)
+    if home_pending:
+        assert record.get("home_screen") == device_setup.HOME_SCREEN_KEPT
+
+
+@pytest.mark.parametrize("home_pending", [False, True], ids=["settled", "home-pending"])
+@pytest.mark.parametrize(
+    ("fault", "expected_failure"),
+    [
+        ("timeout", "panel_setup_timeout"),
+        ("nonzero_status", "panel_setup_failed"),
+    ],
+)
+async def test_device_setup_blocks_on_lockdown_probe_transport_loss(
+    panel: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    home_pending: bool,
+    fault: str,
+    expected_failure: str,
+) -> None:
+    """Transport loss or non-zero status on lockdown probe blocks setup cleanly."""
+    shelly = "cloud.shelly.stargate"
+    (panel.directory / "prop.ro.product.device").write_text("Jenna\n")
+    (panel.directory / f"package.{shelly}").touch()
+    (panel.directory / f"version.{shelly}").write_text("2.8.7-ae4f77ca9\n")
+    (panel.directory / "home").write_text(f"{shelly}/.activities.SplashActivity\n")
+    if home_pending:
+        (panel.directory / "refuse.home").touch()
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=home_pending
+    )
+
+    base_device = adb_protocol.AdbDeviceAsync
+
+    class FailingProbeDevice(base_device):  # type: ignore[valid-type, misc]
+        async def streaming_shell(self, command: str, **kwargs: Any) -> Any:
+            match = re.search(r"HAPANELD_SHELLY_LOCKDOWN_BEGIN:([a-f0-9]{32})", command)
+            if match is not None:
+                if fault == "timeout":
+                    raise TimeoutError("adb lost")
+                yield _single_output(
+                    "SHELLY_LOCKDOWN",
+                    match[1],
+                    ["device:Jenna", "stargate_version:2.8.7-ae4f77ca9"],
+                    1,
+                )
+                return
+            async for chunk in super().streaming_shell(command, **kwargs):
+                yield chunk
+
+    monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", FailingProbeDevice)
+    failures: list[str] = []
+    record = await async_attempt(
+        panel.hass,
+        panel.entry,
+        panel.coordinator,
+        refresh=True,
+        on_failure=failures.append,
+    )
+
+    assert record is None
+    assert failures == [expected_failure]
+    assert panel.state.vendor_passes == 0
+
+
+async def test_device_setup_treats_malformed_lockdown_payload_as_unlocked(
+    panel: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A valid framed lockdown section with unreadable payload returns False."""
+    shelly = "cloud.shelly.stargate"
+    (panel.directory / "prop.ro.product.device").write_text("Jenna\n")
+    (panel.directory / f"package.{shelly}").touch()
+    (panel.directory / "home").write_text(f"{shelly}/.activities.SplashActivity\n")
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=False
+    )
+
+    base_device = adb_protocol.AdbDeviceAsync
+
+    class MalformedPayloadDevice(base_device):  # type: ignore[valid-type, misc]
+        async def streaming_shell(self, command: str, **kwargs: Any) -> Any:
+            match = re.search(r"HAPANELD_SHELLY_LOCKDOWN_BEGIN:([a-f0-9]{32})", command)
+            if match is not None:
+                yield _single_output("SHELLY_LOCKDOWN", match[1], ["unexpected"], 0)
+                return
+            async for chunk in super().streaming_shell(command, **kwargs):
+                yield chunk
+
+    monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", MalformedPayloadDevice)
+    record = await _pass(panel)
+
+    assert record is not None
+    assert panel.state.vendor_passes == 0

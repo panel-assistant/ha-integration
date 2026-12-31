@@ -12,7 +12,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.install_jobs import InstallPhase
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
@@ -21,6 +21,7 @@ from custom_components.panel_assistant.provisioning import (
 
 from . import config_flow_helpers
 from .config_flow_helpers import RELEASE, _choose_version, _start_step
+from .patch_bindings import patch_everywhere
 from .test_config_flow import CANDIDATE, CREDENTIAL, _manager_for, _receipt
 
 # Bind the shared autouse fixtures here so pytest applies them to this module.
@@ -54,7 +55,7 @@ async def test_install_press_names_adb_when_adb_is_what_changed(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -62,11 +63,11 @@ async def test_install_press_names_adb_when_adb_is_what_changed(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=RELEASE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),

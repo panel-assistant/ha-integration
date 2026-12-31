@@ -17,6 +17,10 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import entity_filter_documents as docs
+from custom_components.panel_assistant import (
+    entity_filter_manual,
+    entity_filter_retirement,
+)
 from custom_components.panel_assistant.entity_filter_seed_schema import ManualEditError
 from custom_components.panel_assistant.lovelace_adapter import LoadedDashboard
 
@@ -61,12 +65,12 @@ def test_retired_digests_are_hex_and_ignore_key_order(value):
     JSON feeds a sha256, and the retired removal validator requires exactly
     that hex shape for a recorded snapshot.
     """
-    a = docs.retired_snapshot(value)
+    a = entity_filter_retirement.retired_snapshot(value)
     assert HEX64.fullmatch(a)
-    assert a == docs.retired_snapshot(reorder(value))
-    c = docs.retired_catalogue_snapshot(value)
+    assert a == entity_filter_retirement.retired_snapshot(reorder(value))
+    c = entity_filter_retirement.retired_catalogue_snapshot(value)
     assert HEX64.fullmatch(c)
-    assert c == docs.retired_catalogue_snapshot(reorder(value))
+    assert c == entity_filter_retirement.retired_catalogue_snapshot(reorder(value))
 
 
 @given(json_value)
@@ -77,7 +81,9 @@ def test_retired_digest_domains_are_separate(value):
     ``retired_catalogue_snapshot``, which exist so one fence cannot stand in for
     the other.
     """
-    assert docs.retired_snapshot(value) != docs.retired_catalogue_snapshot(value)
+    assert entity_filter_retirement.retired_snapshot(
+        value
+    ) != entity_filter_retirement.retired_catalogue_snapshot(value)
 
 
 @given(json_dict, json_dict)
@@ -88,7 +94,9 @@ def test_retired_digest_changes_with_content(a, b):
     so a changed archive must be detectable.
     """
     if a != b:
-        assert docs.retired_snapshot(a) != docs.retired_snapshot(b)
+        assert entity_filter_retirement.retired_snapshot(
+            a
+        ) != entity_filter_retirement.retired_snapshot(b)
 
 
 @given(
@@ -102,7 +110,9 @@ def test_retired_digest_refuses_unserialisable_values(bad, which):
     TypeError and ValueError into ``ManualEditError("invalid_document")``.
     """
     fn = (
-        docs.retired_snapshot if which == "archive" else docs.retired_catalogue_snapshot
+        entity_filter_retirement.retired_snapshot
+        if which == "archive"
+        else entity_filter_retirement.retired_catalogue_snapshot
     )
     for value in ({"x": bad}, {"x": object()}):
         with pytest.raises(ManualEditError) as err:
@@ -138,7 +148,7 @@ def test_inactive_exclusion_snapshot_depends_only_on_the_named_intent(
         "incarnation": incarnation,
         "inactive_exclusions": {entity: entry},
     }
-    snap = docs.inactive_exclusion_snapshot(base, entity)
+    snap = entity_filter_manual.inactive_exclusion_snapshot(base, entity)
     assert HEX64.fullmatch(snap)
 
     noisy = {**noise, **copy.deepcopy(base)}
@@ -146,23 +156,25 @@ def test_inactive_exclusion_snapshot_depends_only_on_the_named_intent(
         **{f"x.{k}": v for k, v in other_entries.items()},
         entity: entry,
     }
-    assert docs.inactive_exclusion_snapshot(noisy, entity) == snap
+    assert entity_filter_manual.inactive_exclusion_snapshot(noisy, entity) == snap
 
     changed = copy.deepcopy(base)
     changed["inactive_exclusions"][entity] = {**entry, "extra": 1}
-    assert docs.inactive_exclusion_snapshot(changed, entity) != snap
+    assert entity_filter_manual.inactive_exclusion_snapshot(changed, entity) != snap
     assert (
-        docs.inactive_exclusion_snapshot(
+        entity_filter_manual.inactive_exclusion_snapshot(
             {**base, "incarnation": incarnation + "x"}, entity
         )
         != snap
     )
     assert (
-        docs.inactive_exclusion_snapshot({**base, "dashboard": dashboard + "x"}, entity)
+        entity_filter_manual.inactive_exclusion_snapshot(
+            {**base, "dashboard": dashboard + "x"}, entity
+        )
         != snap
     )
     moved = {**base, "inactive_exclusions": {"other.e": entry}}
-    other = docs.inactive_exclusion_snapshot(moved, "other.e")
+    other = entity_filter_manual.inactive_exclusion_snapshot(moved, "other.e")
     assert other != snap
 
 
@@ -191,7 +203,7 @@ def test_removal_record_accepts_well_formed_and_snapshot_digests(rec):
     """
     assert docs._valid_retired_removal(rec)
     assert docs._valid_retired_removal(
-        {**rec, "snapshot": docs.retired_snapshot({"a": 1})}
+        {**rec, "snapshot": entity_filter_retirement.retired_snapshot({"a": 1})}
     )
 
 

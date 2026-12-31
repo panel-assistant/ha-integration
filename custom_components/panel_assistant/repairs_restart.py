@@ -3,7 +3,7 @@
 A new build is copied into Home Assistant without restarting it, so the code
 running is the build that was loaded at startup. This compares that build with
 the files on disk now and raises one Repairs issue while they differ, unless
-Marketplace or HACS already has an open restart issue for Panel Assistant.
+Home Assistant, Marketplace or HACS already asks for a restart for Panel Assistant.
 """
 
 from __future__ import annotations
@@ -23,6 +23,12 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
+
+# Remove this fallback when the minimum Core version reaches 2026.12.
+try:
+    from homeassistant.helpers import system_state  # type: ignore[attr-defined]
+except ImportError:
+    system_state = None
 
 from .build import INTEGRATION_BUILD
 from .const import DOMAIN, INTEGRATION_VERSION, help_url
@@ -91,6 +97,13 @@ async def async_check_restart_needed(
         and entry.dismissed_version is None
         for entry in registry.issues.values()
     )
+    if system_state is not None:
+        # From 2027.1 Marketplace asks through Home Assistant's own notice.
+        core = system_state.async_get(hass)
+        store_restart |= DOMAIN in (
+            core.home_assistant_restart_sources
+            - core.home_assistant_restart_dismissed_sources
+        )
     if store_restart and issue is not None:
         ir.async_delete_issue(hass, DOMAIN, ISSUE_RESTART_REQUIRED)
     if installed is None:
@@ -190,9 +203,21 @@ async def async_setup_restart_check(hass: HomeAssistant) -> None:
     )
 
     @callback
+    def _core_notice_changed(_state: Any) -> None:
+        hass.async_create_task(async_check_restart_needed(hass))
+
+    cancel_core = (
+        system_state.async_subscribe(hass, _core_notice_changed)
+        if system_state is not None
+        else None
+    )
+
+    @callback
     def _async_stop(_event: Event) -> None:
         cancel()
         cancel_issues()
+        if cancel_core is not None:
+            cancel_core()
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
     await async_check_restart_needed(hass)

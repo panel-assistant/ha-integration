@@ -14,6 +14,10 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import (
+    entity_filter_retirement,
+    entity_filter_seed_schema,
+)
 from tests.test_entity_filter_documents import _dashboard
 from tests.test_entity_filter_manual_rework import (
     _fail_file_write,
@@ -27,13 +31,15 @@ from tests.test_entity_filter_retired import retired as retired
 
 async def _remove(retired: Retired, **changes: Any) -> dict[str, Any]:
     fields = {
-        "retired_snapshot": documents.retired_snapshot(retired.archive),
+        "retired_snapshot": entity_filter_retirement.retired_snapshot(retired.archive),
         "actor_id": "removing-admin",
         "authorize": _yes,
     } | changes
     dashboard = fields.pop("dashboard", PATH)
     incarnation = fields.pop("retired_incarnation", retired.archive["incarnation"])
-    return await retired.service.async_remove_retired(dashboard, incarnation, **fields)
+    return await retired.service.retirement.async_remove_retired(
+        dashboard, incarnation, **fields
+    )
 
 
 def _path(retired: Retired, key: str) -> Path:
@@ -87,7 +93,9 @@ async def _pending(retired: Retired) -> dict[str, Any]:
         for row in index["retired"]
         if row["incarnation"] == retired.archive["incarnation"]
     )
-    assert row["removal"]["snapshot"] == documents.retired_snapshot(retired.archive)
+    assert row["removal"]["snapshot"] == entity_filter_retirement.retired_snapshot(
+        retired.archive
+    )
     assert row["removal"]["actor"] == "removing-admin"
     assert row["removal"]["at"]
     return row
@@ -134,10 +142,12 @@ async def test_remove_exact_archive_preserves_other_archive_active_and_index(
     assert await retired.service.async_get_document(PATH) == current
     await _reload(retired)
     async with retired.service.lock:
-        rows = await retired.service.async_list_retired()
+        rows = await retired.service.retirement.async_list_retired()
         assert [row["incarnation"] for row in rows] == [other_row["incarnation"]]
-        with pytest.raises(documents.ManualEditError, match="retired_not_found"):
-            await retired.service.async_get_retired(
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="retired_not_found"
+        ):
+            await retired.service.retirement.async_get_retired(
                 PATH, retired.archive["incarnation"]
             )
     assert await retired.service.async_get_document(PATH) == {
@@ -163,7 +173,7 @@ async def test_remove_refuses_unselected_archive_without_disk_changes(
         _path(retired, documents.storage_key(PATH)),
     ]
     before = [await _bytes(retired, path) for path in paths]
-    with pytest.raises(documents.ManualEditError, match=error):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match=error):
         await _remove(retired, **changes)
     assert [await _bytes(retired, path) for path in paths] == before
 
@@ -192,7 +202,7 @@ async def test_invalid_persisted_removal_custody_never_touches_foreign_file(
     # Reload quarantines malformed marker data; a forged locator is rejected
     # when selected. Both paths must conserve the same physical files.
     error = "storage_error" if fault == "malformed_marker" else "invalid_document"
-    with pytest.raises(documents.ManualEditError, match=error):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match=error):
         await _remove(retired)
     assert await _bytes(retired, active) == active_bytes
     assert await _bytes(retired, _archive_path(retired)) == archive_bytes
@@ -216,7 +226,9 @@ async def test_index_mark_failure_preserves_archive_and_never_submits_unlink(
     with monkeypatch.context() as patch:
         _fail_file_write(patch, str(index))
         patch.setattr(storage.os, "unlink", observed)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _remove(retired)
     assert not unlinked
     assert (await _bytes(retired, archive), await _bytes(retired, index)) == before
@@ -230,22 +242,28 @@ async def test_unlink_denied_retains_visible_pending_intent_and_blocks_adoption(
     before = await _bytes(retired, archive)
     with monkeypatch.context() as patch:
         _fail_unlink(patch, archive)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _remove(retired)
     pending = await _pending(retired)
     assert await _bytes(retired, archive) == before
     async with retired.service.lock:
         row = next(
             row
-            for row in await retired.service.async_list_retired()
+            for row in await retired.service.retirement.async_list_retired()
             if row["incarnation"] == retired.archive["incarnation"]
         )
         assert row["removal"] == pending["removal"]
-        with pytest.raises(documents.ManualEditError, match="removal_pending"):
-            await retired.service.async_get_retired(
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="removal_pending"
+        ):
+            await retired.service.retirement.async_get_retired(
                 PATH, retired.archive["incarnation"]
             )
-    with pytest.raises(documents.ManualEditError, match="removal_pending"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="removal_pending"
+    ):
         await retired.adopt()
     assert await retired.disk() == retired.current
     assert (await _remove(retired))["removed"]
@@ -278,7 +296,9 @@ async def test_final_index_failure_after_real_unlink_survives_reload_and_exact_r
             "write_utf8_file_atomic",
             lambda *a, **kw: final_failed(atomic, *a, **kw),
         )
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _remove(retired)
     assert not await _exists(retired, archive)
     pending = await _pending(retired)
@@ -287,7 +307,9 @@ async def test_final_index_failure_after_real_unlink_survives_reload_and_exact_r
     assert not await _exists(retired, archive)
     assert await _bytes(retired, index) == raw_index
     assert await _pending(retired) == pending
-    with pytest.raises(documents.ManualEditError, match="snapshot_changed"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="snapshot_changed"
+    ):
         await _remove(retired, retired_snapshot="0" * 64)
     assert (await _remove(retired))["removed"]
     assert await retired.disk() == retired.current
@@ -337,7 +359,7 @@ async def test_repeated_cancel_during_real_unlink_keeps_replacement_waiting(
         )
     assert not await _exists(retired, archive)
     async with replacement.lock:
-        assert await replacement.async_list_retired() == []
+        assert await replacement.retirement.async_list_retired() == []
     # A replacement retains evidence but must reanalyze before serving it.
     assert await replacement.async_get_document(PATH) == {
         **retired.current,
@@ -361,7 +383,9 @@ async def test_unreadable_delete_confirmation_preserves_pending_marker_until_ret
 
     with monkeypatch.context() as patch:
         patch.setattr(storage.json_util, "open", unreadable, raising=False)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _remove(retired)
     assert reads and not await _exists(retired, archive)
     pending = await _pending(retired)
@@ -383,13 +407,17 @@ async def test_incomplete_retirement_cannot_remove_same_active_incarnation(
         with pytest.raises(OSError):
             await retired.service.async_refresh()
     async with retired.service.lock:
-        archive = await retired.service.async_get_retired(PATH, current["incarnation"])
+        archive = await retired.service.retirement.async_get_retired(
+            PATH, current["incarnation"]
+        )
     before = await _bytes(retired, active), await _index(retired)
-    with pytest.raises(documents.ManualEditError, match="retirement_pending"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="retirement_pending"
+    ):
         await _remove(
             retired,
             retired_incarnation=current["incarnation"],
-            retired_snapshot=documents.retired_snapshot(archive),
+            retired_snapshot=entity_filter_retirement.retired_snapshot(archive),
         )
     assert (await _bytes(retired, active), await _index(retired)) == before
     assert await retired.service.async_get_document(PATH) == current

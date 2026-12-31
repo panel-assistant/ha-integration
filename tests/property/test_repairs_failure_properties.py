@@ -19,13 +19,15 @@ from custom_components.panel_assistant.client import (
     LEGACY_HELPER_FAILURE,
     PANEL_INSTALL_FAILURE_REASONS,
 )
-from custom_components.panel_assistant.repairs_failure import (
+from custom_components.panel_assistant.issue_ids import (
     ISSUE_ADB_AUTHORIZATION,
     ISSUE_INSTALLER_FAILURE,
-    _matches_failed_app,
-    _unresolved_apk_updates,
     adb_authorization_issue_id,
     panel_failure_issue_id,
+)
+from custom_components.panel_assistant.saved_updates import (
+    _matches_failed_app,
+    _unresolved_apk_updates,
     saved_apk_update,
     saved_panel_install_reason,
     saved_typed_update,

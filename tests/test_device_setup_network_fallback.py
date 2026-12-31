@@ -21,10 +21,10 @@ from homeassistant.core import HomeAssistant
 from custom_components.panel_assistant import (
     adb_protocol,
     device_setup,
+    failure_store,
     local_adb,
     local_adb_bootstrap,
     provisioning,
-    repairs_failure,
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.const import (
@@ -35,6 +35,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
+from .patch_bindings import set_everywhere
 from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import (  # noqa: F401
@@ -595,8 +596,11 @@ async def test_a_reconnect_does_not_forget_the_panel_the_route_proved(
         )
         connected = reconnected[0]
     else:
-        monkeypatch.setattr(
-            provisioning, "async_probe_install_target", probe_after_a_reconnect
+        set_everywhere(
+            monkeypatch,
+            provisioning,
+            "async_probe_install_target",
+            probe_after_a_reconnect,
         )
 
     async def reconnect(event: dict[str, Any]) -> None:
@@ -627,7 +631,7 @@ async def test_a_prompt_on_a_session_that_reconnected_mid_attempt_still_counts(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    pending = repairs_failure.async_setup_update_pending
+    pending = failure_store.async_setup_update_pending
     responders: list[asyncio.Task[None]] = []
     ops: list[str] = []
 
@@ -655,8 +659,8 @@ async def test_a_prompt_on_a_session_that_reconnected_mid_attempt_still_counts(
         responders.append(asyncio.create_task(_answer_session(fresh, deny, ops)))
         return await pending(*args, **kwargs)
 
-    monkeypatch.setattr(
-        repairs_failure, "async_setup_update_pending", reconnect_then_check
+    set_everywhere(
+        monkeypatch, failure_store, "async_setup_update_pending", reconnect_then_check
     )
 
     old_ops: list[str] = []
@@ -861,7 +865,7 @@ def _probe_through_real_provisioning(
 
     monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", Device)
     monkeypatch.setattr(provisioning, "AdbDeviceAsync", Device)
-    monkeypatch.setattr(provisioning, "async_probe_install_target", _REAL_PROBE)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", _REAL_PROBE)
 
 
 async def test_the_real_probe_hands_its_one_connection_to_the_rootless_pass(

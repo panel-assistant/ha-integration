@@ -19,11 +19,13 @@ from tempfile import mkstemp
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.translation import async_get_translations
 
-from . import local_adb
+from . import local_adb, update_progress
 from .adb_credentials import (
     AdbCredential,
     AdbCredentialError,
@@ -39,6 +41,11 @@ from .app_identity import reports_package
 from .build_feed import BuildDownloadError, BuildFeedError, async_download_build
 from .client import (
     PANEL_INSTALL_FAILURE_REASONS,
+    PORTAL_VERIFIER,
+    PanelHealth,
+    normalize_address,
+)
+from .client_errors import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
@@ -47,10 +54,9 @@ from .client import (
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
-    normalize_address,
 )
 from .const import DOMAIN
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+from .coordinator import HaPaneldDataUpdateCoordinator
 from .install_adb import (
     async_launch_installed_app,
     async_preflight_install,
@@ -58,21 +64,32 @@ from .install_adb import (
 )
 from .install_artifacts import check_artifact_directory
 from .panel_backup import async_store_panel_backup
-from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
+from .release import (
+    _RELEASE_SIGNER_CERTIFICATE_SHA256,
+    ReleaseArtifact,
+    is_feed_build_tag,
+)
 from .repairs_failure import ApkSubmission, async_record_apk_submission
 from .repairs_permission import turned_off_reporter
 from .repairs_update_route import async_confirm_update_route
+from .runtime import PanelSnapshot
 from .session_carrier import (
     CARRIED_BY_SESSION,
     SessionApprovalPendingError,
     SessionFirst,
     SessionNotServedError,
 )
-from .transport_sessions import async_get_sessions, session_manages
+from .shelly_overlay import async_record_shelly_overlay, shelly_overlay_shown
+from .transport_sessions import (
+    async_get_sessions,
+    session_manages,
+    signal_session_changed,
+)
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallFailureError,
     PanelInstallOutcomeUnknownError,
+    PanelNoSpaceError,
     _update_error,
     _UpdateRefusalError,
     _verification_error,
@@ -95,6 +112,10 @@ _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
 _BUSY_BACKUP_RETRY_SECONDS = 5
 
 type _PanelTarget = tuple[ConfigEntry | None, str | None, str | None]
+
+
+class UpdateTransferInterrupted(Exception):
+    """The paired panel disconnected before any install was submitted."""
 
 
 class _BackupTargetChangedError(HomeAssistantError):
@@ -198,7 +219,12 @@ class BuildDelivery:
         )
 
     async def _record_admitted_submission(
-        self, hass: HomeAssistant, artifact: ReleaseArtifact, target: _PanelTarget
+        self,
+        hass: HomeAssistant,
+        artifact: ReleaseArtifact,
+        target: _PanelTarget,
+        *,
+        staged: bool = False,
     ) -> ApkSubmission:
         submission = await async_record_apk_submission(
             hass, self._entry_id, self._offer.label(artifact), artifact
@@ -206,7 +232,7 @@ class BuildDelivery:
         # The durable write and consent check can yield while Home Assistant
         # withdraws or rekeys the panel's installation at the same address.
         try:
-            await self._offer.async_admit(artifact)
+            await self._offer.async_admit(artifact, staged=staged)
             if not self._panel_target_current(hass, target):
                 raise _update_error(
                     "panel_changed_during_update",
@@ -221,11 +247,51 @@ class BuildDelivery:
         """The session for paired panels, with HTTP available to legacy panels."""
         return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
+    def _require_room(self, artifact: ReleaseArtifact) -> None:
+        """Check again: a backup or download before this can take minutes."""
+        if self._offer.fits(artifact) is False:
+            raise PanelNoSpaceError(self._panel_name())
+
+    def _before_transfer(
+        self, artifact: ReleaseArtifact, retry_guard: Callable[[], None] | None
+    ) -> Callable[[], None]:
+        """The last check on every route, run as the transfer is asked for."""
+
+        def check() -> None:
+            if retry_guard is not None:
+                retry_guard()
+            self._require_room(artifact)
+
+        return check
+
+    async def _async_wait_for_reconnect(self, hass: HomeAssistant) -> None:
+        """Wait once for a management session, including one already back."""
+        sessions = async_get_sessions(hass)
+        connected = asyncio.Event()
+
+        @callback
+        def changed() -> None:
+            if session_manages(sessions.get(self._entry_id)):
+                connected.set()
+
+        unsubscribe = async_dispatcher_connect(
+            hass, signal_session_changed(self._entry_id), changed
+        )
+        try:
+            changed()
+            async with asyncio.timeout(update_progress._RESTART_HEALTH_GRACE_SECONDS):
+                await connected.wait()
+        except TimeoutError as err:
+            raise UpdateTransferInterrupted from err
+        finally:
+            unsubscribe()
+
     async def async_deliver_build(
         self,
         hass: HomeAssistant,
         artifact: ReleaseArtifact,
         *,
+        before_commit: Callable[[], Awaitable[None]] | None = None,
         apk: bytes | None = None,
     ) -> None:
         """Deliver one signed build and wait for the panel's approval if required."""
@@ -254,8 +320,56 @@ class BuildDelivery:
             )
         before = (snapshot.health.build, snapshot.health.package)
         panel = self._panel_target(hass)
+        sessions = async_get_sessions(hass)
+        retry_guard: Callable[[], None] | None = None
+        reconnected = False
+
+        async def transfer[T](send: Callable[[], Awaitable[T]]) -> T:
+            """Backup and stage share one reconnect. Commit must never use it."""
+            nonlocal reconnected
+            while True:
+                session = sessions.get(self._entry_id)
+                try:
+                    return await send()
+                except PanelSessionRequiredError:
+                    if session is not None and sessions.get(self._entry_id) is session:
+                        # A malformed or refused reply on a live session.
+                        raise
+                    if reconnected:
+                        raise UpdateTransferInterrupted from None
+                reconnected = True
+                await self._async_wait_for_reconnect(hass)
+                current = sessions.get(self._entry_id)
+                if current is None:
+                    raise UpdateTransferInterrupted
+                if not self._panel_target_current(hass, panel) or (
+                    session is not None and current.did != session.did
+                ):
+                    raise _BackupTargetChangedError
+                await self._coordinator.async_refresh()
+                if sessions.get(self._entry_id) is not current:
+                    raise UpdateTransferInterrupted
+                if not self._panel_target_current(hass, panel):
+                    raise _BackupTargetChangedError
+                if not self._coordinator.last_update_success:
+                    raise UpdateTransferInterrupted
+                if retry_guard is not None:
+                    retry_guard()
+                self._require_room(artifact)
+                if is_feed_build_tag(artifact.tag):
+                    available = self._offer.selected_feed_build(artifact) is not None
+                else:
+                    available = self._offer.host_release() == artifact
+                if not available:
+                    raise _update_error(
+                        "update_unavailable", "The requested update is unavailable"
+                    )
+                await self._offer.async_admit(artifact)
+
         try:
-            retry_guard = await self._async_backup_panel(hass, carrier, panel)
+            retry_guard = await self._async_backup_panel(
+                hass, carrier, panel, transfer=transfer
+            )
             if apk is None:
                 try:
                     apk = await async_download_build(
@@ -269,13 +383,19 @@ class BuildDelivery:
                 except BuildFeedError as err:
                     raise _verification_error(artifact) from err
             if not self._panel_target_current(hass, panel):
-                raise _update_error(
-                    "panel_changed_during_update",
-                    "The panel changed while preparing the update",
-                )
+                raise _BackupTargetChangedError
             if retry_guard is not None:
                 retry_guard()
-            staged = await carrier.async_stage_apk(apk, before_dispatch=retry_guard)
+            # First, because a renderer that lost its room is no longer allowed.
+            self._require_room(artifact)
+            await self._offer.async_admit(artifact)
+            staged = await transfer(
+                partial(
+                    carrier.async_stage_apk,
+                    apk,
+                    before_dispatch=self._before_transfer(artifact, retry_guard),
+                )
+            )
             if retry_guard is not None:
                 retry_guard()
 
@@ -319,7 +439,7 @@ class BuildDelivery:
                 nonlocal refuse_submission, attempt_id
                 try:
                     submission = await self._record_admitted_submission(
-                        hass, artifact, panel
+                        hass, artifact, panel, staged=True
                     )
                 except HomeAssistantError, asyncio.CancelledError:
                     await discard_staged()
@@ -365,8 +485,16 @@ class BuildDelivery:
                             await discard_staged()
                             raise
                     raise
-                refuse_submission = submission.refuse
+                if attempt_id is not None:
+                    refuse_submission = submission.refuse
+                elif snapshot.health.version.startswith("1.0."):
+                    # Starting clears the slot, so a refusal is a fresh answer.
+                    # A later install can replace it before our poll. Only the
+                    # fleet may proceed without proof for this exact attempt.
+                    refuse_submission = submission.answered
 
+            if before_commit is not None:
+                await before_commit()
             await _retry_unstarted_install(commit)
         except PanelSessionRequiredError as err:
             raise panel_session_error() from err
@@ -395,6 +523,7 @@ class BuildDelivery:
                 artifact,
                 before,
                 watch_refusal=True,
+                legacy_answer=attempt_id is None and refuse_submission is not None,
                 attempt_id=attempt_id,
                 carrier=carrier,
             )
@@ -403,21 +532,78 @@ class BuildDelivery:
             # Generic errors and indeterminate replies can follow a commit.
             if (
                 refuse_submission is not None
-                and attempt_id is not None
                 and self._panel_target_current(hass, panel)
                 and (
                     isinstance(failure, StagedInstallRefusedError)
                     or failure.install_reason
-                    in PANEL_INSTALL_FAILURE_REASONS
+                    in (PANEL_INSTALL_FAILURE_REASONS | {PORTAL_VERIFIER})
                     - {"unknown_reply", "helper_failure"}
                 )
             ):
                 await refuse_submission()
-            raise
+
+            # The old helper must verify the very APK that fixes it. Keep the
+            # legacy ERR receipt until replacement, since ERR is ambiguous.
+            installed_code = snapshot.health.version_code
+            if (
+                not isinstance(failure, PanelInstallFailureError)
+                or not failure.verifier_unavailable(snapshot.health.version)
+                or installed_code is None
+                or not 0 < installed_code < descriptor.version_code
+                or (snapshot.status and snapshot.status.network_adb_managed)
+            ):
+                raise
+
+            def guard_upgrade() -> None:
+                if retry_guard is not None:
+                    retry_guard()
+                current = self._coordinator.data
+                if (
+                    not self._panel_target_current(hass, panel)
+                    or current is None
+                    or current.health.app_build != snapshot.health.app_build
+                    or current.health.package != snapshot.health.package
+                    or current.health.discovery_id != snapshot.health.discovery_id
+                    or current.health.panel_id != snapshot.health.panel_id
+                    or (current.status and current.status.network_adb_managed)
+                ):
+                    raise _BackupTargetChangedError
+
+            # A working session does not prove the stored address. Never
+            # reopen network ADB for this retry, even for an explicit install.
+            if (carrier.requires_session or self._coordinator.connected) and not (
+                await self._coordinator.async_verify_address()
+            ):
+                raise
+            guard_upgrade()
+            adb = await async_adb_route(
+                hass,
+                self._entry_id,
+                self._coordinator,
+                self._offer,
+                self._panel_name,
+                expected_build=snapshot.health,
+            )
+            if adb is None or adb[0].android_sdk < 29:
+                raise
+            _LOGGER.info(
+                "%s reported %s; retrying %s over ADB",
+                self._panel_name(),
+                failure.install_message,
+                artifact.tag,
+            )
+            await self.async_deliver_adb(
+                hass,
+                artifact,
+                *adb,
+                apk=apk,
+                verified_backup_guard=guard_upgrade,
+                expected_build=snapshot.health,
+            )
         except UpdateRejectedError as refusal:
             if not self._panel_target_current(hass, panel):
                 raise
-            if attempt_id is not None and refuse_submission is not None:
+            if refuse_submission is not None:
                 await refuse_submission()
             if attempt_id is None and str(refusal) != f"refused ({_DOWNGRADE_REFUSAL})":
                 raise
@@ -458,7 +644,13 @@ class BuildDelivery:
             )
 
     async def _async_backup_panel(
-        self, hass: HomeAssistant, carrier: SessionFirst, target: _PanelTarget
+        self,
+        hass: HomeAssistant,
+        carrier: SessionFirst,
+        target: _PanelTarget,
+        *,
+        transfer: Callable[[Callable[[], Awaitable[None]]], Awaitable[None]]
+        | None = None,
     ) -> Callable[[], None] | None:
         """Require a verified fresh backup if the panel first reports contention."""
 
@@ -482,11 +674,18 @@ class BuildDelivery:
             if guard is not None:
                 guard()
 
+        async def backup(guard: Callable[[], None] | None = None) -> None:
+            # Reconnect inside the busy retry so it keeps the original target guard.
+            if transfer is None:
+                await save_backup(guard)
+            else:
+                await transfer(partial(save_backup, guard))
+
         notification_id = f"{DOMAIN}_update_backup_failed_{self._entry_id}"
         retry_guard: Callable[[], None] | None = None
         try:
             try:
-                await save_backup()
+                await backup()
             except UpdateBusyError:
                 client = self._coordinator.client
                 revision = client.address_revision
@@ -505,8 +704,8 @@ class BuildDelivery:
                 retry_guard = check_target
                 # Progress can be idle while a backup still owns its delivery gate.
                 await asyncio.sleep(_BUSY_BACKUP_RETRY_SECONDS)
-                await save_backup(retry_guard)
-        except _BackupTargetChangedError:
+                await backup(retry_guard)
+        except HomeAssistantError, UpdateTransferInterrupted:
             raise
         except Exception as err:
             retrying = retry_guard is not None
@@ -517,43 +716,37 @@ class BuildDelivery:
             ):
                 raise
             panel = self._panel_name()
-            if retrying:
-                if isinstance(err, UpdateBusyError):
-                    message = (
-                        f"Update stopped for {panel} because the panel is still busy. "
-                        "Check the panel's Install tab and try "
-                        "again when its current operation finishes."
-                    )
-                elif session_required:
-                    message = (
-                        f"Update stopped for {panel} because Panel Assistant could not "
-                        "verify a fresh backup after the panel was busy. "
-                        "Wait for the panel to reconnect to Home Assistant, "
-                        "then try again."
-                    )
-                else:
-                    message = (
-                        f"Update stopped for {panel} because Panel Assistant could not "
-                        "verify a fresh backup after the panel was busy. "
-                        "Try the update again when the panel can make a backup."
-                    )
+            if not retrying:
+                ending = "continues"
+            elif isinstance(err, UpdateBusyError):
+                ending = "busy"
+            elif session_required:
+                ending = "reconnect"
             else:
-                message = (
-                    f"Panel Assistant could not save a pre-update backup for {panel}. "
-                    "If the update fails, recovery will be limited without a fresh "
-                    "backup."
-                )
-            _LOGGER.warning("%s (%s: %s)", message, type(err).__name__, err)
+                ending = "stopped"
+            _LOGGER.warning(
+                "No fresh recovery backup of %s was saved before its update (%s: %s)",
+                panel,
+                type(err).__name__,
+                err,
+            )
+            key = f"component.{DOMAIN}.common.update_backup_failed_notification"
+            strings = await async_get_translations(
+                hass, hass.config.language, "common", [DOMAIN]
+            )
             persistent_notification.async_create(
                 hass,
-                message,
-                title="Pre-update backup failed",
+                strings[f"{key}_{ending}"].format(panel=panel),
+                title=strings[f"{key}_title"],
                 notification_id=notification_id,
             )
-            if session_required:
+            if session_required or (retrying and isinstance(err, UpdateBusyError)):
                 raise
             if retrying:
-                raise UpdateBusyError("pre-update backup still unavailable") from err
+                raise _update_error(
+                    "panel_backup_failed",
+                    "The panel could not be backed up, so nothing was installed",
+                ) from err
             return None
 
         persistent_notification.async_dismiss(hass, notification_id)
@@ -568,6 +761,7 @@ class BuildDelivery:
         *,
         apk: bytes | None = None,
         verified_backup_guard: Callable[[], None] | None = None,
+        expected_build: PanelHealth | None = None,
     ) -> None:
         """Send one signed replacement through the already-authorized ADB peer."""
         descriptor = artifact.descriptor
@@ -634,9 +828,15 @@ class BuildDelivery:
             )
 
         fresh = await async_adb_route(
-            hass, self._entry_id, self._coordinator, self._offer, self._panel_name
+            hass,
+            self._entry_id,
+            self._coordinator,
+            self._offer,
+            self._panel_name,
+            expected_build=expected_build,
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
+        self._require_room(artifact)
         if (
             rechecked_entry is not entry
             or rechecked_did != did
@@ -670,7 +870,7 @@ class BuildDelivery:
                         "update_busy", "The panel is busy with another operation"
                     )
             submission = await self._record_admitted_submission(
-                hass, artifact, rechecked_panel
+                hass, artifact, rechecked_panel, staged=True
             )
             if retry_guard is not None:
                 try:
@@ -697,7 +897,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
-                    before_stage=retry_guard,
+                    before_stage=self._before_transfer(artifact, retry_guard),
                     before_install=admit_install,
                 )
         except InstallAdbError as err:
@@ -723,6 +923,10 @@ class BuildDelivery:
                     descriptor,
                     expected_root_mode=installed.root_mode,
                     report_denials=turned_off_reporter(hass, self._entry_id),
+                    keep_shelly_overlay=shelly_overlay_shown(entry),
+                    on_shelly_overlay=None
+                    if entry is None
+                    else lambda mode: async_record_shelly_overlay(hass, entry, mode),
                 )
                 is not LaunchOutcome.STARTED
             ):
@@ -757,6 +961,7 @@ class BuildDelivery:
         *,
         carrier: SessionFirst,
         watch_refusal: bool = False,
+        legacy_answer: bool = False,
         attempt_id: str | None = None,
     ) -> None:
         """Wait for exactly the committed build, then remember its number.
@@ -820,6 +1025,10 @@ class BuildDelivery:
                 raise
             if not await relaunch() and not self._coordinator.available:
                 raise
+            # A relaunched app has a new result slot. Only the installed
+            # build can settle an earlier delivery without an attempt ID.
+            if legacy_answer:
+                watch_refusal = False
             # Independent recovery can outlast the app's own restart. A panel
             # that returned meanwhile still has to prove this exact build.
             try:

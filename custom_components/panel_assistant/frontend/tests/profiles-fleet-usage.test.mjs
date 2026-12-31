@@ -56,6 +56,12 @@ test('the tab opens the most used exact revision, lists what panels use first, a
   assert.deepEqual(usedBy($),[]);
 });
 
+test('a profile more panels report comes before one more panels are assigned',async()=>{
+  const {hass}=fixture({assignments:['kitchen','hall'].map(target=>({scope:'panel',target,key:other.key}))});
+  const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.deepEqual(usedGroup($),[used.key,other.key]);
+});
+
 test('usage counts only panels reporting the exact profile, never a follower or a custom copy with the same bytes',async()=>{
   const follower={...panel('bedroom','Bedroom'),convergence:{state:'applied',desired_ref:used.ref,applied_ref:other.ref}};
   const {hass,state}=fixture({panels:[panel('kitchen','Kitchen'),panel('hall','Hall'),follower],assignments:[{scope:'type',target:'generic',key:used.key}]});

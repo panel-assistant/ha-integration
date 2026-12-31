@@ -43,12 +43,14 @@ from .install_adb_fakes import (
     _NOTIFICATIONS_GRANTED_LINE,
     NONCES,
     FakeDevice,
+    _cleanup_output,
     _identity_root_output,
     _install_fakes,
     _notifications_output,
     _permissions_output,
     _single_output,
 )
+from .patch_bindings import set_everywhere
 from .test_install_adb import (  # noqa: F401 - fixtures resolve by parameter name
     descriptor,
     signer,
@@ -118,6 +120,9 @@ am() {
             echo 'Broadcast completed: result=3,' \
               'data="panel-assistant-pending-home-restore"' ;;
         esac
+      elif [ -f "$STATE/native.refused" ]; then
+        echo 'Broadcast completed: result=4,' \
+          'data="panel-assistant-pending-home-refused"'
       elif [ -f "$STATE/native.home" ]; then
         while [ "$#" -ge 3 ]; do
           if [ "$1 $2" = "--es home_component" ]; then
@@ -145,7 +150,11 @@ am() {
         if [ "$1 $2" = "--es home_lock_identity" ]; then identity=$3; break; fi
         shift
       done
-      if [ -f "$STATE/incomplete.setup" ] || [ -f "$STATE/home_ack" ] ||
+      if [ -f "$STATE/chooser.shown" ] && [ -f "$STATE/withdraw.once" ]; then
+        # The request is withdrawn while the chooser shows, this once.
+        rm "$STATE/withdraw.once"
+        echo "Broadcast completed: result=0"
+      elif [ -f "$STATE/incomplete.setup" ] || [ -f "$STATE/home_ack" ] ||
           [ -f "$STATE/native.home" ] ||
           [ -f "$STATE/legacy.lock.receiver" ] ||
           [ -f "$STATE/lock.identity.mismatch" ] ||
@@ -328,6 +337,9 @@ dumpsys() {
     return
   fi
   echo "Package [$2]"
+  if [ -f "$STATE/version.$2" ]; then
+    echo "    versionName=$(cat "$STATE/version.$2")"
+  fi
   if [ -f "$STATE/package.unreadable" ]; then return 1; fi
   for permission in POST_NOTIFICATIONS CAMERA RECORD_AUDIO; do
     permission="android.permission.$permission"
@@ -420,6 +432,10 @@ class _RoutingFakeDevice(FakeDevice):
             )
         elif prefix in ("NOTIFICATIONS", "PERMISSIONS", "VENDOR", "BOOTPORT"):
             yield _run_on_stand_in_panel(command, self.state)
+        elif prefix == "COMPILE":
+            yield _single_output("COMPILE", nonce, ["Success"], 0)
+        elif prefix == "CLEANUP":
+            yield _cleanup_output(nonce)
         else:
             assert prefix == "LAUNCH", command
             yield _single_output("LAUNCH", nonce, ["Status: ok"], 0)
@@ -792,7 +808,7 @@ async def test_companion_install_and_repair_retain_previous_home(
 ) -> None:
     previous = "com.android.launcher3/com.android.launcher3.Launcher"
     vendor_setup = AsyncMock(return_value=None)
-    monkeypatch.setattr(install_adb, "_async_vendor_setup", vendor_setup)
+    set_everywhere(monkeypatch, install_adb, "_async_vendor_setup", vendor_setup)
     (tmp_path / "prop.ro.product.device").write_text(META_PORTAL_DEVICES[0])
     (tmp_path / "home").write_text(initial_home + "\n")
     restoring = initial_home.startswith(PACKAGE_ID)
@@ -902,7 +918,7 @@ async def test_pending_companion_restore_cannot_restart_setup_after_handback(
     boundary: str,
 ) -> None:
     vendor_setup = AsyncMock()
-    monkeypatch.setattr(install_adb, "_async_vendor_setup", vendor_setup)
+    set_everywhere(monkeypatch, install_adb, "_async_vendor_setup", vendor_setup)
     (tmp_path / "prop.ro.product.device").write_text(META_PORTAL_DEVICES[0])
     current = f"{PACKAGE_ID}/.DashboardActivity"
     previous = "com.android.launcher3/com.android.launcher3.Launcher"

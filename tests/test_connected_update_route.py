@@ -29,6 +29,8 @@ from custom_components.panel_assistant.transport_sessions import (
 from tests.test_adb_credentials import _write_store
 from tests.test_update_adb_route import route as route
 
+from .patch_bindings import set_everywhere
+
 _UNAUTHORIZED = InstallTargetProbe(state=InstallTargetState.ADB_UNAUTHORIZED)
 
 
@@ -339,7 +341,7 @@ async def test_connected_adb_authorization_clears_repair_for_current_panel(
         return route.probe
 
     probe = AsyncMock(side_effect=probe_target)
-    monkeypatch.setattr(config_flow, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, config_flow, "async_probe_install_target", probe)
     monkeypatch.setattr(
         hass.config_entries, "async_reload", AsyncMock(return_value=True)
     )
@@ -392,7 +394,7 @@ async def test_allow_updates_requires_current_credential_generation(
 
     probe = AsyncMock(side_effect=probe_target)
     reload = AsyncMock(return_value=True)
-    monkeypatch.setattr(config_flow, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, config_flow, "async_probe_install_target", probe)
     monkeypatch.setattr(hass.config_entries, "async_reload", reload)
 
     result = await _allow_updates(hass, entry)
@@ -426,8 +428,11 @@ async def test_disconnected_route_result_cannot_restore_repair_after_allow_updat
     sessions.close(session, "disconnected")
     reconnected = replace(session, token="session-two")
 
-    monkeypatch.setattr(
-        config_flow, "async_probe_install_target", AsyncMock(return_value=route.probe)
+    set_everywhere(
+        monkeypatch,
+        config_flow,
+        "async_probe_install_target",
+        AsyncMock(return_value=route.probe),
     )
 
     async def reload_entry(entry_id):

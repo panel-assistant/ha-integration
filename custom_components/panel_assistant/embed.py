@@ -3,17 +3,19 @@
 An administrator's sidebar opens an embed session over its WebSocket. The
 session's token names a path under which Home Assistant serves the panel's own
 interface without opening any connection to the panel: its pages come over the
-panel's session, its scripts and styles from the bundle Panel Assistant keeps
-for its build, and its requests through the sidebar's relay (see
-``ui_relay.py``). The panel never sees the browser's credential, and the
-integration gives the panel no credential of its own either.
+panel's session, with the scripts and styles they name put into them from the
+bundle Panel Assistant keeps for their build, and their requests go through the
+sidebar's relay (see ``ui_relay.py``). The panel never sees the browser's
+credential, and the integration gives the panel no credential of its own either.
 
-The session records the WebSocket's client. While the sidebar is subscribed,
-the first admitted request may bind a different frame client, allowing the
-WebSocket and frame to use different address families. Once a request is
-admitted, later requests are restricted to the WebSocket client and that frame
-client, if one was bound. A client is an IPv4 address or an IPv6 /64 network,
-as Core resolves it after applying its trusted-proxy forwarded-header handling.
+A page is sent whole or not at all: until its bundle is here the frame gets a
+document that waits, so a page never depends on a second request to look right.
+
+The token is the only thing a request needs: a browser may reach Home Assistant
+by several addresses at once, so where a request comes from says nothing. The
+token is random, lives as long as the sidebar's subscription and a minute more,
+and opens only page shells: every action and live value goes over the
+administrator's own WebSocket, and each download or upload has a one-use name.
 
 Every request is checked again, and a request that fails the check is answered
 404 rather than 401: Core records each 401 as a failed login and notifies
@@ -24,19 +26,19 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import secrets
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
-from ipaddress import IPv4Address, IPv6Network, ip_address
 from typing import Any, Final
 
 import voluptuous as vol
 from aiohttp import web
 from homeassistant.auth import EVENT_USER_REMOVED
-from homeassistant.components import websocket_api
+from homeassistant.components import persistent_notification, websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import (
     require_admin,
@@ -54,13 +56,16 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_state_change_event
-from homeassistant.helpers.http import HomeAssistantView, current_request
+from homeassistant.helpers.http import HomeAssistantView
 
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
-from .device import panel_display_name
+from .owner_report import setup_feedback
+from .panel_names import attached_panels, panel_display_name
 from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
+from .repairs_upgrade import app_mismatch
 from .store_prerelease import STORE_DOMAINS, store_prerelease
+from .subscription_end import send_ended
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
 from .transport_sessions import (
     SIDEBAR_SESSION,
@@ -68,29 +73,35 @@ from .transport_sessions import (
     SIGNAL_SIDEBAR,
     PanelSession,
     async_get_sessions,
-)
-from .ui_relay import (
-    BROWSER_BLOB,
-    async_get_bundles,
-    async_manage,
-    content_type,
     live_ui_session,
 )
+from .ui_relay import BROWSER_BLOB, async_get_bundles, async_manage
+
+_LOGGER = logging.getLogger(__name__)
 
 DATA_EMBED: Final = "embed"
 EMBED_PREFIX: Final = "/api/panel_assistant/embed"
 
 
 class _PageShell(HTMLParser):
-    """Read the shell's build and whether its requested tab is visible."""
+    """Read the shell's build, its files and whether its requested tab is visible."""
 
     build: str | None = None
     has_nav = False
     active_tab = False
     _nav_depth = 0
 
+    def __init__(self) -> None:
+        super().__init__()
+        # The files a browser would load as a script or a style, in order.
+        self.files: list[bytes] = []
+
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
+        if tag == "script" and "src" in attributes:
+            self.files.append((attributes["src"] or "").encode())
+        elif tag == "link" and "stylesheet" in (attributes.get("rel") or "").lower():
+            self.files.append((attributes.get("href") or "").encode())
         classes = (attributes.get("class") or "").split()
         if tag == "body":
             self.build = attributes.get("data-build") or None
@@ -145,8 +156,18 @@ PAGES: Final = {
     "install": "install",
     "entities": "entities",
 }
-# The bundle's files outside ``assets/``.
-BUNDLE_FILES: Final = frozenset({"info.js", "info.css", "icon.svg", "favicon.svg"})
+# The style of the page an app shows when one of its own cannot load. The app asks
+# for it only then, so it goes with every page; its rules touch nothing else.
+FAILURE_STYLE: Final = "assets/pickles.css"
+# How a panel's page names a script or a style.
+_FILE_TAG = re.compile(
+    rb'<script src="([^"]*)"></script>|<link rel="stylesheet" href="([^"]*)">'
+)
+# Text that would close the element a file is put in, or change how the browser
+# reads the rest of it. The escapes mean the same character inside a string, a
+# pattern or a comment, where an app's files hold such text.
+_ENDS_SCRIPT = re.compile(rb"<(?=!--|/script)", re.IGNORECASE)
+_ENDS_STYLE = re.compile(rb"<(?=/style)", re.IGNORECASE)
 # Every document here comes from a panel's session, which a non-administrator
 # account may hold, so it runs with an opaque origin and never reaches Home
 # Assistant's frontend. The header carries the sandbox for a top-level visit and
@@ -158,6 +179,7 @@ SECURITY_HEADERS: Final = {
         "frame-ancestors 'self'; sandbox allow-scripts allow-forms allow-downloads "
         "allow-modals allow-popups allow-popups-to-escape-sandbox"
     ),
+    "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "no-referrer",
@@ -175,16 +197,6 @@ class EmbedSession:
     language: str | None
     theme: str
     hidden_tabs: tuple[str, ...]
-    created: float
-    # Where the browser's WebSocket opened the session from. None when Core
-    # could not tell, which serves nobody.
-    client: Client | None = None
-    # Where the link's first request came from, when that was not the
-    # WebSocket's address: a browser reaching Core by IPv4 and IPv6 may open
-    # its frame over the other family. Only the opening browser knows the token
-    # by then, and once anything is served no other address can claim it.
-    frame_client: Client | None = None
-    served: bool = False
     connection: ActiveConnection | None = None
     subscription_id: int | None = None
     # When the subscription ended without the session ending: a reconnecting
@@ -194,6 +206,8 @@ class EmbedSession:
     relay_id: str = field(default_factory=lambda: secrets.token_urlsafe(16))
     # Page renders the panel is working on for this session now.
     pages_in_flight: int = 0
+    # Whether the log already says why a request was refused.
+    refusal_logged: bool = False
 
     @property
     def url(self) -> str:
@@ -209,30 +223,6 @@ class EmbedSession:
         parts.append(f"theme={self.theme}")
         parts.append("hide=" + ",".join(self.hidden_tabs))
         return ";".join(parts)
-
-
-# A client's IPv4 address, or the /64 network of its IPv6 address: a browser's
-# temporary IPv6 addresses change while its sidebar stays open, and each new
-# connection may take the newest, all within the network's one /64.
-type Client = IPv4Address | IPv6Network
-IPV6_CLIENT_PREFIX: Final = 64
-
-
-def client_address(request: web.Request | None) -> Client | None:
-    """Return where a request comes from, as Core resolved its client."""
-    remote = None if request is None else request.remote
-    if not remote:
-        return None
-    try:
-        address = ip_address(remote)
-    except ValueError:
-        return None
-    if isinstance(address, IPv4Address):
-        return address
-    if address.ipv4_mapped is not None:
-        return address.ipv4_mapped
-    host_bits = 128 - IPV6_CLIENT_PREFIX
-    return IPv6Network((int(address) >> host_bits << host_bits, IPV6_CLIENT_PREFIX))
 
 
 def _valid_language(value: str) -> str | None:
@@ -259,9 +249,8 @@ class EmbedSessions:
         language: str,
         theme: str,
         resume: str | None,
-        client: Client | None,
     ) -> EmbedSession:
-        """Open a session, or resume a detached one from the same login and address."""
+        """Open a session, or resume a detached one from the same login."""
         assert connection.user is not None
         assert connection.refresh_token_id is not None
         self._expire()
@@ -271,8 +260,6 @@ class EmbedSessions:
             or session.detached_at is None
             or session.entry_id != entry_id
             or session.refresh_token_id != connection.refresh_token_id
-            or session.client is None
-            or session.client != client
         ):
             session = EmbedSession(
                 token=secrets.token_urlsafe(32),
@@ -282,8 +269,6 @@ class EmbedSessions:
                 language=None,
                 theme=theme,
                 hidden_tabs=ALWAYS_HIDDEN,
-                created=time.monotonic(),
-                client=client,
             )
             self._by_token[session.token] = session
         session.language = _valid_language(language)
@@ -291,12 +276,14 @@ class EmbedSessions:
         session.connection = connection
         session.subscription_id = subscription_id
         session.detached_at = None
-        connection.subscriptions[subscription_id] = self._detach_callback(session)
+        connection.subscriptions[subscription_id] = self._detach_callback(
+            session, connection, subscription_id
+        )
         return session
 
-    def _detach_callback(self, session: EmbedSession) -> Callable[[], None]:
-        subscription_id = session.subscription_id
-
+    def _detach_callback(
+        self, session: EmbedSession, connection: ActiveConnection, subscription_id: int
+    ) -> Callable[[], None]:
         @callback
         def _detach() -> None:
             # Core runs this when the sidebar unsubscribes or its connection
@@ -306,6 +293,7 @@ class EmbedSessions:
                 or session.subscription_id != subscription_id
             ):
                 return
+            send_ended(connection, subscription_id)
             session.connection = None
             session.subscription_id = None
             session.detached_at = time.monotonic()
@@ -341,38 +329,37 @@ class EmbedSessions:
             self.end(session, reason)
 
     @callback
-    def admit(
-        self, token: str, client: Client | None
-    ) -> tuple[EmbedSession, ConfigEntry] | None:
+    def admit(self, token: str) -> tuple[EmbedSession, ConfigEntry] | None:
         """Return the session and entry a request may reach, checked now."""
         self._expire()
         session = self._by_token.get(token)
-        if session is None or session.client is None or client is None:
-            return None
-        # Only the first request of a subscribed session may come from a new
-        # address; the frame then keeps it.
-        claims = client not in (session.client, session.frame_client)
-        if claims and (session.served or session.connection is None):
+        if session is None:
             return None
         entry = self._hass.config_entries.async_get_entry(session.entry_id)
+        refresh_token = self._hass.auth.async_get_refresh_token(
+            session.refresh_token_id
+        )
+        user = None if refresh_token is None else refresh_token.user
         if (
             entry is None
             or entry.domain != DOMAIN
             or entry.state is not ConfigEntryState.LOADED
         ):
-            return None
-        refresh_token = self._hass.auth.async_get_refresh_token(
-            session.refresh_token_id
-        )
-        if refresh_token is None:
-            return None
-        user = refresh_token.user
-        if user.id != session.user_id or not user.is_active or not user.is_admin:
-            return None
-        if claims:
-            session.frame_client = client
-        session.served = True
-        return session, entry
+            reason = "the panel is not loaded"
+        elif user is None:
+            reason = "the sign-in that opened it has ended"
+        elif user.id != session.user_id or not user.is_active or not user.is_admin:
+            reason = "the user who opened it is not an active administrator"
+        else:
+            return session, entry
+        if not session.refusal_logged:
+            session.refusal_logged = True
+            _LOGGER.warning(
+                "The sidebar's page of %s was refused: %s",
+                session.entry_id if entry is None else entry.title,
+                reason,
+            )
+        return None
 
     @callback
     def _expire(self) -> None:
@@ -439,10 +426,11 @@ def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
     """The panels attached to Home Assistant, by display name, for the sidebar."""
     sessions = async_get_sessions(hass)
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        attached_panels(hass),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
-    return [
+    entries = entries[:MAX_PANELS]
+    rows: list[dict[str, Any]] = [
         {
             "entry_id": entry.entry_id,
             "title": panel_display_name(hass, entry),
@@ -458,8 +446,20 @@ def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
             # the Profiles tab reads that panel again and no other.
             "catalog": sessions.catalog_revision(entry.entry_id),
         }
-        for entry in entries[:MAX_PANELS]
+        for entry in entries
     ]
+    # Offer one draft pair, preferring the earliest attached completed panel
+    # regardless of how the owner renames or sorts the panels.
+    for entry, row in sorted(
+        zip(entries, rows, strict=True), key=lambda pair: pair[0].created_at
+    ):
+        if row["state"] != STATE_REACHABLE:
+            continue
+        coordinator = entry.runtime_data.coordinator
+        if coordinator.reports_device_setup_complete:
+            row["setup_feedback"] = setup_feedback(coordinator.data)
+            break
+    return rows
 
 
 @require_admin
@@ -567,7 +567,7 @@ def ws_sidebar_updates(
     def flush() -> None:
         nonlocal handle, sent, force
         handle = None
-        if connection.subscriptions.get(msg_id) is not close:
+        if connection.subscriptions.get(msg_id) is not ended:
             close()
             return
         user = connection.user
@@ -605,6 +605,12 @@ def ws_sidebar_updates(
         schedule(topic == SIDEBAR_SESSION)
 
     @callback
+    def notifications_changed(*_change: Any) -> None:
+        # The dot on a phone's menu button; the sidebar reads what is held itself.
+        notices.add("notifications")
+        schedule()
+
+    @callback
     def entry_changed(_change: Any, entry: ConfigEntry) -> None:
         if entry.domain == DOMAIN or entry.domain in STORE_DOMAINS:
             schedule()
@@ -624,6 +630,9 @@ def ws_sidebar_updates(
 
     unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_SIDEBAR, changed))
     unsubscribers.append(
+        persistent_notification.async_register_callback(hass, notifications_changed)
+    )
+    unsubscribers.append(
         async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, entry_changed)
     )
     unsubscribers.append(
@@ -635,7 +644,13 @@ def ws_sidebar_updates(
     unsubscribers.append(
         hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, registry_changed)
     )
-    connection.subscriptions[msg_id] = close
+
+    @callback
+    def ended() -> None:
+        close()
+        send_ended(connection, msg_id)
+
+    connection.subscriptions[msg_id] = ended
     connection.send_result(msg_id)
     sent = panel_rows(hass)
     connection.send_message(event_message(msg_id, {"kind": "panels", "panels": sent}))
@@ -669,8 +684,12 @@ def ws_embed_session(
     if live_ui_session(hass, entry.entry_id) is None:
         # Without a session that serves the sidebar the frame would stay blank;
         # refused, the sidebar shows why and asks again on its next refresh.
+        snapshot = entry.runtime_data.coordinator.data
+        mismatch = app_mismatch(snapshot.health) if snapshot else None
         connection.send_error(
-            msg["id"], ERR_PANEL_UNAVAILABLE, "The panel cannot be reached now."
+            msg["id"],
+            mismatch or ERR_PANEL_UNAVAILABLE,
+            "The panel cannot be reached now.",
         )
         return
     session = async_get_embed_sessions(hass).open(
@@ -680,8 +699,6 @@ def ws_embed_session(
         msg["language"],
         msg["theme"],
         msg.get("resume"),
-        # The WebSocket's own upgrade request, whose handler runs this command.
-        client_address(current_request.get()),
     )
     connection.send_result(msg["id"], {"url": session.url})
     # The frontend's subscription helper drops a result, so the URL also
@@ -729,6 +746,14 @@ def _retry(session: EmbedSession, status: int = 503) -> web.Response:
     )
 
 
+def _hold(session: EmbedSession, status: int | None) -> web.Response:
+    """Answer for a page whose bundle is not here: wait for it, or say it failed.
+
+    The bare 502 is no page and no wait, so the sidebar shows its failure.
+    """
+    return _respond(502) if status == 502 else _retry(session)
+
+
 # Every served page says, from its own load, that it is a page to show. The
 # sidebar shows the frame on that message, never on the frame's load event:
 # WebKit delivers the retry document's message after that document's load, so
@@ -738,6 +763,10 @@ def _retry(session: EmbedSession, status: int = 503) -> web.Response:
 # The sidebar takes it only from its own frame's window, so the tab follows the
 # frame's own navigation and a load of the link from anywhere else moves
 # nothing in the administrator's sidebar.
+#
+# The page also answers when its sidebar asks, at a load of the frame, whether a
+# page is there: WebKit fires that load for a jump to a card on the same page,
+# which loads no document to say so. The answer carries the question's number.
 def _ready_script(page: str | None) -> bytes:
     message: dict[str, str] = {"type": "panel-assistant-ready"}
     if page is not None:
@@ -745,7 +774,9 @@ def _ready_script(page: str | None) -> bytes:
     return (
         b'<script>addEventListener("load",function(){parent.postMessage('
         + json.dumps(message, separators=(",", ":")).encode()
-        + b',"*")})</script>'
+        + b',"*")});addEventListener("message",function(e){'
+        b'if(e.source===parent&&parent!==window&&e.data&&e.data.type==="panel-assistant-here")'
+        b'parent.postMessage({type:"panel-assistant-here",load:e.data.load},"*")})</script>'
     )
 
 
@@ -786,9 +817,39 @@ def _move_script(prefix: str) -> bytes:
     ).encode()
 
 
-def _page_body(page: bytes, prefix: str, tab: str | None) -> bytes:
-    """The page as the frame gets it: inside the embed view, and announcing itself."""
-    return _rebase(page, prefix) + _ready_script(tab) + _move_script(prefix)
+def _page_body(
+    page: bytes,
+    shell: _PageShell,
+    files: dict[str, bytes],
+    prefix: str,
+    tab: str | None,
+) -> bytes | None:
+    """The page as the frame gets it: whole, in the embed view, announcing itself.
+
+    None when it cannot be whole: each file a browser would load must be here and
+    named once, the way a panel's page names one.
+    """
+    named = [match[1] or match[2] for match in _FILE_TAG.finditer(page)]
+    held = {path.encode(): data for path, data in files.items()}
+    if named != shell.files or len(set(named)) != len(named) or set(named) - set(held):
+        return None
+
+    def put_in(match: re.Match[bytes]) -> bytes:
+        if match[1] is None:
+            return _style(held[match[2]])
+        script = _ENDS_SCRIPT.sub(rb"\\x3C", held[match[1]])
+        return b"<script>" + script + b"</script>"
+
+    return (
+        _FILE_TAG.sub(put_in, _rebase(page, prefix))
+        + _style(files.get(FAILURE_STYLE, b""))
+        + _ready_script(tab)
+        + _move_script(prefix)
+    )
+
+
+def _style(css: bytes) -> bytes:
+    return b"<style>" + _ENDS_STYLE.sub(rb"\\3C ", css) + b"</style>"
 
 
 def _rebase(page: bytes, prefix: str) -> bytes:
@@ -805,7 +866,7 @@ class EmbedView(HomeAssistantView):
     """Serve a panel's own interface to the administrator who opened it.
 
     Nothing here opens a connection to the panel: pages come over its session,
-    bundle files from the store, and blobs from the browser's own transfers.
+    their files from the store, and blobs from the browser's own transfers.
     """
 
     url = EMBED_PREFIX + "/{token}/{path:.*}"
@@ -820,18 +881,16 @@ class EmbedView(HomeAssistantView):
         """Initialize the view."""
         self.hass = hass
 
-    def _admit(
-        self, request: web.Request, token: str
-    ) -> tuple[EmbedSession, ConfigEntry] | None:
+    def _admit(self, token: str) -> tuple[EmbedSession, ConfigEntry] | None:
         if not _TOKEN.fullmatch(token):
             return None
-        return async_get_embed_sessions(self.hass).admit(token, client_address(request))
+        return async_get_embed_sessions(self.hass).admit(token)
 
     async def get(
         self, request: web.Request, token: str, path: str
     ) -> web.StreamResponse:
-        """Serve a page, a bundle file or a download."""
-        if (admitted := self._admit(request, token)) is None:
+        """Serve a page, a picture or a download."""
+        if (admitted := self._admit(token)) is None:
             return _respond(404)
         session, entry = admitted
         if path in ("profiles", "logs"):
@@ -839,21 +898,11 @@ class EmbedView(HomeAssistantView):
             return _respond(302, headers={"Location": session.url})
         if (name := PAGES.get(path)) is not None:
             return await self._page(request, session, entry, name)
-        if path in BUNDLE_FILES or path.startswith("assets/"):
-            panel = live_ui_session(self.hass, entry.entry_id)
-            data = (
-                None
-                if panel is None
-                else await async_get_bundles(self.hass).async_file(entry, panel, path)
-            )
-            if data is None:
-                return _respond(404)
-            return _respond(
-                200,
-                body=data,
-                content_type=content_type(path),
-                headers={"Cache-Control": "no-cache"},
-            )
+        if path.endswith(".svg"):
+            # A page looks right without its pictures, so these stay apart from it.
+            picture = async_get_bundles(self.hass).files(entry).get(path)
+            if picture is not None:
+                return _respond(200, body=picture, content_type="image/svg+xml")
         if (match := BROWSER_BLOB.fullmatch(path)) is not None and (
             transfer := async_get_blobs(self.hass).claim(
                 match[1], session.user_id, upload=False, entry_id=entry.entry_id
@@ -866,7 +915,7 @@ class EmbedView(HomeAssistantView):
 
     async def put(self, request: web.Request, token: str, path: str) -> web.Response:
         """Receive one browser upload into the slot ``blob.upload`` opened."""
-        if (admitted := self._admit(request, token)) is None:
+        if (admitted := self._admit(token)) is None:
             return _respond(404)
         session, entry = admitted
         if (match := BROWSER_BLOB.fullmatch(path)) is None or (
@@ -905,6 +954,11 @@ class EmbedView(HomeAssistantView):
         name: str,
         panel: PanelSession,
     ) -> web.Response:
+        bundles = async_get_bundles(self.hass)
+        # Checked before the panel draws a page nobody would see, and again once
+        # the page has named its build, which only the page knows after an update.
+        if (status := bundles.page_status(entry, panel)) not in (None, 200):
+            return _hold(session, status)
         args: dict[str, Any] = {"embed": session.embed_header}
         for key in ("lang", "ha_lang"):
             if (value := request.query.get(key)) and _valid_language(value):
@@ -931,24 +985,33 @@ class EmbedView(HomeAssistantView):
             )
         if data is None or (outcome.outcome != OUTCOME_APPLIED and not outcome.status):
             return _respond(502)
+        # A pure-Python parse of the whole page: in the executor, since a panel page
+        # has no size bound below the session's transfer limit.
+        shell = await self.hass.async_add_executor_job(_read_shell, data)
+        # The session may have been replaced while the page was parsed.
+        if live_ui_session(self.hass, entry.entry_id) is not panel:
+            return _retry(session)
+        if shell.build is not None:
+            bundles.observe_build(entry, panel, shell.build)
+        if (status := bundles.page_status(entry, panel)) != 200:
+            return _hold(session, status)
+        files = bundles.files(entry)
         tab: str | None = None
         if (outcome.status or 200) == 200:
-            # A pure-Python parse of the whole page: in the executor, since a
-            # panel page has no size bound below the session's transfer limit.
-            shell = await self.hass.async_add_executor_job(_read_shell, data)
-            # The session may have been replaced while the page was parsed.
-            if live_ui_session(self.hass, entry.entry_id) is not panel:
-                return _retry(session)
-            if shell.build is not None:
-                async_get_bundles(self.hass).observe_build(entry, panel, shell.build)
             if name != "info" and shell.has_nav and not shell.active_tab:
                 return _respond(
                     302, headers={"Location": f"{EMBED_PREFIX}/{session.token}/"}
                 )
             tab = "" if name == "info" else name
+        body = await self.hass.async_add_executor_job(
+            _page_body, data, shell, files, f"{EMBED_PREFIX}/{session.token}", tab
+        )
+        if body is None:
+            # Without one of its files a page looks broken: say it failed instead.
+            return _respond(502)
         return _respond(
             outcome.status or 200,
-            body=_page_body(data, f"{EMBED_PREFIX}/{session.token}", tab),
+            body=body,
             content_type="text/html",
             charset="utf-8",
         )

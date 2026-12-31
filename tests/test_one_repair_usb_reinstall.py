@@ -25,14 +25,15 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
     SOURCE_USB_INSTALL,
 )
+from custom_components.panel_assistant.install_retry import async_record_retry_hold
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 from custom_components.panel_assistant.repairs_failure import (
-    async_record_retry_hold,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
+from .patch_bindings import set_everywhere
 from .test_one_repair_failed_update import (  # noqa: F401
     RECORD,
     SETUP,
@@ -202,7 +203,9 @@ async def test_try_again_authority_expires_for_a_later_failure(
 
     panel.attempt.side_effect = [None, RECORD]
     monkeypatch.setattr(
-        device_setup, "asyncio", SimpleNamespace(sleep=wait_for_next_try)
+        device_setup,
+        "asyncio",
+        SimpleNamespace(sleep=wait_for_next_try, current_task=asyncio.current_task),
     )
     menu = await panel._open(UPDATE)
     try:
@@ -296,7 +299,8 @@ async def test_manual_setup_obeys_an_update_repair_raised_while_it_reads(
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
     manager = SimpleNamespace(async_list=AsyncMock(return_value=[]))
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(return_value=manager),
@@ -305,8 +309,8 @@ async def test_manual_setup_obeys_an_update_repair_raised_while_it_reads(
         adb_protocol, "_async_connect", AsyncMock(return_value=object())
     )
     monkeypatch.setattr(adb_protocol, "_async_close", AsyncMock())
-    monkeypatch.setattr(
-        install_adb, "_async_identity_root", AsyncMock(return_value=None)
+    set_everywhere(
+        monkeypatch, install_adb, "_async_identity_root", AsyncMock(return_value=None)
     )
 
     menu = await panel._open(SETUP)
@@ -533,7 +537,8 @@ async def test_manual_setup_leaves_its_result_to_a_repair_raised_during_readback
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
     manager = SimpleNamespace(async_list=AsyncMock(return_value=[]))
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(return_value=manager),
@@ -542,8 +547,8 @@ async def test_manual_setup_leaves_its_result_to_a_repair_raised_during_readback
         adb_protocol, "_async_connect", AsyncMock(return_value=object())
     )
     monkeypatch.setattr(adb_protocol, "_async_close", AsyncMock())
-    monkeypatch.setattr(
-        install_adb, "_async_identity_root", AsyncMock(return_value=None)
+    set_everywhere(
+        monkeypatch, install_adb, "_async_identity_root", AsyncMock(return_value=None)
     )
 
     menu = await panel._open(SETUP)
@@ -597,10 +602,8 @@ async def test_an_older_retry_hold_on_the_open_repair_ends_try_again_authority(
     hold: str | None,
 ) -> None:
     from custom_components.panel_assistant import repairs
-    from custom_components.panel_assistant.repairs_failure import (
-        _failure_store,
-        async_failure_events,
-    )
+    from custom_components.panel_assistant.failure_store import _failure_store
+    from custom_components.panel_assistant.repairs_failure import async_failure_events
 
     await panel.setup_repair_then_failed_update()
     older_in_install = asyncio.Event()

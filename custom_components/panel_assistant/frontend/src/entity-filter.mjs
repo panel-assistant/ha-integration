@@ -1,19 +1,19 @@
 import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { cardSizeMemory } from './card-size-memory.mjs';
+import {
+  canActivate, canClearObserved, confirmsReadback, confirmsWrite, INACTIVE_REASONS, integer, MODES, PROOF, retiredIdentity,
+  retiredLocator, validArchive, validCatalogue, validDashboards, validDocument, validEntity, validEntityId, validPage,
+} from './entity-filter-checks.mjs';
+import { documentFacts, FACT_IDS } from './entity-filter-facts.mjs';
+import { entityRow, rowSignature, updateRow } from './entity-filter-row.mjs';
+import { FindingsCard, FINDINGS_CSS, FINDINGS_MARKUP, FINDINGS_TEXT } from './findings-card.mjs';
+import { factLine, node } from './dom-build.mjs';
 
 const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
 const FINDINGS_SIZE = 50;
-// The cards an open finding set shows at once; the server's CARDS_PAGE.
-const FINDING_CARDS = 50;
 const RETIRED_SIZE = 50;
-const MODES = ['automatic', 'pinned', 'excluded'];
-const REGISTRATION = { registered: 'registrationRegistered', missing: 'registrationMissing', replaced: 'registrationReplaced', unavailable: 'statusUnavailable' };
-const INACTIVE_REASONS = { panel_conflict: 'inactivePanelConflict', previously_served: 'inactivePreviouslyServed', unverified_import: 'inactiveUnverifiedImport' };
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
-const PROOF = /^[a-f0-9]{64}$/;
-const INCARNATION = /^[a-f0-9]{32}$/;
 const ERRORS = {
   invalid_entity_id: 'invalidEntity', invalid_edit: 'invalidEdit', result_limit: 'invalidEdit',
   conflict: 'conflict', stale_revision: 'conflict', snapshot_changed: 'snapshotChanged',
@@ -27,6 +27,31 @@ const ERRORS = {
   analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
 
+export const ENTITY_FILTER_CSS = `${FINDINGS_CSS}
+  /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
+     figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
+  @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
+  .all .entity-table .entity-name{display:block;overflow:hidden;text-overflow:ellipsis}
+  /* The shared table drops its Last read column at 1126 px and below; the same fact then sits under the id. */
+  .all .entity-table .entity-last{display:none;margin-top:2px;color:var(--dim);font-size:.8em;overflow:hidden;text-overflow:ellipsis}
+  @container entitytable (width <= 1126px){.all .entity-table .entity-last{display:block}}
+  .all #ef-about-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  /* While the Entity filter is shown its scroller keeps the scrollbar's gutter whether or not the page overflows,
+     so the emptied entity card has the width its remembered height was measured at (card-size-memory.mjs) and the
+     page does not widen and narrow as the entities are drawn. Overlay scrollbars take no gutter either way. */
+  .all:has(>#all-entities:not([hidden])){scrollbar-gutter:stable}
+  @media (max-width:600px){
+    .all #ef-add,.all #ef-retired-load,.all #ef-clear-observed{white-space:normal;overflow-wrap:anywhere}
+    .all #ef-add{height:auto;min-height:32px}
+    /* On a phone the reloaded message takes two lines where Loading takes one; both get two, so the entity
+       card below does not move down when the data lands. */
+    .all #all-entities .profile-toolbar-status{min-height:2lh}
+  }
+  /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
+  .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
+  .all .entity-table td.col-override{white-space:normal}
+  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}`;
+
 // The dashboard every section depends on comes first, then the entity list; the longer explanation and
 // diagnostic sections are folded away in a card grid below it. The entity card is drawn from the first paint,
 // empty until a dashboard's entities arrive, and holds the height it last had (card-size-memory.mjs; bump the
@@ -38,33 +63,28 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden data-card-siz
     <span class="profile-toolbar-status"><span id="ef-status" role="status" aria-live="polite"></span> <span id="ef-live-status" role="status" aria-live="polite"></span></span>
   </div>
   <details class="disclosure disclosure-line" id="ef-about"><summary><span class="pill" id="ef-preview-label"></span><span class="muted" id="ef-title"></span><span id="ef-about-label"></span></summary><p id="ef-notice" class="note"></p></details>
-  <details class="card" id="ef-entities-card" data-layout-key="entities"><summary id="ef-entities-title"></summary>
+  <details class="card" id="ef-entities-card" data-layout-key="entities"><summary><span id="ef-entities-title" role="heading" aria-level="2"></span></summary>
     <div class="field-bar"><label for="ef-search"><span id="ef-search-label"></span></label><input id="ef-search" type="search" autocomplete="off" spellcheck="false"><label for="ef-add-id"><span id="ef-add-label"></span></label><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div>
     <p id="ef-entities-help" class="note note-measure"></p>
     <div class="entity-bulk"><button class="pbtn" id="ef-bulk-pinned" type="button" data-bulk="pinned"></button><button class="pbtn" id="ef-bulk-automatic" type="button" data-bulk="automatic"></button><button class="pbtn" id="ef-bulk-excluded" type="button" data-bulk="excluded"></button><span class="muted" id="ef-selected" role="status" aria-live="polite"></span></div>
-    <div class="tablewrap"><table class="entity-table"><thead><tr><th class="col-select"><input type="checkbox" id="ef-select-page"></th><th class="col-entity"><button type="button" id="ef-sort-entity_id" data-sort="entity_id"><span id="ef-col-entity"></span></button></th><th class="col-access"><button type="button" id="ef-sort-changes" data-sort="changes"><span id="ef-col-changes"></span> <small id="ef-col-changes-period"></small></button></th><th class="col-rate"><button type="button" id="ef-sort-bytes" data-sort="bytes"><span id="ef-col-bytes"></span> <small id="ef-col-bytes-period"></small></button></th><th class="col-reason" id="ef-col-reason"></th><th class="col-last" id="ef-col-last"></th><th class="col-override" id="ef-col-mode"></th></tr></thead><tbody id="ef-entities"></tbody></table></div>
-    <p class="muted" id="ef-no-entities"></p>
+    <div class="tablewrap"><table class="entity-table"><thead><tr><th class="col-select"><input type="checkbox" id="ef-select-page"></th><th class="col-entity" id="ef-th-entity_id"><button type="button" id="ef-sort-entity_id" data-sort="entity_id"><span id="ef-col-entity"></span></button></th><th class="col-access" id="ef-th-changes"><button type="button" id="ef-sort-changes" data-sort="changes"><span id="ef-col-changes"></span> <small id="ef-col-changes-period"></small></button></th><th class="col-rate" id="ef-th-bytes"><button type="button" id="ef-sort-bytes" data-sort="bytes"><span id="ef-col-bytes"></span> <small id="ef-col-bytes-period"></small></button></th><th class="col-reason" id="ef-col-reason"></th><th class="col-last" id="ef-col-last"></th><th class="col-override" id="ef-col-mode"></th></tr></thead><tbody id="ef-entities"></tbody></table></div>
+    <div role="status"><p class="muted" id="ef-no-entities"></p></div>
     <p class="note note-measure" id="ef-volume-note"></p>
-    <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
+    <div class="frow frow-action"><p id="ef-page" class="flabel muted" role="status"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </details>
   <div class="card-grid">
-  <details class="card" id="ef-discovery"><summary id="ef-discovery-title"></summary>
+  <details class="card" id="ef-discovery"><summary><span id="ef-discovery-title" role="heading" aria-level="2"></span></summary>
     <p class="note note-measure" id="ef-discovery-help"></p>
     <p class="note" id="ef-discovery-server"></p><p class="note" id="ef-discovery-panel"></p><p class="note" id="ef-discovery-browser"></p>
+    <div class="frow frow-compact" id="ef-add-only-row"><div class="flabel"><span><label for="ef-add-only" id="ef-add-only-label"></label></span><small id="ef-add-only-help" class="fsum"></small></div><label class="fctl"><input id="ef-add-only" type="checkbox" aria-describedby="ef-add-only-help"><span class="toggle"></span></label></div>
   </details>
-  <details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
-    <p id="ef-findings-help" class="note note-measure"></p>
-    <p id="ef-findings-learned" class="note note-measure"></p>
-    <div id="ef-findings" class="finding-sets"></div>
-    <p id="ef-no-findings" class="note note-measure"></p>
-    <div id="ef-findings-dismissed" class="row-grid"></div>
-  </details>
-  <details class="card" id="ef-retired-card"><summary id="ef-retired-title"></summary>
+  ${FINDINGS_MARKUP}
+  <details class="card" id="ef-retired-card"><summary><span id="ef-retired-title" role="heading" aria-level="2"></span></summary>
     <div class="frow frow-action"><p class="flabel note" id="ef-retired-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-load" type="button"></button></div></div>
     <p class="muted" id="ef-retired-status" role="status" aria-live="polite"></p>
     <div id="ef-retired-items" class="row-grid"></div>
-    <p class="muted" id="ef-retired-empty"></p>
-    <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
+    <div role="status"><p class="muted" id="ef-retired-empty"></p></div>
+    <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page" role="status"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
     <div id="ef-retired-preview" hidden>
       <p class="note" id="ef-retired-identity"></p><p class="muted" id="ef-retired-counts"></p>
       <div id="ef-retired-pins" class="row-grid"></div><p class="muted" id="ef-retired-no-pins"></p>
@@ -73,7 +93,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden data-card-siz
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-remove-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-remove" type="button"></button></div></div>
     </div>
   </details>
-  <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
+  <details class="card" id="ef-detail"><summary><span id="ef-detail-title" role="heading" aria-level="2"></span></summary>
     <p class="note" id="ef-dashboard-title"></p>
     <p class="note" id="ef-document-key"></p><p class="note" id="ef-registration"></p>
     <p class="note" id="ef-summary"></p>
@@ -90,12 +110,11 @@ const OPEN_KEY = 'panel_assistant.entity_filter.open';
 const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-discovery': true, 'ef-findings-card': true, 'ef-retired-card': false, 'ef-detail': false };
 const TEXT = {
   'ef-preview-label': 'prototype', 'ef-notice': 'notice', 'ef-title': 'title', 'ef-dashboard-label': 'dashboard',
-  'ef-reload': 'reload', 'ef-findings-title': 'findings', 'ef-findings-help': 'findingsHelp',
-  'ef-no-findings': 'noFindings', 'ef-entities-title': 'entities', 'ef-search-label': 'search',
+  'ef-reload': 'reload', ...FINDINGS_TEXT, 'ef-entities-title': 'entities', 'ef-search-label': 'search',
   'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
   'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next', 'ef-about-label': 'about',
   'ef-detail-title': 'details',
-  'ef-discovery-title': 'discoveryTitle', 'ef-discovery-help': 'discoveryHelp',
+  'ef-discovery-title': 'discoveryTitle', 'ef-discovery-help': 'discoveryHelp', 'ef-add-only-label': 'addOnly', 'ef-add-only-help': 'addOnlyHelp',
   'ef-retired-title': 'retiredTitle', 'ef-retired-help': 'retiredHelp', 'ef-retired-load': 'retiredLoad',
   'ef-retired-empty': 'retiredEmpty', 'ef-retired-previous': 'previous', 'ef-retired-next': 'next',
   'ef-retired-pins-previous': 'previous', 'ef-retired-pins-next': 'next', 'ef-retired-no-pins': 'retiredNoPins',
@@ -107,102 +126,17 @@ const TEXT = {
   'ef-col-reason': 'columnReason', 'ef-col-last': 'columnLastRead', 'ef-col-mode': 'columnMode',
 };
 const SORTS = ['entity_id', 'changes', 'bytes'];
-const VOLUME_KEYS = ['changes_1h', 'changes_24h', 'bytes_1h', 'bytes_24h'];
-const validVolume = volume => volume === undefined || (volume && typeof volume.recorded === 'boolean'
-  && VOLUME_KEYS.every(key => integer(volume[key]) && typeof volume[key + '_rank'] === 'number'
-    && volume[key + '_rank'] >= 0 && volume[key + '_rank'] <= 1));
-// Sizes as the panel's Entities page writes them.
-const displayBytes = value => value >= 1073741824 ? `${(value / 1073741824).toFixed(1)} GB`
-  : value >= 1048576 ? `${(value / 1048576).toFixed(1)} MB` : value >= 1024 ? `${(value / 1024).toFixed(1)} KB` : `${value} B`;
-// A third of the listed entities in each colour, as on the panel: low, middle and high traffic.
-const rankClass = rank => `metric-rank rank-${rank <= 1 / 3 ? 'low' : rank <= 2 / 3 ? 'mid' : 'high'}`;
-const withoutVolume = ({ volume, ...facts }) => facts;
-const node = (tag, text, className) => {
-  const element = document.createElement(tag);
-  if (text !== undefined) element.textContent = text;
-  if (className) element.setAttribute('class', className);
-  return element;
-};
-// A line of facts: each "·"-separated fact stays whole and carries its separator in front, so a wrapped
-// line neither starts nor ends with a separator (the shared .fact-line rules clip a line's first one).
-const factLine = text => {
-  const line = node('small', undefined, 'fact-line');
-  const run = node('span', undefined, 'fact-run');
-  for (const part of String(text ?? '').split(' · ')) {
-    const fact = node('span', undefined, 'fact');
-    fact.append(node('span', '·', 'fact-sep'), node('span', part));
-    run.append(fact);
-  }
-  line.append(run);
-  return line;
-};
-const integer = value => Number.isSafeInteger(value) && value >= 0;
-const validPage = (page, offset, limit) => page && Array.isArray(page.items) && integer(page.total)
-  && page.items.length === Math.min(limit, Math.max(0, page.total - offset))
-  && page.next_offset === (offset + limit < page.total ? offset + limit : null);
-const modeOf = row => row.excluded ? 'excluded' : row.pinned ? 'pinned' : 'automatic';
-const findingIdentity = finding => typeof finding.id === 'string' && PROOF.test(finding.id)
-  && ['present', 'acknowledged', 'accepted', 'acceptance_stale'].every(key => typeof finding[key] === 'boolean');
-// Set keys from entity_filter_finding_sets.py and their title message; each has a "...Help" sentence.
-const FINDING_SET_TEXT = { dashboard: 'findingSetDashboard', area_rule: 'findingSetAreaRule', broad: 'findingSetBroad',
-  expression: 'findingSetExpression', template: 'findingSetTemplate', other: 'findingSetOther' };
-// Analyzer reasons with a plain wording; any other reason shows as the analyzer wrote it.
-const FINDING_REASON = {
-  'area has no static id': 'findingReasonArea', 'exclusion cannot be proven exact': 'findingReasonExclusion',
-  'no structural bound': 'findingReasonNoBound', 'dynamic target': 'findingReasonTarget',
-  'missing include': 'findingReasonNoInclude', 'invalid entity-list template': 'findingReasonInvalidList',
-  'runtime expression': 'findingReasonExpression', 'entity-list template exceeded render budget': 'findingReasonTimeout',
-  'template reads all states': 'findingReasonAllStates', 'entity-list template could not render': 'findingReasonTemplateError',
-};
-// A server not yet restarted on this version sends no sets: the card says so rather than guessing. A set
-// carries a page of its cards only when this view asked for it (an open set).
-const validCards = cards => cards === null || (cards && Array.isArray(cards.items) && integer(cards.total)
-  && (cards.next_offset === null || integer(cards.next_offset)) && cards.items.every(card => card
-    && typeof card.view === 'string' && typeof card.card === 'string' && Array.isArray(card.findings) && card.findings.length > 0));
-const findingSetsOf = reply => {
-  const value = reply?.finding_sets;
-  return value && integer(value.learned) && Array.isArray(value.sets) && value.sets.every(set => set
-    && typeof set.set === 'string' && typeof set.dismissed === 'boolean' && integer(set.cards_total) && integer(set.decided)
-    && validCards(set.cards))
-    ? value : null;
-};
-const cardsOf = set => set.cards?.items ?? [];
-const canAccept = (finding, doc) => finding.present && finding.type === 'broad_selector'
-  && integer(finding.size) && !finding.accepted && doc.analysis_available === true && !doc.unavailable
-  && typeof finding.acceptance_confirmation === 'string' && PROOF.test(finding.acceptance_confirmation);
-const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
-const clearObservedSelection = reply => {
-  const doc = reply?.document;
-  const confirmation = reply?.clear_observed_confirmation;
-  return doc && typeof doc.incarnation === 'string' && INCARNATION.test(doc.incarnation)
-    && integer(doc.edit_revision) && integer(doc.revision) && integer(doc.audit_generation)
-    && integer(doc.counts?.observed) && confirmation && typeof confirmation.snapshot === 'string'
-    && PROOF.test(confirmation.snapshot) && integer(confirmation.count) && confirmation.count === doc.counts.observed;
-};
-const canClearObserved = reply => clearObservedSelection(reply) && reply.clear_observed_confirmation.count > 0
-  && integer(reply.document.edit_revision + 1) && integer(reply.document.audit_generation + 1);
-const inactiveDetails = row => row.inactive_exclusion && typeof row.inactive_exclusion.reason === 'string'
-  && Object.hasOwn(INACTIVE_REASONS, row.inactive_exclusion.reason) && validDate(row.inactive_exclusion.at);
-const canActivate = row => !row.excluded && inactiveDetails(row)
-  && typeof row.inactive_exclusion.snapshot === 'string' && PROOF.test(row.inactive_exclusion.snapshot)
-  && (!row.static || (typeof row.exclusion_confirmation === 'string' && PROOF.test(row.exclusion_confirmation)));
-const retiredIdentity = row => row && typeof row.dashboard === 'string' && /^[a-z0-9_-]{1,256}$/.test(row.dashboard)
-  && typeof row.identity === 'string' && Boolean(row.identity) && typeof row.incarnation === 'string'
-  && INCARNATION.test(row.incarnation) && validDate(row.retired_at);
-const retiredLocator = row => retiredIdentity(row) && (row.removal === undefined || (row.removal
-  && typeof row.removal.snapshot === 'string' && PROOF.test(row.removal.snapshot)
-  && typeof row.removal.actor === 'string' && Boolean(row.removal.actor) && validDate(row.removal.at)));
-
 // Every edit persists one intent. Neither a stored choice nor a read snapshot is panel-serving evidence.
 export class EntityFilter {
   #root; #host; #active = false; #dashboards = []; #dashboard = ''; #doc = null;
   #busy = false; #writeRequest = null; #needsReload = false; #result = null; #query = '';
   #offset = 0; #findingsOffset = 0; #generation = 0;
+  // The generation a live refresh is reading in. It locks nothing: an owner's action takes over from it.
+  #refreshing = null;
   #subscription = null; #connection; #socketEpoch = 0; #dirty = false;
   #selected = new Map(); #sort = 'entity_id'; #descending = false;
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
-  // Open sets and the offset of the page of cards each shows.
-  #setPages = new Map();
+  #findings;
   #memory = null;
   // The document whose drawn card height was last handed to the memory; null when the card must settle again.
   #settled = null;
@@ -213,22 +147,6 @@ export class EntityFilter {
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
 
-  // One line per place entities are found: the saved configuration, panel reports and browsers.
-  #discoveryFacts(discovery, messages) {
-    const when = value => validDate(value) ? new Date(value).toLocaleString() : null;
-    const server = discovery?.server, facts = {};
-    const checked = when(server?.read_at) ?? when(server?.analyzed_at);
-    facts['ef-discovery-server'] = checked && integer(server.static)
-      ? this.#text('discoveryServer', { time: checked, count: server.static })
-      : messages.discoveryServerNever;
-    for (const [observer, key] of [['panel', 'discoveryPanel'], ['browser', 'discoveryBrowser']]) {
-      const row = discovery?.[observer], last = when(row?.last);
-      facts['ef-discovery-' + observer] = last && integer(row.ids) && row.ids > 0 && integer(row.outside)
-        ? this.#text(key, { count: row.ids, time: last, outside: row.outside, added: integer(row.added) ? row.added : 0 })
-        : messages[key + 'None'];
-    }
-    return facts;
-  }
   #current(generation, dashboard = this.#dashboard) {
     return this.#active && generation === this.#generation && dashboard === this.#dashboard
       && this.#connection === this.#host.hass()?.connection && this.#host.hass()?.user?.is_admin !== false;
@@ -237,6 +155,12 @@ export class EntityFilter {
   constructor(root, host) {
     this.#root = root;
     this.#host = host;
+    this.#findings = new FindingsCard(root, {
+      hass: () => host.hass(),
+      editable: () => this.#current(this.#generation) && !this.#busy && !this.#writeRequest ? this.#doc : null,
+      reread: () => this.#reread(),
+      store: (command, values) => this.#store(command, values, 'findingSaved', true),
+    });
     this.#$('ef-dashboard').addEventListener('change', event => {
       if (this.#busy || this.#needsReload) { this.#$('ef-dashboard').value = this.#dashboard; return; }
       this.#open(event.target.value);
@@ -265,6 +189,7 @@ export class EntityFilter {
     for (const sort of SORTS) this.#$('ef-sort-' + sort).addEventListener('click', () => this.#sortBy(sort));
     const clearObserved = this.#$('ef-clear-observed');
     clearObserved.addEventListener('click', () => this.#clearObserved(clearObserved));
+    this.#$('ef-add-only').addEventListener('change', event => this.#setAddOnly(event.target.checked));
     this.#$('ef-add-id').addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); this.#addPin(); }
     });
@@ -320,7 +245,7 @@ export class EntityFilter {
       this.#busy = false;
       this.#doc = null;
       this.#clearRetired();
-      if (!this.#needsReload) this.#load();
+      if (this.#needsReload !== true) this.#load();
     }
     this.#syncSubscription();
     this.render();
@@ -348,7 +273,7 @@ export class EntityFilter {
     this.#doc = null;
     this.#connection = this.#host.hass()?.connection;
     this.#clearRetired();
-    if (this.#active && !this.#needsReload) this.#load();
+    if (this.#active && this.#needsReload !== true) this.#load();
     this.#syncSubscription();
     this.render();
   }
@@ -358,6 +283,8 @@ export class EntityFilter {
     if (!this.#active || this.#host.hass()?.user?.is_admin === false) return;
     const connection = this.#connection;
     if (this.#subscription && this.#subscription.connection === connection) return;
+    // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
+    if (connection?.connected === false) return;
     const subscription = { connection, epoch: this.#socketEpoch, unsubscribe: null, unavailable: false };
     this.#subscription = subscription;
     // Install custody first: Core may send initial invalidation before subscribeMessage resolves.
@@ -365,7 +292,10 @@ export class EntityFilter {
       if (this.#subscription !== subscription) return null;
       if (!connection?.subscribeMessage) throw Error('subscription unavailable');
       return connection.subscribeMessage(event => {
-        if (this.#subscription !== subscription || !this.#current(this.#generation) || event?.type !== 'invalidate') return;
+        if (this.#subscription !== subscription || !this.#current(this.#generation)) return;
+        // Something else on the page ended it by its number (see subscription_end.py); the new feed starts with a hint.
+        if (event?.kind === 'ended') { this.#endSubscription(false); this.#syncSubscription(); return; }
+        if (event?.type !== 'invalidate') return;
         this.#dirty = true;
         this.#drain();
       }, { type: PREFIX + 'subscribe' }, { resubscribe: false });
@@ -387,7 +317,14 @@ export class EntityFilter {
   }
 
   #drain() {
-    if (this.#active && this.#dirty && !this.#busy && !this.#writeRequest && !this.#needsReload) this.#load(true);
+    if (this.#active && this.#dirty && !this.#busy && this.#refreshing !== this.#generation && !this.#writeRequest && !this.#needsReload) this.#load(true);
+  }
+
+  // Starts an owner's action. A live refresh still reading holds older facts: it is dropped, and read again afterwards.
+  #begin() {
+    if (this.#refreshing === this.#generation) { this.#generation++; this.#dirty = true; }
+    this.#busy = true;
+    return this.#generation;
   }
 
   async #call(command, values = {}) {
@@ -402,6 +339,12 @@ export class EntityFilter {
     }
   }
 
+  // A read lost with the connection left nothing in doubt, so it holds only until Home Assistant is back.
+  #readFailure(error) {
+    this.#failure(error);
+    if (this.#connection?.connected === false) this.#needsReload = 'lost';
+  }
+
   async #load(live = false) {
     const generation = ++this.#generation;
     const offset = live ? this.#offset : 0;
@@ -409,7 +352,8 @@ export class EntityFilter {
     if (!live) this.#clearRetired();
     this.#dirty = false;
     this.#needsReload = false;
-    this.#busy = true;
+    this.#busy = !live;
+    this.#refreshing = live ? generation : null;
     // A live refresh keeps the shown document only until this load's outcome is known, so an unchanged
     // page stays still. Any outcome but a fresh read of the chosen dashboard clears it below.
     let fresh = false;
@@ -429,26 +373,33 @@ export class EntityFilter {
       do {
         const reply = await this.#call('list', { offset: listOffset, limit: PAGE_SIZE });
         if (!this.#current(generation)) return;
-        if (reply?.read_only !== true || reply.serving !== false || !validPage(reply.documents, listOffset, PAGE_SIZE)
-          || !reply.documents.items.every(row => typeof row.dashboard === 'string')) throw Error('invalid document list');
+        if (!validDashboards(reply, listOffset, PAGE_SIZE)) throw Error('invalid document list');
         dashboards.push(...reply.documents.items);
         unavailable ||= Boolean(reply.unavailable);
         listOffset = reply.documents.next_offset;
       } while (listOffset !== null);
       this.#dashboards = dashboards;
-      const shown = this.#dashboard;
+      const chosen = this.#dashboard;
       this.#dashboard = dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : dashboards[0]?.dashboard ?? '';
-      if (this.#dashboard !== shown) this.#selected.clear();
+      if (this.#dashboard !== chosen) { this.#selected.clear(); this.#doc = null; }
       if (this.#dashboard) {
+        // A refresh of the dashboard already shown leaves the last action's result alone, unless its analysis came or
+        // went, or a later change was stored, which can undo what a success promised.
+        const shown = this.#doc?.document;
         await this.#read(generation, this.#dashboard, offset, findingsOffset, {}, true);
-        if (this.#current(generation)) { fresh = true; this.#result = { kind: 'ok', key: 'refreshed' }; }
+        if (this.#current(generation)) {
+          fresh = true;
+          const read = this.#doc.document;
+          const same = shown?.incarnation === read.incarnation && shown.edit_revision === read.edit_revision;
+          if (shown?.analysis_available !== read.analysis_available || (!same && this.#result?.kind !== 'error')) this.#result = { kind: 'ok', key: 'refreshed' };
+        }
       } else this.#result = { kind: 'error', key: unavailable ? 'unavailable' : 'noDashboards' };
-    } catch (error) { if (this.#current(generation)) this.#failure(error); }
+    } catch (error) { if (this.#current(generation)) this.#readFailure(error); }
     finally {
       if (this.#current(generation)) {
         // No dashboards, an unavailable list or a failed read: the document shown before is no longer vouched for.
         if (!fresh) { this.#doc = null; this.#memory?.invalidate(); }
-        this.#busy = false; this.render(); this.#drain();
+        this.#busy = false; this.#refreshing = null; this.render(); this.#drain();
       }
     }
   }
@@ -463,22 +414,22 @@ export class EntityFilter {
 
   async #open(dashboard) {
     if (!this.#active || this.#busy || !this.#dashboards.some(row => row.dashboard === dashboard)) return;
+    this.#begin();
     const generation = ++this.#generation;
     this.#dashboard = dashboard;
     this.#doc = null;
     this.#selected.clear();
-    this.#setPages.clear();
+    this.#findings.clear();
     this.#needsReload = false;
     this.#query = '';
     this.#$('ef-search').value = '';
-    this.#busy = true;
     this.#result = { kind: 'busy', key: 'loading' };
     this.render();
     this.#reserve();
     try {
       await this.#read(generation, dashboard, 0, 0);
       if (this.#current(generation, dashboard)) this.#result = null;
-    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
+    } catch (error) { if (this.#current(generation, dashboard)) this.#readFailure(error); }
     finally {
       if (this.#current(generation, dashboard)) {
         if (!this.#doc) this.#memory?.invalidate();
@@ -493,7 +444,7 @@ export class EntityFilter {
     try {
       reply = await this.#call('get', {
         dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE,
-        ...(refused ? {} : { finding_sets: true, finding_cards: Object.fromEntries(this.#setPages) }),
+        ...(refused ? {} : { finding_sets: true, finding_cards: this.#findings.pages() }),
         volume: true, sort: this.#sort, descending: this.#descending, ...fence,
       });
     } catch (error) {
@@ -504,17 +455,9 @@ export class EntityFilter {
       return this.#read(generation, dashboard, offset, findingsOffset, fence, clamp);
     }
     if (!this.#current(generation, dashboard)) return;
-    const doc = reply?.document;
-    if (reply?.read_only !== true || reply.serving !== false || !PROOF.test(reply.snapshot)
-      || doc?.dashboard !== dashboard || typeof doc.incarnation !== 'string' || !doc.incarnation
-      || !integer(doc.edit_revision) || !integer(doc.revision)
-      || !validPage(reply.entities, offset, PAGE_SIZE) || !validPage(reply.findings, findingsOffset, FINDINGS_SIZE)
-      || !reply.entities.items.every(row => typeof row.entity_id === 'string' && row.entity_id.length <= 255 && ENTITY_ID.test(row.entity_id)
-        && ['static', 'candidate', 'pinned', 'excluded', 'observed'].every(key => typeof row[key] === 'boolean')
-        && validVolume(row.volume))
-      || (reply.volume !== undefined && typeof reply.volume?.available !== 'boolean')
-      || (fence.incarnation && doc.incarnation !== fence.incarnation)
-      || (fence.snapshot && reply.snapshot !== fence.snapshot)) throw Error('invalid document page');
+    if (!validDocument(reply, dashboard, fence) || !validPage(reply.entities, offset, PAGE_SIZE)
+      || !validPage(reply.findings, findingsOffset, FINDINGS_SIZE) || !reply.entities.items.every(validEntity)) throw Error('invalid document page');
+    const doc = reply.document;
     if (clamp) {
       const lastPage = (total, size) => total ? Math.floor((total - 1) / size) * size : 0;
       const nextOffset = Math.min(offset, lastPage(reply.entities.total, PAGE_SIZE));
@@ -526,18 +469,7 @@ export class EntityFilter {
         return;
       }
     }
-    // An open set whose page emptied (a smaller set after a refresh or a decision) shows its last page.
-    const sets = findingSetsOf(reply);
-    let moved = false;
-    for (const [key, setOffset] of this.#setPages) {
-      const set = sets?.sets.find(item => item.set === key);
-      if (!set || (set.dismissed && !set.decided)) { this.#setPages.delete(key); continue; }
-      if (set.cards && setOffset > 0 && setOffset >= set.cards.total) {
-        this.#setPages.set(key, set.cards.total ? Math.floor((set.cards.total - 1) / FINDING_CARDS) * FINDING_CARDS : 0);
-        moved = true;
-      }
-    }
-    if (moved) {
+    if (this.#findings.settle(reply)) {
       await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation, snapshot: reply.snapshot }, clamp);
       return;
     }
@@ -550,23 +482,24 @@ export class EntityFilter {
 
   async #page(offset, findingsOffset) {
     if (!this.#active || this.#busy || !this.#doc || !integer(offset) || !integer(findingsOffset)) return;
-    const generation = this.#generation;
     const dashboard = this.#dashboard;
-    const fence = { incarnation: this.#doc.document.incarnation, snapshot: this.#doc.snapshot };
-    this.#busy = true;
+    // During a refresh the shown snapshot may already be replaced, so the page is read from the new one.
+    const replaced = this.#refreshing === this.#generation;
+    const fence = replaced ? {} : { incarnation: this.#doc.document.incarnation, snapshot: this.#doc.snapshot };
+    const generation = this.#begin();
     this.#result = { kind: 'busy', key: 'loading' };
     this.render();
     try {
-      await this.#read(generation, dashboard, offset, findingsOffset, fence);
+      await this.#read(generation, dashboard, offset, findingsOffset, fence, replaced);
       if (this.#current(generation, dashboard)) this.#result = null;
-    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
+    } catch (error) { if (this.#current(generation, dashboard)) this.#readFailure(error); }
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
   #addPin() {
     if (!this.#active || this.#busy || !this.#doc) return;
     const id = this.#$('ef-add-id').value.trim();
-    if (id.length > 255 || !ENTITY_ID.test(id)) {
+    if (!validEntityId(id)) {
       this.#result = { kind: 'error', key: 'invalidEntity' }; this.render(); return;
     }
     this.#setMode(id, 'pinned');
@@ -589,7 +522,7 @@ export class EntityFilter {
     }
     const saved = await this.#store('set_mode', {
       entity_id: id, mode, ...(confirmation ? { exclusion_confirmation: confirmation } : {}),
-    }, 'saved');
+    }, 'saved', Boolean(row));
     if (saved) this.#$('ef-add-id').value = '';
   }
 
@@ -614,7 +547,7 @@ export class EntityFilter {
     const doc = this.#doc.document;
     const items = [...this.#selected.values()];
     const refuse = (key, values) => { this.#result = { kind: 'error', key, values }; this.render(); };
-    if (!items.length) { refuse('bulkSelectFirst'); return; }
+    if (!items.length) return;
     const confirmations = {};
     if (mode === 'excluded') {
       const waiting = items.filter(item => item.inactive_exclusion !== undefined && !item.excluded).length;
@@ -654,6 +587,12 @@ export class EntityFilter {
     }, 'inactiveSaved', true);
   }
 
+  async #setAddOnly(on) {
+    if (this.#active && !this.#busy && !this.#writeRequest && !this.#needsReload && this.#doc) {
+      await this.#store('set_add_only', { add_only: on }, 'addOnlySaved', true);
+    } else this.render();
+  }
+
   async #clearObserved(button) {
     const generation = this.#generation;
     const dashboard = this.#dashboard;
@@ -671,42 +610,12 @@ export class EntityFilter {
     await this.#store('clear_observed', { observed_snapshot: snapshot }, 'observedCleared', true);
   }
 
-  // A shown set: the element is still in the list and its set is the one this snapshot sent.
-  #shownSet(set, element) {
-    return Boolean(this.#doc) && ['ef-findings', 'ef-findings-dismissed'].some(id => Array.from(this.#$(id).children).includes(element))
-      && findingSetsOf(this.#doc)?.sets.includes(set);
-  }
-
-  async #setFinding(finding, action, set, element) {
-    if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc
-      || !finding || !this.#shownSet(set, element) || !cardsOf(set).some(card => card.findings.includes(finding))
-      || !findingIdentity(finding)) return;
-    if (action === 'restore' && !(finding.accepted || finding.acceptance_stale)) return;
-    if (!['accept', 'restore'].includes(action)) return;
-    if (action === 'accept' && (!canAccept(finding, this.#doc.document)
-      || !window.confirm(this.#text('findingAcceptConfirm', { size: finding.size, source: finding.source })))) return;
-    await this.#store('set_finding', {
-      finding_id: finding.id, action,
-      ...(action === 'accept' ? { acceptance_confirmation: finding.acceptance_confirmation } : {}),
-    }, 'findingSaved', true);
-  }
-
-  // Opening a set, or turning its page, reads the document again with that set's cards.
-  #showSetPage(key, offset) {
-    if (offset === null) this.#setPages.delete(key); else this.#setPages.set(key, offset);
-    if (offset === null || !this.#active) return;
-    // The same snapshot fence as the entity pager; a read already running is followed by a reload.
+  // Reads the page shown again, for the findings card's own pages. The same snapshot fence as the entity pager; a
+  // read already running is followed by a reload.
+  #reread() {
+    if (!this.#active) return;
     if (this.#doc && !this.#busy && !this.#writeRequest && !this.#needsReload) this.#page(this.#offset, this.#findingsOffset);
     else { this.#dirty = true; this.#drain(); }
-  }
-
-  async #setFindingSet(set, action, element) {
-    if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc) return;
-    if (!this.#shownSet(set, element)) return;
-    if ((action === 'dismiss_set') === set.dismissed) return;
-    // A dismissed set starts closed, so it asks for no cards until it is opened again.
-    this.#setPages.delete(set.set);
-    await this.#store('set_finding_set', { finding_set: set.set, action }, 'findingSaved', true);
   }
 
   #clearRetired() {
@@ -725,11 +634,10 @@ export class EntityFilter {
     const previous = locator ? this.#archive : this.#retired;
     const snapshot = fresh ? null : previous?.snapshot;
     if (!fresh && !snapshot) return;
-    const generation = this.#generation;
+    const generation = this.#begin();
     const dashboard = this.#dashboard;
     if (!locator) this.#retired = null;
     this.#archive = null;
-    this.#busy = true;
     this.#retiredResult = { kind: 'busy', key: 'loading' };
     this.render();
     try {
@@ -738,28 +646,22 @@ export class EntityFilter {
         ...(locator ? { dashboard: locator.dashboard, retired_incarnation: locator.incarnation } : {}),
       });
       if (!this.#current(generation, dashboard)) return;
-      if (reply?.read_only !== true || reply.serving !== false || typeof reply.snapshot !== 'string'
-        || !PROOF.test(reply.snapshot) || (snapshot && reply.snapshot !== snapshot)) throw Error('invalid retired snapshot');
       if (locator) {
-        const doc = reply.document;
-        if (!retiredIdentity(doc) || doc.dashboard !== locator.dashboard || doc.incarnation !== locator.incarnation
-          || doc.identity !== locator.identity || !integer(doc.edit_revision)
-          || !integer(doc.counts?.pins) || !integer(doc.counts?.exclusions)
-          || !validPage(reply.pins, offset, RETIRED_SIZE) || reply.pins.total !== doc.counts.pins
-          || (snapshot && reply.pins.total !== previous.pins.total)
-          || !reply.pins.items.every(pin => typeof pin.entity_id === 'string' && pin.entity_id.length <= 255
-            && ENTITY_ID.test(pin.entity_id) && (pin.manual === undefined || (pin.manual
-              && MODES.includes(pin.manual.mode) && typeof pin.manual.actor === 'string'
-              && Boolean(pin.manual.actor) && validDate(pin.manual.at))))) throw Error('invalid retired pin page');
+        if (!validArchive(reply, locator, offset, RETIRED_SIZE, snapshot, snapshot ? previous.pins.total : undefined)) throw Error('invalid retired pin page');
         this.#archive = reply;
         this.#pinsOffset = offset;
+        // The preview's own lines appear together with it, so the outcome is said in the card's status line.
+        // That line sits above the list's own count, so a pin count names its dashboard.
+        const { items, total } = reply.pins;
+        this.#retiredResult = total ? { kind: 'ok', key: 'page', about: reply.document.dashboard,
+          values: { first: items.length ? offset + 1 : 0, last: offset + items.length, total } }
+          : { kind: 'ok', key: 'retiredNoPins' };
       } else {
-        if (!validPage(reply.retired, offset, RETIRED_SIZE) || !reply.retired.items.every(retiredLocator)
-          || (snapshot && reply.retired.total !== previous.retired.total)) throw Error('invalid retired catalogue');
+        if (!validCatalogue(reply, offset, RETIRED_SIZE, snapshot, snapshot ? previous.retired.total : undefined)) throw Error('invalid retired catalogue');
         this.#retired = reply;
         this.#retiredOffset = offset;
+        this.#retiredResult = null;
       }
-      this.#retiredResult = null;
     } catch (error) {
       if (this.#current(generation, dashboard)) {
         // A bad archive must not discard valid current dashboard facts.
@@ -793,7 +695,7 @@ export class EntityFilter {
   }
 
   async #removeRetired(button, locator, row) {
-    const generation = this.#generation;
+    let generation = this.#generation;
     const dashboard = this.#dashboard;
     const archive = this.#archive;
     const selected = locator ?? archive?.document;
@@ -810,7 +712,7 @@ export class EntityFilter {
     const offset = this.#offset;
     const findingsOffset = this.#findingsOffset;
     const retiredOffset = this.#retiredOffset;
-    this.#busy = true;
+    generation = this.#begin();
     this.#retiredResult = { kind: 'busy', key: 'saving' };
     this.render();
     try {
@@ -829,10 +731,7 @@ export class EntityFilter {
         const offset = next;
         const catalogue = await this.#call('retired/list', { offset, limit: RETIRED_SIZE, ...(token ? { snapshot: token } : {}) });
         if (!this.#current(generation, dashboard)) return;
-        if (catalogue?.read_only !== true || catalogue.serving !== false || typeof catalogue.snapshot !== 'string'
-          || !PROOF.test(catalogue.snapshot) || (token && catalogue.snapshot !== token)
-          || !validPage(catalogue.retired, offset, RETIRED_SIZE) || !catalogue.retired.items.every(retiredLocator)
-          || (total !== undefined && catalogue.retired.total !== total)
+        if (!validCatalogue(catalogue, offset, RETIRED_SIZE, token, total)
           || catalogue.retired.items.some(item => item.dashboard === selected.dashboard && item.incarnation === selected.incarnation)) throw Error('unconfirmed removal catalogue');
         token = catalogue.snapshot;
         total = catalogue.retired.total;
@@ -847,25 +746,26 @@ export class EntityFilter {
     } catch (error) {
       if (this.#current(generation, dashboard)) {
         this.#archive = null;
-        this.#needsReload = true;
-        this.#retiredResult = { kind: 'error', key: ERRORS[error?.code] ?? 'failed' };
+        // Said on the page as well: a reconnect clears the retired card but not the Reload hold.
+        this.#failure(error);
+        this.#retiredResult = this.#result;
       }
     } finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
   async #store(command, values, success, preservePage = false) {
     if (this.#needsReload) return false;
-    const generation = this.#generation;
+    const refreshing = this.#refreshing === this.#generation;
+    const generation = this.#begin();
     const dashboard = this.#dashboard;
-    const doc = this.#doc.document;
+    const before = this.#doc;
+    const doc = before.document;
     const offset = preservePage ? this.#offset : 0;
     const findingsOffset = preservePage ? this.#findingsOffset : 0;
     const adopting = command === 'retired/adopt_pins';
     const activating = command === 'activate_exclusion';
     const clearing = command === 'clear_observed';
     const bulk = command === 'set_modes';
-    const clearCount = clearing ? this.#doc.clear_observed_confirmation.count : null;
-    this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
     if (adopting) this.#retiredResult = this.#result;
     this.render();
@@ -877,39 +777,12 @@ export class EntityFilter {
       try { reply = await request; }
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
       if (!this.#current(generation, dashboard)) return false;
-      const identity = command === 'set_mode' ? ['entity_id', 'mode'] : bulk ? ['mode']
-        : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : clearing ? []
-        : command === 'set_finding_set' ? ['finding_set', 'action'] : ['finding_id', 'action'];
-      if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
-        || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
-        || (bulk ? !integer(reply.changed) || !integer(reply.requested) || reply.changed > reply.requested
-          || reply.requested !== values.entity_ids.length
-          // A server not yet restarted on this version sends no left-out count.
-          || (reply.skipped !== undefined && (!integer(reply.skipped) || reply.changed + reply.skipped > reply.requested))
-          : typeof reply.changed !== 'boolean')
-        || !integer(reply.edit_revision)
-        || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
-        || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
-      if (activating && (reply.mode !== 'excluded' || reply.changed !== true)) throw Error('unconfirmed activation');
-      if (clearing && (reply.changed !== true || reply.cleared_observed !== clearCount
-        || !integer(reply.audit_generation) || reply.audit_generation !== doc.audit_generation + 1
-        || reply.revision > doc.revision + 1)) throw Error('unconfirmed observed clear');
-      if (adopting && (!['added', 'already_pinned', 'skipped_excluded'].every(key => integer(reply[key]))
-        || reply.changed !== (reply.added > 0)
-        || reply.added + reply.already_pinned + reply.skipped_excluded !== this.#archive.pins.total)) throw Error('invalid adoption counts');
+      if (!confirmsWrite(reply, command, values, dashboard, before, this.#archive?.pins.total)) throw Error('unconfirmed storage');
       // Drop the old snapshot and its proofs before reading the newly stored facts.
       this.#doc = null;
       await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation }, preservePage);
       if (!this.#current(generation, dashboard)) return false;
-      if (this.#doc.document.edit_revision < reply.edit_revision) throw Error('stale storage readback');
-      if (clearing && (!clearObservedSelection(this.#doc) || this.#doc.document.counts.observed !== 0
-        || this.#doc.entities.items.some(item => item.observed) || this.#doc.document.edit_revision !== reply.edit_revision || this.#doc.document.revision !== reply.revision
-        || this.#doc.document.audit_generation !== reply.audit_generation)) throw Error('unconfirmed observed clear readback');
-      if (activating) {
-        const entity = this.#doc.entities.items.find(item => item.entity_id === values.entity_id);
-        if (this.#doc.document.edit_revision !== reply.edit_revision || entity?.excluded !== true
-          || entity.pinned !== false || entity.inactive_exclusion !== undefined) throw Error('unconfirmed activation readback');
-      }
+      if (!confirmsReadback(this.#doc, reply, command, values)) throw Error('unconfirmed storage readback');
       const skipped = bulk ? reply.skipped ?? 0 : 0;
       this.#result = { kind: 'ok', key: skipped ? 'bulkSavedSkippedOther' : success, ...(adopting ? { values: {
         added: reply.added, already: reply.already_pinned, skipped: reply.skipped_excluded,
@@ -919,6 +792,8 @@ export class EntityFilter {
     } catch (error) {
       if (this.#current(generation, dashboard)) {
         this.#failure(error, !adopting && !activating && !clearing);
+        // Refused for a change the interrupted refresh was bringing: nothing was stored, and that refresh now runs again.
+        if (refreshing && ['conflict', 'exclusion_confirmation_required'].includes(error?.code)) { this.#doc = before; this.#needsReload = false; }
         // The stored choices are unknown after a refused or unconfirmed bulk edit that forces a reload.
         if (bulk && this.#needsReload) this.#selected.clear();
         if (adopting) this.#retiredResult = this.#result;
@@ -927,18 +802,21 @@ export class EntityFilter {
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
-  // A single page needs no Previous or Next; the count stays.
-  #pager(prefix, offset, next) {
+  // A single page needs no Previous or Next; the count stays. Each pair's name says what it pages.
+  #pager(prefix, about, offset, next) {
     const single = offset === 0 && next === null;
-    setHidden(this.#$(prefix + '-previous'), single);
-    setHidden(this.#$(prefix + '-next'), single);
+    for (const key of ['previous', 'next']) {
+      const button = this.#$(`${prefix}-${key}`);
+      setHidden(button, single);
+      setAttr(button, 'aria-label', `${this.#messages[key]}: ${about}`);
+    }
   }
 
   #renderRetired() {
     const messages = this.#messages;
     const busy = this.#busy || Boolean(this.#writeRequest);
     const result = this.#retiredResult;
-    setText(this.#$('ef-retired-status'), result ? this.#text(result.key, result.values) : '');
+    setText(this.#$('ef-retired-status'), result ? `${result.about ? `${result.about}: ` : ''}${this.#text(result.key, result.values)}` : '');
     setAttr(this.#$('ef-retired-status'), 'data-kind', result?.kind ?? '');
     setDisabled(this.#$('ef-retired-load'), busy);
     setHidden(this.#$('ef-retired-empty'), !this.#retired || this.#retired.retired.total !== 0);
@@ -951,9 +829,11 @@ export class EntityFilter {
         label.append(node('span', locator.dashboard), (factLine(this.#text('retiredAt', {
           time: new Date(locator.retired_at).toLocaleString(), incarnation: locator.incarnation,
         }))));
+        const about = `${locator.dashboard}, ${new Date(locator.retired_at).toLocaleString()}`;
         const controls = node('div', undefined, 'fctl');
         const inspect = node('button', messages.retiredInspect, 'pbtn');
         inspect.setAttribute('type', 'button'); inspect.setAttribute('data-action', 'inspect');
+        inspect.setAttribute('aria-label', `${messages.retiredInspect}: ${about}`);
         inspect.addEventListener('click', () => this.#readRetired(current(), 0, true, row));
         controls.append(inspect);
         row.controls = { inspect };
@@ -963,6 +843,7 @@ export class EntityFilter {
           }))));
           const retry = node('button', messages.retiredRemoveRetry, 'pbtn');
           retry.setAttribute('type', 'button'); retry.setAttribute('data-action', 'retry-remove');
+          retry.setAttribute('aria-label', `${messages.retiredRemoveRetry}: ${about}`);
           retry.addEventListener('click', () => this.#removeRetired(retry, current(), row));
           controls.append(retry);
           row.controls.retry = retry;
@@ -974,16 +855,16 @@ export class EntityFilter {
       setDisabled(row.controls.inspect, busy || row.item.removal !== undefined);
       if (row.controls.retry) setDisabled(row.controls.retry, busy || this.#needsReload);
     }
-    for (const [prefix, page, offset] of [
-      ['ef-retired', this.#retired?.retired, this.#retiredOffset],
-      ['ef-retired-pins', this.#archive?.pins, this.#pinsOffset],
+    for (const [prefix, about, page, offset] of [
+      ['ef-retired', messages.retiredTitle, this.#retired?.retired, this.#retiredOffset],
+      ['ef-retired-pins', this.#archive?.document.dashboard ?? '', this.#archive?.pins, this.#pinsOffset],
     ]) {
       setText(this.#$(prefix + '-page'), page ? this.#text('page', {
         first: page.items.length ? offset + 1 : 0, last: offset + page.items.length, total: page.total,
       }) : '');
       setDisabled(this.#$(prefix + '-previous'), busy || !page || offset === 0);
       setDisabled(this.#$(prefix + '-next'), busy || !page || page.next_offset === null);
-      this.#pager(prefix, offset, page ? page.next_offset : null);
+      this.#pager(prefix, about, offset, page ? page.next_offset : null);
     }
     setHidden(this.#$('ef-retired-preview'), !this.#archive);
     setDisabled(this.#$('ef-retired-remove'), busy || this.#needsReload || !this.#archive);
@@ -1011,6 +892,7 @@ export class EntityFilter {
 
   #renderEntities() {
     const list = this.#$('ef-entities');
+    setAttr(this.#$('ef-select-page'), 'aria-label', this.#messages.selectPage);
     if (!this.#doc) {
       // The drawn document is gone (a failed read, a reconnect): a capture still pending would record the empty card.
       if (this.#settled) { this.#settled = null; this.#memory?.invalidate(); }
@@ -1021,7 +903,7 @@ export class EntityFilter {
       setText(this.#$('ef-page'), '');
       setDisabled(this.#$('ef-previous'), true);
       setDisabled(this.#$('ef-next'), true);
-      this.#pager('ef', 0, null);
+      this.#pager('ef', this.#messages.entities, 0, null);
       setHidden(this.#$('ef-no-entities'), true);
       return;
     }
@@ -1029,104 +911,23 @@ export class EntityFilter {
     const states = this.#host.hass()?.states;
     const language = this.#host.hass()?.language;
     const items = this.#shown();
-    const cell = (className, ...children) => { const td = node('td', undefined, className); td.append(...children); return td; };
     // A row is rebuilt only when its entity's facts, name or language change; traffic figures and the
     // selection are written into the kept row below.
-    const rows = keyedRows(list, items, item => item.entity_id,
-      item => JSON.stringify([withoutVolume(item), states?.[item.entity_id]?.attributes?.friendly_name ?? null, language]), (item, current) => {
-        const id = item.entity_id;
-        const inactive = item.inactive_exclusion !== undefined;
-        const row = node('tr');
-        row.setAttribute('data-entity-row', id);
-        const pick = node('input');
-        pick.setAttribute('type', 'checkbox'); pick.setAttribute('data-select', id);
-        pick.setAttribute('aria-label', this.#text('selectEntity', { entity: id }));
-        pick.addEventListener('change', () => {
-          if (pick.checked) this.#selected.set(id, current()); else this.#selected.delete(id);
-          this.#renderEntities();
-        });
-        const name = states?.[id]?.attributes?.friendly_name;
-        const identity = cell('col-entity');
-        if (name) identity.append(node('span', name, 'entity-name'));
-        const code = node('code', id); code.setAttribute('title', id);
-        identity.append(code);
-        if (inactive) identity.append((factLine(inactiveDetails(item) ? this.#text('inactiveLabel', {
-          reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
-        }) : messages.inactiveUnknown)));
-        // The Last read column is dropped on a narrow table; this line carries the same fact there.
-        const lastRead = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
-          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }), 'entity-last');
-        identity.append(lastRead);
-        // Why the entity is listed: words where there is room, the panel's glyphs where there is not.
-        const reasons = [item.static ? ['▦', messages.configReference] : null, item.candidate ? ['◌', messages.candidate] : null,
-          item.observed ? ['↯', messages.observed] : null].filter(Boolean);
-        if (!reasons.length) reasons.push(['●', messages.manual]);
-        // The separator stays with the reason before it, so a wrapped line never starts with one.
-        const reasonText = node('span', reasons.map(reason => reason[1]).join('\u00a0· '), 'reason-text');
-        reasonText.setAttribute('title', reasonText.textContent);
-        const icons = node('span', undefined, 'reason-icons');
-        for (const [glyph, label] of reasons) {
-          const icon = node('span', glyph, 'reason-icon');
-          icon.setAttribute('title', label); icon.setAttribute('aria-label', label);
-          icons.append(icon);
-        }
-        const reportDay = node('span', integer(item.last_read_report_day)
-          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable);
-        reportDay.setAttribute('data-report-day', '');
-        const select = node('select');
-        select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
-        select.setAttribute('data-entity', id);
-        for (const mode of MODES) {
-          if (inactive && mode === 'excluded') continue;
-          const option = node('option', messages[mode]); option.value = mode; select.append(option);
-        }
-        select.value = modeOf(item);
-        select.addEventListener('change', event => this.#setMode(id, event.target.value, current()));
-        const control = cell('col-override', select);
-        row.controls = [select];
-        if (canActivate(item)) {
-          const activate = node('button', messages.activateExclusion, 'pbtn');
-          activate.setAttribute('type', 'button'); activate.setAttribute('data-action', 'activate-exclusion');
-          activate.addEventListener('click', () => this.#activateInactive(current(), row));
-          control.append(activate);
-          row.controls.push(activate);
-        }
-        row.pick = pick;
-        row.traffic = [cell('col-access'), cell('col-rate')];
-        row.append(cell('col-select', pick), identity, ...row.traffic, cell('col-reason', reasonText, icons),
-          cell('col-last', reportDay), control);
-        return row;
-      });
+    const nameOf = item => states?.[item.entity_id]?.attributes?.friendly_name;
+    const rows = keyedRows(list, items, item => item.entity_id, item => rowSignature(item, nameOf(item), language),
+      (item, current) => entityRow(item, current, nameOf(item), messages, {
+        select: (row, on) => { if (on) this.#selected.set(row.entity_id, row); else this.#selected.delete(row.entity_id); this.#renderEntities(); },
+        setMode: (mode, row) => this.#setMode(row.entity_id, mode, row),
+        activate: (row, line) => this.#activateInactive(row, line),
+      }));
     const available = this.#doc.volume?.available === true;
-    const count = value => value.toLocaleString(language);
-    for (const row of rows) {
-      // A refused edit leaves a kept row's menu on the stored mode.
-      if (row.controls[0].value !== modeOf(row.item)) row.controls[0].value = modeOf(row.item);
-      for (const control of row.controls) setDisabled(control, this.#busy || this.#needsReload);
-      if (row.pick.checked !== this.#selected.has(row.item.entity_id)) row.pick.checked = this.#selected.has(row.item.entity_id);
-      setDisabled(row.pick, this.#busy || this.#needsReload);
-      const volume = available ? row.item.volume : undefined;
-      const signature = JSON.stringify([volume ?? null, language]);
-      if (row.trafficSignature !== signature) {
-        row.trafficSignature = signature;
-        const [changes, bytes] = row.traffic;
-        const pair = (target, key, format) => target.replaceChildren(
-          node('span', format(volume[key + '_1h']), rankClass(volume[key + '_1h_rank'])), ' / ',
-          node('span', format(volume[key + '_24h']), rankClass(volume[key + '_24h_rank'])));
-        if (volume?.recorded) { pair(changes, 'changes', count); pair(bytes, 'bytes', displayBytes); }
-        else {
-          changes.replaceChildren(node('span', volume ? messages.notRecorded : '—', 'muted'));
-          bytes.replaceChildren(node('span', '—', 'muted'));
-        }
-      }
-    }
+    for (const row of rows) updateRow(row, { selected: this.#selected.has(row.item.entity_id), locked: this.#busy || this.#needsReload, available, language, messages });
     const selected = this.#selected.size;
     setText(this.#$('ef-selected'), selected ? formatFrontendPlural(messages, 'selected', 'selectedOther', selected, { count: selected }) : messages.selectedNone);
     const page = this.#$('ef-select-page');
     const picked = items.filter(item => this.#selected.has(item.entity_id)).length;
     page.checked = items.length > 0 && picked === items.length;
     page.indeterminate = picked > 0 && picked < items.length;
-    setAttr(page, 'aria-label', messages.selectPage);
     setDisabled(page, this.#busy || this.#needsReload || !items.length);
     const editable = !this.#busy && !this.#needsReload;
     for (const mode of MODES) setDisabled(this.#$('ef-bulk-' + mode), !editable || !selected);
@@ -1135,6 +936,7 @@ export class EntityFilter {
       const sorted = sort === this.#sort;
       setAttr(header, 'class', sorted ? 'sorted' : '');
       setAttr(header, 'data-dir', sorted ? (this.#descending ? 'desc' : 'asc') : '');
+      setAttr(this.#$('ef-th-' + sort), 'aria-sort', sorted ? (this.#descending ? 'descending' : 'ascending') : null);
     }
     setText(this.#$('ef-volume-note'), available ? messages.volumeNote : messages.volumeUnavailable);
     setHidden(this.#$('ef-no-entities'), items.length !== 0);
@@ -1142,7 +944,7 @@ export class EntityFilter {
       last: this.#offset + this.#doc.entities.items.length, total: this.#doc.entities.total }));
     setDisabled(this.#$('ef-previous'), this.#busy || this.#offset === 0);
     setDisabled(this.#$('ef-next'), this.#busy || this.#doc.entities.next_offset === null);
-    this.#pager('ef', this.#offset, this.#doc.entities.next_offset);
+    this.#pager('ef', messages.entities, this.#offset, this.#doc.entities.next_offset);
     // The card now holds a dashboard's whole page of entities: its height is the one to remember. Once per drawn
     // document, so later renders of the same one do not keep putting the capture off.
     if (!this.#busy && !this.#needsReload && !this.#query && this.#$('ef-entities-card').open && this.#settled !== this.#doc) {
@@ -1170,9 +972,15 @@ export class EntityFilter {
     setDisabled(this.#$('ef-reload'), this.#busy);
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) setDisabled(this.#$(id), this.#busy || this.#needsReload || !this.#doc);
     setDisabled(this.#$('ef-clear-observed'), this.#busy || Boolean(this.#writeRequest) || this.#needsReload || !canClearObserved(this.#doc));
+    const addOnly = this.#doc?.document.add_only;
+    // A server not yet restarted on this version has no such choice.
+    setHidden(this.#$('ef-add-only-row'), typeof addOnly !== 'boolean');
+    setDisabled(this.#$('ef-add-only'), this.#busy || Boolean(this.#writeRequest) || this.#needsReload);
+    // The switch keeps the choice being saved, then shows what is stored.
+    if (this.#doc && !this.#busy) this.#$('ef-add-only').checked = addOnly === true;
     // The entity card is there before the data: a dashboard has at least zero entities.
     for (const id of ['ef-discovery', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
-    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
+    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared', 'addOnlySaved'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     const status = result?.key === 'bulkSavedSkippedOther'
       ? formatFrontendPlural(messages, 'bulkSavedSkipped', result.key, result.values.skipped, result.values)
@@ -1183,169 +991,8 @@ export class EntityFilter {
     this.#renderRetired();
     this.#renderEntities();
     const doc = this.#doc?.document;
-    const facts = {};
-    if (doc) {
-      const change = doc.last_change;
-      Object.assign(facts, {
-        'ef-dashboard-title': this.#text('documentTitle', {
-          title: doc.registration_status === 'registered' && typeof doc.title === 'string' && doc.title.trim()
-            ? doc.title : messages.statusUnavailable,
-        }),
-        'ef-document-key': this.#text('documentKey', { key: doc.dashboard }),
-        'ef-registration': this.#text('registrationStatus', {
-          status: messages[typeof doc.registration_status === 'string' && Object.hasOwn(REGISTRATION, doc.registration_status)
-            ? REGISTRATION[doc.registration_status] : 'statusUnavailable'],
-        }),
-        'ef-observed-count': this.#text('observedCount', {
-          count: integer(doc.counts?.observed) ? doc.counts.observed : messages.statusUnavailable,
-        }),
-        'ef-report-day': this.#text('reportDay', { day: integer(doc.report_day) ? doc.report_day : messages.statusUnavailable }),
-        'ef-last-change': change && validDate(change.at) && integer(change.added) && integer(change.removed)
-          && Array.isArray(change.reasons) && change.reasons.every(reason => typeof reason === 'string' && reason.trim())
-          ? this.#text('lastChange', { time: new Date(change.at).toLocaleString(), added: change.added, removed: change.removed,
-            reasons: change.reasons.map(reason => reason.replaceAll('_', ' ')).join(', ') })
-          : this.#text('lastChangeUnavailable', { status: messages.statusUnavailable }),
-        'ef-coverage': this.#text('coverageStatus', {
-          status: doc.coverage?.status === 'unqualified' ? messages.coverageUnqualified : messages.statusUnavailable,
-        }),
-        'ef-panel-convergence': this.#text('panelConvergence', { status: messages.statusUnavailable }),
-        'ef-summary': this.#text('summary', { static: doc.counts?.static ?? 0,
-          candidates: doc.counts?.candidates ?? 0, pins: doc.counts?.pins ?? 0, exclusions: doc.counts?.exclusions ?? 0 })
-          + (integer(doc.counts?.inactive_exclusions) ? ` · ${this.#text('inactiveCount', { count: doc.counts.inactive_exclusions })}` : ''),
-        'ef-analyzed': doc.analyzed_at
-          ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed,
-        ...this.#discoveryFacts(doc.discovery, messages),
-      });
-    }
-    for (const id of ['ef-dashboard-title', 'ef-document-key', 'ef-registration', 'ef-observed-count', 'ef-report-day',
-      'ef-last-change', 'ef-coverage', 'ef-panel-convergence', 'ef-summary', 'ef-analyzed',
-      'ef-discovery-server', 'ef-discovery-panel', 'ef-discovery-browser',
-      ]) setText(this.#$(id), facts[id] ?? '');
-    this.#renderFindings(messages);
-  }
-  // Findings the panel learns as it runs are one line; every other present finding is listed once, one row
-  // per dashboard card, in a set that explains itself and can be dismissed as a whole.
-  #renderFindings(messages) {
-    const doc = this.#doc?.document;
-    const sets = doc ? findingSetsOf(this.#doc) : null;
-    const shown = sets ? sets.sets.filter(set => !set.dismissed) : [];
-    const dismissed = sets ? sets.sets.filter(set => set.dismissed) : [];
-    const count = shown.reduce((total, set) => total + set.cards_total, 0);
-    setText(this.#$('ef-findings-count'), count ? String(count) : '');
-    setHidden(this.#$('ef-findings-count'), !count);
-    setText(this.#$('ef-findings-learned'), sets?.learned ? this.#text('findingsLearned', { count: sets.learned }) : '');
-    setHidden(this.#$('ef-findings-learned'), !sets?.learned);
-    setText(this.#$('ef-no-findings'), doc && !sets ? messages.findingsUnavailable : messages.noFindings);
-    setHidden(this.#$('ef-no-findings'), !doc || (sets !== null && shown.length !== 0));
-    const language = this.#host.hass()?.language;
-    const busy = this.#busy || this.#needsReload;
-    const controls = [];
-    const title = set => messages[FINDING_SET_TEXT[set.set] ?? FINDING_SET_TEXT.other];
-    const button = (label, action, onClick) => {
-      const element = node('button', label, 'pbtn');
-      element.setAttribute('type', 'button'); element.setAttribute('data-action', action);
-      element.addEventListener('click', onClick);
-      return element;
-    };
-    const signature = set => JSON.stringify([set, cardsOf(set).map(card => card.findings.map(finding => canAccept(finding, doc))), language]);
-    // A dismissed set that holds an Include all stays a disclosure listing only those rules, so each stays undoable.
-    const disclosure = (set, current) => {
-        const element = node('details', undefined, 'disclosure finding-set');
-        element.setAttribute('data-finding-set', set.set);
-        element.open = this.#setPages.has(set.set);
-        // Building with the stored state fires toggle too; only a change of state reads again.
-        element.addEventListener('toggle', () => {
-          if (element.open !== this.#setPages.has(set.set)) this.#showSetPage(set.set, element.open ? 0 : null);
-        });
-        element.controls = [];
-        if (set.dismissed) element.append(node('summary', this.#text('findingDismissed', { title: title(set), count: set.cards_total })),
-          node('p', messages.findingDismissedDecided, 'note note-measure'));
-        else element.append(node('summary', `${title(set)} · ${set.cards_total}`),
-          node('p', messages[(FINDING_SET_TEXT[set.set] ?? FINDING_SET_TEXT.other) + 'Help'], 'note note-measure'));
-        const list = node('div', undefined, 'row-grid');
-        cardsOf(set).forEach((card, cardIndex) => {
-          const where = /^views\[/.test(card.card.replace(/^dashboard\./, ''))
-            ? this.#text('findingWhere', { view: card.view, where: this.#cardPlace(card.card, messages) }) : messages.findingWholeDashboard;
-          // A rule an owner decides on (Include all, Undo) is a row of its own, numbered when its card has several.
-          const decided = set.set === 'broad';
-          const groups = decided ? card.findings.map(finding => [finding]) : [card.findings];
-          groups.forEach((findings, ruleIndex) => {
-            const row = node('div', undefined, 'frow frow-action');
-            if (typeof findings[0].id === 'string') row.setAttribute('data-finding', findings[0].id);
-            const about = node('div', undefined, 'flabel');
-            about.append(node('span', decided && groups.length > 1
-              ? `${where} · ${this.#text('findingRule', { n: ruleIndex + 1 })}` : where));
-            const facts = [...new Set(findings.map(finding => decided && integer(finding.size)
-              ? this.#text('findingMatches', { size: finding.size }) : messages[FINDING_REASON[finding.reason]] ?? finding.reason))];
-            for (const finding of findings) {
-              if (finding.accepted) facts.push(messages.findingAccepted);
-              if (finding.present !== true) facts.push(messages.findingAbsent);
-              else if (finding.acceptance_stale) facts.push(messages.findingStale);
-            }
-            about.append(factLine(facts.join(' · ')));
-            row.append(about);
-            const buttons = node('div', undefined, 'fctl');
-            if (decided) {
-              const finding = findings[0], findingIndex = ruleIndex;
-              for (const action of findingIdentity(finding) ? [canAccept(finding, doc) ? 'accept' : null,
-                finding.accepted || finding.acceptance_stale ? 'restore' : null].filter(Boolean) : []) {
-                const control = button(messages[{ accept: 'findingAccept', restore: 'findingRestore' }[action]], action,
-                  () => this.#setFinding(cardsOf(current())[cardIndex]?.findings[findingIndex], action, current(), element));
-                buttons.append(control);
-                element.controls.push(control);
-              }
-            }
-            if (buttons.children.length) row.append(buttons);
-            list.append(row);
-          });
-        });
-        element.append(list);
-        const footer = node('div', undefined, 'frow frow-action');
-        const pager = node('div', undefined, 'fctl');
-        if (set.cards && (set.cards.next_offset !== null || this.#setPages.get(set.set) > 0)) {
-          const offset = this.#setPages.get(set.set) ?? 0;
-          footer.append(node('p', this.#text('page', { first: offset + 1, last: offset + set.cards.items.length, total: set.cards.total }), 'flabel muted'));
-          const previous = button(messages.previous, 'previous', () => this.#showSetPage(set.set, Math.max(0, offset - FINDING_CARDS)));
-          const next = button(messages.next, 'next', () => { if (set.cards.next_offset !== null) this.#showSetPage(set.set, set.cards.next_offset); });
-          previous.atEdge = offset === 0; next.atEdge = set.cards.next_offset === null;
-          pager.append(previous, next);
-          element.controls.push(previous, next);
-        }
-        // A set holding only Include all choices whose rules left the dashboard has nothing to dismiss.
-        if (set.dismissed) {
-          const again = button(messages.findingShowAgain, 'show_set', () => this.#setFindingSet(current(), 'show_set', element));
-          pager.append(again);
-          element.controls.push(again);
-        } else if (set.findings > 0) {
-          const dismiss = button(messages.findingDismiss, 'dismiss_set', () => this.#setFindingSet(current(), 'dismiss_set', element));
-          pager.append(dismiss);
-          element.controls.push(dismiss);
-        }
-        if (pager.children.length) { footer.append(pager); element.append(footer); }
-        return element;
-    };
-    const elements = keyedRows(this.#$('ef-findings'), shown, set => set.set, signature, disclosure);
-    for (const element of elements) controls.push(...element.controls);
-    const lines = keyedRows(this.#$('ef-findings-dismissed'), dismissed, set => set.set,
-      set => set.decided ? signature(set) : JSON.stringify([set.set, set.cards_total, language]), (set, current) => {
-        if (set.decided) return disclosure(set, current);
-        const row = node('div', undefined, 'frow frow-action');
-        row.setAttribute('data-finding-set', set.set);
-        row.append(node('p', this.#text('findingDismissed', { title: title(set), count: set.cards_total }), 'flabel note'));
-        const again = button(messages.findingShowAgain, 'show_set', () => this.#setFindingSet(current(), 'show_set', row));
-        const buttons = node('div', undefined, 'fctl'); buttons.append(again); row.append(buttons);
-        row.controls = [again];
-        return row;
-      });
-    for (const line of lines) controls.push(...line.controls);
-    for (const control of controls) setDisabled(control, busy || control.atEdge === true);
-  }
-
-  // views[0].sections[6].cards[0].cards[0] -> "section 7 › card 1 › card 1"; a view itself is "Whole view".
-  #cardPlace(card, messages) {
-    const steps = [...String(card).matchAll(/(sections|cards)\[(\d+)\]/g)]
-      .map(([, kind, index]) => this.#text(kind === 'cards' ? 'findingCard' : 'findingSection', { n: Number(index) + 1 }));
-    if (steps.length) return steps.join(' › ');
-    return /views\[\d+\]$/.test(String(card)) ? messages.findingWholeView : messages.findingWholeDashboard;
+    const facts = doc ? documentFacts(doc, messages) : {};
+    for (const id of FACT_IDS) setText(this.#$(id), facts[id] ?? '');
+    this.#findings.render(messages, this.#doc, this.#busy || this.#needsReload);
   }
 }

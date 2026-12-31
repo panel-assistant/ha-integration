@@ -62,6 +62,14 @@
       "attributes": []
     },
     {
+      "channel": "restart_app",
+      "family": null,
+      "platform": "button",
+      "translation_key": "restart_app",
+      "unique_suffix": "restart_app",
+      "attributes": []
+    },
+    {
       "channel": "android_settings",
       "family": null,
       "platform": "button",
@@ -179,6 +187,22 @@
       "attributes": []
     },
     {
+      "channel": "dashboard_zoom",
+      "family": null,
+      "platform": "number",
+      "translation_key": "dashboard_zoom",
+      "unique_suffix": "dashboard_zoom",
+      "attributes": []
+    },
+    {
+      "channel": "auto_brightness_maximum_percent",
+      "family": null,
+      "platform": "number",
+      "translation_key": "auto_brightness_maximum_percent",
+      "unique_suffix": "auto_brightness_maximum_percent",
+      "attributes": []
+    },
+    {
       "channel": "dashboard_idle_return",
       "family": null,
       "platform": "number",
@@ -277,6 +301,22 @@
         "stable",
         "prerelease"
       ]
+    },
+    {
+      "channel": "diag_app_exit",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "diag_app_exit",
+      "unique_suffix": "diag_app_exit",
+      "attributes": []
+    },
+    {
+      "channel": "diag_app_start",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "diag_app_start",
+      "unique_suffix": "diag_app_start",
+      "attributes": []
     },
     {
       "channel": "diag_boot",
@@ -630,6 +670,30 @@
       "platform": "text",
       "translation_key": "navigate",
       "unique_suffix": "navigate",
+      "attributes": []
+    },
+    {
+      "channel": "current_route",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "current_route",
+      "unique_suffix": "current_route",
+      "attributes": []
+    },
+    {
+      "channel": "intercom",
+      "family": null,
+      "platform": "camera",
+      "translation_key": "intercom",
+      "unique_suffix": "intercom",
+      "attributes": []
+    },
+    {
+      "channel": "screenshot",
+      "family": null,
+      "platform": "camera",
+      "translation_key": "screenshot",
+      "unique_suffix": "screenshot",
       "attributes": []
     },
     {

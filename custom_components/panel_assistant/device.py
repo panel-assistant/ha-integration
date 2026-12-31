@@ -9,7 +9,8 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from typing import Any, cast
+from functools import partial
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
@@ -20,20 +21,18 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from .client import PanelHealth
 from .const import CONF_INSTALL_AREA_PENDING, DOMAIN
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
-from .transport_protocol import MANAGE_SETTINGS
+from .identity_records import CONF_REPLACED
+from .panel_names import sidebar_url
+from .runtime import PanelSnapshot
+from .transport_protocol import MANAGE_SETTINGS, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
+    from .transport_sessions import CommandOutcome
+
+
 _LOGGER = logging.getLogger(__name__)
-
-# The app's Configure page flashes and scrolls to the element its hash names; this is
-# its Presence & wake card. A page without it opens at the top.
-PROXIMITY_SETUP_ANCHOR = "cfg-proximity-learning"
-
-
-def sidebar_url(entry_id: str, page: str = "", anchor: str = "") -> str:
-    """Return the sidebar path that opens a panel, optionally at one of its pages."""
-    return "/".join(("/panel-assistant", entry_id, page, anchor)).rstrip("/")
 
 
 # The card's identifier is this config entry's own. Its MAC connections are the panel's
@@ -43,20 +42,9 @@ def sidebar_url(entry_id: str, page: str = "", anchor: str = "") -> str:
 # card lists the other as a linked device.
 
 
-def panel_display_name(hass: HomeAssistant, entry: ConfigEntry) -> str:
-    """Name a panel as Home Assistant does, including the user's device rename."""
-    device = dr.async_get(hass).async_get_device_by_identifier(
-        (DOMAIN, entry.entry_id), entry.entry_id
-    )
-    if device is None:
-        return entry.title
-    return device.name_by_user or device.name or entry.title
-
-
 def panel_device_info(
     entry_id: str,
     snapshot: PanelSnapshot | None,
-    fallback_name: str | None = None,
     app_build: tuple[str, int] | None = None,
     panel_url: str | None = None,
 ) -> DeviceInfo:
@@ -66,28 +54,20 @@ def panel_device_info(
     because the sidebar cannot show the panel now, the panel's own page, so
     its owner can still reach the settings that would reconnect it.
 
-    With no snapshot yet, because the stored address has not answered since
-    the entry loaded, the card carries the entry's own name. A fact nobody has
-    stated is left out rather than cleared, so the registry keeps the last one
-    the panel reported; the session's own version and build fill the firmware
-    line whether or not the address answers.
+    A fact nobody has stated is left out rather than cleared, so the registry
+    keeps the last one the panel reported; the session's own version and build
+    fill the firmware line whether or not the address answers. The name is left
+    out until the panel's status answers, and Home Assistant then names a new
+    card after its entry. A status without a name gives the panel id.
     """
     health = snapshot.health if snapshot is not None else None
     status = snapshot.status if snapshot is not None else None
     device = status.panel_assistant_device if status is not None else None
 
-    name: str | None
-    if device is not None and device.name:
-        name = device.name
-    elif health is not None:
-        name = health.panel_id
-    else:
-        name = fallback_name
     # Build only stated fields, then construct either Core's dataclass or its
     # older TypedDict without using the dataclass's mapping compatibility layer.
     info: dict[str, Any] = {
         "identifiers": {(DOMAIN, entry_id)},
-        "name": name,
         # Home Assistant turns this scheme into a same-window, same-origin link.
         "configuration_url": panel_url or f"homeassistant:/{sidebar_url(entry_id)}",
     }
@@ -114,6 +94,10 @@ def panel_device_info(
         macs = hardware.get("network_macs")
         if isinstance(macs, list):
             info["connections"] = {(dr.CONNECTION_NETWORK_MAC, mac) for mac in macs}
+    if device is not None and device.name:
+        info["name"] = device.name
+    elif health is not None and status is not None:
+        info["name"] = health.panel_id
     if device is not None:
         if device.manufacturer:
             info["manufacturer"] = device.manufacturer
@@ -167,8 +151,7 @@ def async_refresh_panel_device(
     card would keep whatever the first answer said. That includes the name: a
     panel renamed on its own page (its friendly name) renames its card, while
     a rename made in Home Assistant, kept as ``name_by_user``, still wins. Only
-    a name the panel reported replaces it, never the panel id or entry title
-    the card falls back to before the panel has answered.
+    a name the panel reported replaces it, never the panel id.
     """
     registry = dr.async_get(hass)
     device = registry.async_get_device_by_identifier((DOMAIN, entry_id), entry_id)
@@ -210,9 +193,15 @@ def async_refresh_panel_device(
         ):
             updates["area_id"] = sibling
         if device.area_id is not None or reported or connections:
-            _settle_install_area(hass, entry)
+            async_settle_install_area(hass, entry)
     if reported_name:
         updates["name"] = reported_name
+    if entry is not None and (pending := entry.data.get(CONF_REPLACED, {}).get("name")):
+        if reported_name == pending or device.name_by_user is not None:
+            _settle_replacement_name(hass, entry)
+        else:
+            # The replacement may not yet have a session to receive its name.
+            updates["name"] = pending
     # Replace, rather than merge, only a stated and changed connection set.
     # Core announces even an unchanged replacement to every dashboard.
     if "connections" in fields and fields["connections"] != device.connections:
@@ -221,7 +210,18 @@ def async_refresh_panel_device(
 
 
 @callback
-def _settle_install_area(hass: HomeAssistant, entry: ConfigEntry) -> None:
+def _settle_replacement_name(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The panel adopted the name or the owner edited it in Home Assistant."""
+    replaced = entry.data.get(CONF_REPLACED, {})
+    if "name" in replaced:
+        kept = {key: value for key, value in replaced.items() if key != "name"}
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_REPLACED: kept}
+        )
+
+
+@callback
+def async_settle_install_area(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """End the one-time install Area default for this entry."""
     if entry.data.get(CONF_INSTALL_AREA_PENDING):
         hass.config_entries.async_update_entry(
@@ -244,21 +244,16 @@ def _sibling_area(
     device already sits in one; two disagreeing devices leave the choice open.
     """
     macs = {
-        dr.format_mac(value)
+        (kind, dr.format_mac(value))
         for kind, value in connections
         if kind == dr.CONNECTION_NETWORK_MAC
     }
     areas: set[str] = set()
-    for other in registry.devices.values():
+    for other in registry.async_get_devices(connections=macs):
         if other.id == device_id or not other.area_id:
             continue
-        if not any(
-            kind == dr.CONNECTION_NETWORK_MAC and dr.format_mac(value) in macs
-            for kind, value in other.connections
-        ):
-            continue
-        owners = (hass.config_entries.async_get_entry(e) for e in other.config_entries)
-        if any(owner is not None and owner.domain == DOMAIN for owner in owners):
+        owner = hass.config_entries.async_get_entry(other.config_entry_id)
+        if owner is not None and owner.domain == DOMAIN:
             continue
         areas.add(other.area_id)
     if len(areas) == 1:
@@ -283,7 +278,7 @@ def async_settle_install_area_on_edit(
         if device is not None and (DOMAIN, entry.entry_id) in device.identifiers:
             # Any Area edit settles the one-time install default: an owner who
             # sets and then clears it before the panel's MAC is known keeps it blank.
-            _settle_install_area(hass, entry)
+            async_settle_install_area(hass, entry)
 
     return hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, registry_changed)
 
@@ -292,11 +287,10 @@ def async_settle_install_area_on_edit(
 def async_follow_panel_name(
     hass: HomeAssistant, entry: ConfigEntry, coordinator: HaPaneldDataUpdateCoordinator
 ) -> Callable[[], None]:
-    """Deliver explicit HA renames, including intent saved while disconnected.
+    """Deliver an owner rename or the name a replacement still needs to adopt.
 
-    The registry alias is the durable intent. Removing it withdraws pending
-    delivery; it never renames the panel to an invented fallback. A successful
-    setting response acknowledges app settings only, not a vendor UI rename.
+    An owner edit ends the inherited name. Clearing the alias then withdraws
+    delivery. A setting response does not confirm a vendor UI rename.
     """
     registry = dr.async_get(hass)
     task: asyncio.Task[None] | None = None
@@ -307,8 +301,23 @@ def async_follow_panel_name(
         device = registry.async_get_device_by_identifier(
             (DOMAIN, entry.entry_id), entry.entry_id
         )
-        name = device.name_by_user if device is not None else None
+        if device is None:
+            return None
+        name = device.name_by_user or entry.data.get(CONF_REPLACED, {}).get("name")
         return name if name and name.strip() else None
+
+    @callback
+    def answered(did: str, name: str, reply: CommandOutcome) -> None:
+        # The owner can rename the panel before the next poll. A late reply
+        # on the same session still confirms that the panel took this name.
+        if (
+            not closed
+            and reply.outcome == OUTCOME_APPLIED
+            and isinstance(reply.result, dict | None)
+            and entry.unique_id == did
+            and entry.data.get(CONF_REPLACED, {}).get("name") == name
+        ):
+            _settle_replacement_name(hass, entry)
 
     async def deliver() -> None:
         nonlocal attempted, task
@@ -331,7 +340,11 @@ def async_follow_panel_name(
                 attempted = key
                 try:
                     await async_manage(
-                        hass, session, MANAGE_SETTINGS, settings={"friendly_name": name}
+                        hass,
+                        session,
+                        MANAGE_SETTINGS,
+                        on_outcome=partial(answered, session.did, name),
+                        settings={"friendly_name": name},
                     )
                 except HomeAssistantError as err:
                     _LOGGER.warning(
@@ -372,6 +385,7 @@ def async_follow_panel_name(
             and device.config_entry_id == entry.entry_id
             and (DOMAIN, entry.entry_id) in device.identifiers
         ):
+            _settle_replacement_name(hass, entry)
             changed()
 
     unsubscribe_registry = hass.bus.async_listen(

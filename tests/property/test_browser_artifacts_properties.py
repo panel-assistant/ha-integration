@@ -132,10 +132,10 @@ def test_read_refuses_any_mismatch(
 @given(
     bundle_id=_IDS,
     size=st.integers(min_value=-5, max_value=0)
-    | st.integers(min_value=64 * 1024 * 1024 + 1, max_value=2**40),
+    | st.integers(min_value=256 * 1024 * 1024 + 1, max_value=2**40),
 )
 def test_read_refuses_out_of_range_sizes(bundle_id: str, size: int) -> None:
-    """A declared size outside 1 byte to 64 MiB is refused before any read.
+    """A declared size outside 1 byte to 256 MiB is refused before any read.
 
     Promised by ``_read_artifact`` bound check.
     """

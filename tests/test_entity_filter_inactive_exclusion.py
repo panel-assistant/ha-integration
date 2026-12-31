@@ -13,6 +13,11 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import (
+    entity_filter_manual,
+    entity_filter_retirement,
+    entity_filter_seed_schema,
+)
 from tests.test_entity_filter_documents import (
     WsFactory,
     _config,
@@ -80,7 +85,9 @@ async def _edit(
         "actor_id": "activating-admin",
         "authorize": _yes,
     } | changes
-    return await service.async_set_manual_mode(dashboard, entity_id, mode, **args)
+    return await service.manual.async_set_manual_mode(
+        dashboard, entity_id, mode, **args
+    )
 
 
 async def _activate(
@@ -88,10 +95,12 @@ async def _activate(
 ) -> dict[str, Any]:
     current = await service.async_get_document(dashboard)
     args: dict[str, Any] = {
-        "inactive_snapshot": documents.inactive_exclusion_snapshot(current, entity_id)
+        "inactive_snapshot": entity_filter_manual.inactive_exclusion_snapshot(
+            current, entity_id
+        )
     }
     async with service.lock:
-        confirmation = service.manual_exclusion_confirmation(current, entity_id)
+        confirmation = service.manual.manual_exclusion_confirmation(current, entity_id)
     if confirmation is not None:
         args["exclusion_confirmation"] = confirmation
     return await _edit(service, entity_id, dashboard=dashboard, **(args | changes))
@@ -128,14 +137,18 @@ async def test_activation_consumes_only_history_and_uses_current_admin_attributi
     assert after["revision"] == before["revision"] + removed_effective
     assert entity_id not in after["effective"]
     assert after == await _disk(hass)
-    with pytest.raises(documents.ManualEditError, match="conflict"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="conflict"):
         await _edit(
             restored,
             entity_id,
             edit_revision=before["edit_revision"],
-            inactive_snapshot=documents.inactive_exclusion_snapshot(before, entity_id),
+            inactive_snapshot=entity_filter_manual.inactive_exclusion_snapshot(
+                before, entity_id
+            ),
         )
-    with pytest.raises(documents.ManualEditError, match="inactive_exclusion_not_found"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="inactive_exclusion_not_found"
+    ):
         await _edit(restored, entity_id, inactive_snapshot="0" * 64)
 
 
@@ -150,13 +163,16 @@ async def test_ordinary_modes_preserve_history_until_explicit_activation(
         assert current == await _disk(hass)
     before = await restored.async_get_document("lovelace")
     with pytest.raises(
-        documents.ManualEditError, match="inactive_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="inactive_confirmation_required",
     ):
         await _edit(restored, "light.second")
     assert await restored.async_get_document("lovelace") == before
     assert await _disk(hass) == before
     # Historical admission does not turn ordinary unknown IDs into accepted edits.
-    with pytest.raises(documents.ManualEditError, match="unknown_entity"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="unknown_entity"
+    ):
         await _edit(restored, "sensor.unrecorded")
 
 
@@ -166,7 +182,7 @@ async def test_snapshot_binds_the_exact_persisted_dormant_row(
 ) -> None:
     restored = await _persist_history(hass, service, {"light.second": HISTORICAL})
     before = await restored.async_get_document("lovelace")
-    stale = documents.inactive_exclusion_snapshot(before, "light.second")
+    stale = entity_filter_manual.inactive_exclusion_snapshot(before, "light.second")
     updated = HISTORICAL | {
         changed_field: {
             "reason": "previously_served",
@@ -178,7 +194,8 @@ async def test_snapshot_binds_the_exact_persisted_dormant_row(
     current = await restored.async_get_document("lovelace")
     assert current["edit_revision"] == before["edit_revision"]
     with pytest.raises(
-        documents.ManualEditError, match="inactive_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="inactive_confirmation_required",
     ):
         await _edit(restored, "light.second", inactive_snapshot=stale)
     assert await restored.async_get_document("lovelace") == current
@@ -190,19 +207,23 @@ async def test_activation_requires_current_static_confirmation_and_source(
 ) -> None:
     restored = await _persist_history(hass, service, {"light.first": HISTORICAL})
     before = await restored.async_get_document("lovelace")
-    token = documents.inactive_exclusion_snapshot(before, "light.first")
+    token = entity_filter_manual.inactive_exclusion_snapshot(before, "light.first")
     with pytest.raises(
-        documents.ManualEditError, match="exclusion_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="exclusion_confirmation_required",
     ):
         await _edit(restored, "light.first", inactive_snapshot=token)
     with pytest.raises(
-        documents.ManualEditError, match="exclusion_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="exclusion_confirmation_required",
     ):
         await _activate(restored, "light.first", exclusion_confirmation="0" * 64)
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
     await _save(hass, _config("light.second"))
     await hass.async_block_till_done()
-    with pytest.raises(documents.ManualEditError, match="analysis_unavailable"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="analysis_unavailable"
+    ):
         await _activate(restored, "light.first")
     assert await restored.async_get_document("lovelace") == before
     assert await _disk(hass) == before
@@ -231,7 +252,7 @@ async def test_activation_rechecks_authority_after_await_before_consuming_histor
     code = (
         "unauthorized" if post_await_change == "permission" else "analysis_unavailable"
     )
-    with pytest.raises(documents.ManualEditError, match=code):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match=code):
         await _activate(restored, "light.second", authorize=changed_authority)
     assert await restored.async_get_document("lovelace") == before
     assert await _disk(hass) == before
@@ -264,7 +285,9 @@ async def test_failed_activation_keeps_dormant_intent_and_never_publishes(
 
             patch.setattr(storage, "write_utf8_file_atomic", replaced_by_previous)
         try:
-            with pytest.raises(documents.ManualEditError, match="storage_error"):
+            with pytest.raises(
+                entity_filter_seed_schema.ManualEditError, match="storage_error"
+            ):
                 await _activate(restored, "light.second")
             assert await restored.async_get_document("lovelace") == before
             assert await _disk(hass) == before
@@ -320,7 +343,7 @@ async def test_cancelled_activation_keeps_custody_until_consumption_is_confirmed
                     "light.second",
                     incarnation=before["incarnation"],
                     edit_revision=before["edit_revision"],
-                    inactive_snapshot=documents.inactive_exclusion_snapshot(
+                    inactive_snapshot=entity_filter_manual.inactive_exclusion_snapshot(
                         before, "light.second"
                     ),
                 )
@@ -330,7 +353,9 @@ async def test_cancelled_activation_keeps_custody_until_consumption_is_confirmed
             release.set()
             with pytest.raises(asyncio.CancelledError):
                 await asyncio.wait_for(first, 3)
-            with pytest.raises(documents.ManualEditError, match="conflict"):
+            with pytest.raises(
+                entity_filter_seed_schema.ManualEditError, match="conflict"
+            ):
                 await asyncio.wait_for(second, 3)
             current = await restored.async_get_document("lovelace")
             assert current["inactive_exclusions"] == {}
@@ -397,17 +422,19 @@ async def test_archive_recreation_and_pin_adoption_never_inherit_dormant_authori
     await _settle(hass)
     reloaded = await _reload(hass, restored)
     async with reloaded.lock:
-        archive = await reloaded.async_get_retired(dashboard, before["incarnation"])
+        archive = await reloaded.retirement.async_get_retired(
+            dashboard, before["incarnation"]
+        )
     assert archive["inactive_exclusions"] == before["inactive_exclusions"]
     await _create_dashboard(hass, client, dashboard, "light.first")
     await _settle(hass)
     current = await reloaded.async_get_document(dashboard)
     assert current["incarnation"] != before["incarnation"]
     assert current.get("inactive_exclusions", {}) == {}
-    await reloaded.async_adopt_retired_pins(
+    await reloaded.retirement.async_adopt_retired_pins(
         dashboard,
         archive["incarnation"],
-        retired_snapshot=documents.retired_snapshot(archive),
+        retired_snapshot=entity_filter_retirement.retired_snapshot(archive),
         incarnation=current["incarnation"],
         edit_revision=current["edit_revision"],
         actor_id="adopting-admin",
@@ -417,7 +444,7 @@ async def test_archive_recreation_and_pin_adoption_never_inherit_dormant_authori
     assert adopted["pins"] == ["light.second"]
     assert adopted.get("inactive_exclusions", {}) == {}
     async with reloaded.lock:
-        assert archive == await reloaded.async_get_retired(
+        assert archive == await reloaded.retirement.async_get_retired(
             dashboard, before["incarnation"]
         )
 

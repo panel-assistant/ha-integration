@@ -59,6 +59,9 @@ test('each row\'s chip is only its reported state and its menu only its stored a
     panel('garage','Garage',{state:'unassigned',desired_ref:null,applied_ref:null}),
     panel('attic','Attic',{...current(),state:'refused',applied_ref:ref('b')}),
     panel('loft','Loft',{...current(),state:'pending',applied_ref:ref('b')}),
+    {...panel('cellar','Cellar',{...current(),state:'rejected',applied_ref:ref('b')}),online:false},
+    {...panel('study','Study',{...current(),state:'rolled_back',applied_ref:ref('b')}),online:false},
+    panel('barn','Barn',{...current(),state:'error',applied_ref:ref('b')}),
   ],[{scope:'panel',target:'porch',key:custom.key},{scope:'panel',target:'den',key:supplied.key}]);
   const table=[
     // title, chip, tone, note, Send again, stored menu value
@@ -67,19 +70,26 @@ test('each row\'s chip is only its reported state and its menu only its stored a
     ['Den',M.offlineShort,'wait',M.updatesOnReconnect,false,supplied.key],
     ['Porch',M.stateUnsupported,'bad','',false,custom.key],
     ['Garage',M.stateRunning,'','',false,''],
-    ['Attic',M.stateRefused,'bad',M.keptLastWorking,true,''],
+    ['Attic',M.stateRefused,'bad','',true,''],
     ['Loft',M.statePending,'wait','',false,''],
+    // A panel that turned the profile down is not sent it again when it reconnects.
+    ['Cellar',M.offlineShort,'wait',M.stateRejected,false,''],
+    ['Study',M.offlineShort,'wait',M.stateRolledBack,false,''],
+    // A failed update does not show which profile the panel kept.
+    ['Barn',M.stateError,'bad','',true,''],
   ];
   for(const [title,chip,tone,note,again,value] of table) {
     const shown=chipOf($,title);
     assert.equal(shown.textContent,chip,`${title} chip`);
     assert.equal(shown.className,`pr-chip${tone?` ${tone}`:''}`,`${title} tone`);
-    assert.equal(note?text(rowOf($,title)).includes(note):![M.updatesOnReconnect,M.keptLastWorking].some(n=>text(rowOf($,title)).includes(n)),true,`${title} note`);
+    const notes=[M.updatesOnReconnect,M.stateRejected,M.stateRolledBack,'last working profile'];
+    const words=text(rowOf($,title));
+    assert.equal(note?words.includes(note)&&(note===M.updatesOnReconnect||!words.includes(M.updatesOnReconnect)):!notes.some(n=>words.includes(n)),true,`${title} note`);
     assert.equal(!!againOf($,title),again,`${title} Send again`);
     assert.equal(menuOf($,title).value,value,`${title} menu shows the stored assignment, not what runs`);
   }
-  assert.equal($('#pr-panels-count').textContent,'7 panels');
-  assert.match($('#pr-panels-attention').textContent,/2 need attention · 1 offline/);
+  assert.equal($('#pr-panels-count').textContent,'10 panels');
+  assert.match($('#pr-panels-attention').textContent,/3 need attention · 3 offline/);
   assert.equal(hass.ws.some(m=>!['list','get','panel','desired','schema','report'].includes(m.action)),false,'drawing the rows writes nothing');
 });
 
@@ -110,7 +120,7 @@ test('a missing active profile or a failed fresh read leaves an earlier receipt 
 
 test('fresh activation phases and errors show over an earlier matching receipt',async()=>{
   for(const prior of ['current','applied'])for(const [phase,chip,error,again] of [
-    ['pending',M.statePending],['applying',M.stateApplying],['rolled_back',M.stateRolledBack,undefined,true],
+    ['pending',M.statePending],['applying',M.stateApplying],['rolled_back',M.stateRolledBack],
     [undefined,M.stateUnknown],['active',M.stateError,'Profile transfer refused',true],
   ]) {
     const {$,state,bump}=await open([panel('kitchen','Kitchen',{...current(),state:prior})]);

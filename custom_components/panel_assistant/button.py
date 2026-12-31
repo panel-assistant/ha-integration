@@ -6,12 +6,14 @@ from homeassistant.components.button import ButtonDeviceClass, ButtonEntity
 from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import HaPaneldConfigEntry
 from .const import DOMAIN
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
+from .panel_operations import restart_app_blocked, signal_panel_operation
 from .repairs_removal import async_request_removal
+from .runtime import HaPaneldConfigEntry
 
 
 async def async_setup_entry(
@@ -28,6 +30,31 @@ async def async_setup_entry(
 
 class NativeButton(NativeEntity, ButtonEntity):
     """A panel action, such as reloading the dashboard."""
+
+    async def async_added_to_hass(self) -> None:
+        """Refresh the restart button when an install starts or ends."""
+        await super().async_added_to_hass()
+        if self._channel == "restart_app":
+            self.async_on_remove(
+                async_dispatcher_connect(
+                    self.hass, signal_panel_operation(self._entry_id), self._refresh
+                )
+            )
+            entry = self.hass.config_entries.async_get_entry(self._entry_id)
+            if entry is not None:
+                self.async_on_remove(
+                    entry.runtime_data.update_coordinator.async_add_listener(
+                        self._refresh
+                    )
+                )
+
+    @property
+    def available(self) -> bool:
+        """Keep other controls available while an install owns the panel."""
+        return super().available and (
+            self._channel != "restart_app"
+            or not restart_app_blocked(self.hass, self._entry_id)
+        )
 
     @property
     def device_class(self) -> ButtonDeviceClass | None:

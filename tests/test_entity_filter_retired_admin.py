@@ -120,7 +120,7 @@ async def test_get_snapshot_binds_unseen_archive_fields_and_pins(
 ) -> None:
     client, service, archive = await _retired(hass, hass_ws_client, monkeypatch)
     first = await _success(client, "get", **_source(archive), limit=1)
-    row = service.retired[0]
+    row = service.retirement.retired[0]
     store = Store[dict[str, Any]](hass, 1, row["storage_key"])
     changed = await store.async_load()
     changed["pins"].append("switch.unseen_historical")
@@ -244,7 +244,7 @@ async def test_auth_and_disconnect_during_archive_read_prevent_adoption(
     before = await service.async_get_document(_DASHBOARD)
     entered, release = asyncio.Event(), asyncio.Event()
     load = Store.async_load
-    archive_key = service.retired[0]["storage_key"]
+    archive_key = service.retirement.retired[0]["storage_key"]
 
     async def paused(store: Any) -> Any:
         if store.key == archive_key:

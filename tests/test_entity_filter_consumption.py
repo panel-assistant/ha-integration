@@ -26,13 +26,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.entity_filter_delivery import _apply_payload
 from custom_components.panel_assistant.entity_filter_documents import (
     async_setup_filter_documents,
-    storage_key,
 )
 from custom_components.panel_assistant.entity_filter_runtime import (
     async_select_filter_runtime,
 )
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
 from custom_components.panel_assistant.entity_filter_source import source_identity
+from custom_components.panel_assistant.entity_filter_store import storage_key
 from custom_components.panel_assistant.entity_filter_transport import (
     async_setup_native_filter_transport,
 )

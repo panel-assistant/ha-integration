@@ -35,10 +35,10 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
       if (path.endsWith('/handover')) { calls.push(JSON.parse(init.body)); return json({ outcome: 'handed_over' }); }
       return path.endsWith('/apk') ? new Response('apk') : json(metadata);
     } }, 'https://installer.example/', { windowObject: { crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
-      addEventListener(_, fn) { parentListeners.add(fn); }, removeEventListener(_, fn) { parentListeners.delete(fn); },
+      addEventListener(type, fn) { if (type === 'message') parentListeners.add(fn); }, removeEventListener(_, fn) { parentListeners.delete(fn); },
       open(url) { installerUrl = new URL(url); return child; } } });
     const nonce = new URLSearchParams(installerUrl.hash.slice(1)).get('nonce');
-    opener.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 });
+    opener.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1, rendererAdmit: 1 });
     const tick = () => new Promise(resolve => setImmediate(resolve));
     await tick(); await tick();
     opener.postMessage({ type: 'ha-paneld/usb-verified', nonce }); await handle.completion;
@@ -65,7 +65,10 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
     globalThis.adb = { disconnected: new Promise(() => {}), close() {}, async createSocket(command) {
       const n = command.match(/BEGIN:([a-f0-9]{32})/)?.[1];
       if (!n) { opened.push(command); assert.equal(command, 'tcp:' + port + '\\0'); return socket('HTTP/1.1 200 OK\\r\\nContent-Length: ' + health.length + '\\r\\n\\r\\n' + health); }
-      if (command.includes('HAPANELD_ADDR_BEGIN')) return socket('HAPANELD_ADDR_BEGIN:' + n + '\\n2: wlan0 inet 192.168.1.70/24 brd 192.168.1.255 scope global wlan0\\nHAPANELD_ADDR_END:' + n + '\\n');
+      if (command.includes('HAPANELD_ADDR_BEGIN')) {
+        const addrSection = (name, value) => ['HAPANELD_ADDR_' + name + '_BEGIN:' + n, ...(value ? [value] : []), 'HAPANELD_ADDR_' + name + '_END:' + n + ':0'];
+        return socket(['HAPANELD_ADDR_BEGIN:' + n, ...addrSection('IPV4', '2: wlan0 inet 192.168.1.70/24 brd 192.168.1.255 scope global wlan0'), ...addrSection('IPV6', ''), 'HAPANELD_ADDR_END:' + n, ''].join('\\n'));
+      }
       const step = command.match(/HAPANELD_([A-Z]+)_BEGIN/)[1];
       const section = (name, value) => ['HAPANELD_' + step + '_' + name + '_BEGIN:' + n, value, 'HAPANELD_' + step + '_' + name + '_END:' + n + ':0'];
       let lines;
@@ -85,7 +88,7 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
       'install-controller.mjs': 'export function createInstallController({ ports }) { return { preview: async () => ({ receipt: null }), install: async () => { const release = await ports.authenticate(); const state = await ports.inspect({ phase: "launching", target: globalThis.target }, release); if (!state.healthy) throw new Error("not healthy"); return { receipt: { id: "a".repeat(32) }, adopted: true, permissions: {} }; }, completeSetup: async () => ({}) }; }',
       'webview.mjs': 'export const provisionUsbWebView = async () => ({ outcome: "already_current" });',
       'panel-assistant-adb.mjs': 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => "already_on";',
-      'release-handoff.mjs': 'export { handoffOptions, handOverThenOpen, requestSetupHandover, requestWebViewAdmission } from ' + ${JSON.stringify(JSON.stringify(actual))} + '; export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: globalThis.release, authenticate: async () => globalThis.release }) });',
+      'release-handoff.mjs': 'export { clearSavedWifi, handoffOptions, handOverThenOpen, requestSavedWifi, requestSetupHandover, requestWebViewAdmission, requestWebViewMirror, saveSavedWifi } from ' + ${JSON.stringify(JSON.stringify(actual))} + '; export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: globalThis.release, authenticate: async () => globalThis.release }) });',
     };
     registerHooks({ resolve(specifier, context, next) { if (Object.hasOwn(stubs, specifier)) return { url: 'stub:' + specifier, shortCircuit: true }; return next(specifier, context); },
       load(url, context, next) { if (url.startsWith('stub:')) return { format: 'module', source: stubs[url.slice(5)], shortCircuit: true }; const name = url.split('/').at(-1); if (Object.hasOwn(stubs, name)) return { format: 'module', source: stubs[name], shortCircuit: true }; return next(url, context); } });

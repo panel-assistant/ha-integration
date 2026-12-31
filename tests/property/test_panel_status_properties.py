@@ -14,7 +14,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.foreign_ha import foreign_ha_issue_id
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
 from custom_components.panel_assistant.panel_status import panel_status
 
 reasons = st.text(min_size=1, max_size=20)

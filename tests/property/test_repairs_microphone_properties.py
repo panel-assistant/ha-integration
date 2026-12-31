@@ -18,6 +18,8 @@ from custom_components.panel_assistant import repairs_microphone as rm
 from custom_components.panel_assistant.const import DOMAIN, help_url
 from custom_components.panel_assistant.voice import MicrophoneCheck, VoiceConfiguration
 
+from ..patch_bindings import patch_everywhere
+
 entry_ids = st.text(
     alphabet=st.characters(
         codec="ascii", exclude_characters="/", categories=("L", "N")
@@ -56,8 +58,8 @@ def _run(entry_id: str, enabled: bool, microphone: MicrophoneCheck | None):
     with (
         patch.object(rm.ir, "async_create_issue", registry.create),
         patch.object(rm.ir, "async_delete_issue", registry.delete),
-        patch(
-            "custom_components.panel_assistant.device.panel_display_name",
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.panel_display_name",
             lambda hass, entry: "Panel",
         ),
     ):

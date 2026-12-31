@@ -8,7 +8,8 @@ import socket
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .client import InvalidAddressError, PanelAddress, normalize_address
+from .client import PanelAddress, normalize_address
+from .client_errors import InvalidAddressError
 from .install_network import PinnedPanelTarget, is_allowed_install_address
 from .install_receipt import (
     InstallArtifact,

@@ -2,6 +2,8 @@ name: Hassfest
 
 on:
   push:
+    branches: [main, "release/**"]
+    tags: ["**"]
   pull_request:
   schedule:
     - cron: "0 0 * * *"
@@ -9,12 +11,12 @@ on:
 
 permissions: {}
 
-# Branch and PR updates supersede their predecessors. Main checks belong to a
+# Branch and PR updates supersede their predecessors. Release checks belong to a
 # commit, so later pushes cannot evict a release cut even while it is pending.
 # Tags, manual trials and schedules each retain their own independent run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha || (github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))) && 'latest' || github.run_id }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && github.sha || (github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))) && 'latest' || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') }}
 
 jobs:
   validate:
@@ -30,7 +32,7 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/already_passed.sh
+        run: python3 .github/scripts/release_checks.py
       - name: Run Hassfest
         if: steps.gate.outputs.run == 'true'
         uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master

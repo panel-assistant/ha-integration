@@ -24,11 +24,9 @@ from homeassistant.setup import async_setup_component
 from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.profile_convergence import ProfileConvergence
-from custom_components.panel_assistant.profile_library import (
-    DATA_PROFILES,
-    ProfileLibrary,
-)
+from custom_components.panel_assistant.profile_library import ProfileLibrary
 from custom_components.panel_assistant.repairs_webview import async_update_webview
+from custom_components.panel_assistant.runtime import DATA_PROFILES
 from custom_components.panel_assistant.status import parse_status_response
 from custom_components.panel_assistant.update import (
     WEBVIEW_ONLY_SUFFIX,
@@ -902,6 +900,7 @@ provisioning:
     assert [call.args[2] for call in manage.await_args_list] == ["webview.observe"]
 
 
+@pytest.mark.parametrize("profile_id", ["tpa10", "smt1019"])
 async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_builds(
     hass: HomeAssistant,
     entry: Any,
@@ -910,8 +909,13 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
     hass_client: Any,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
+    profile_id: str,
 ) -> None:
-    """v1.0.8 panels stay unsupported instead of rejected until 1.1.0-rc1."""
+    """v1.0.8 panels stay unsupported instead of rejected until 1.1.0-rc1.
+
+    tpa10 also lists renderers, which older builds cannot read; smt1019 is
+    held back by its minimum app version alone.
+    """
     from copy import deepcopy
 
     from custom_components.panel_assistant.device_profiles import (
@@ -928,12 +932,12 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
         await existing.async_stop()
     library = await async_get_profile_library(hass)
 
-    stock_tpa10 = next(
+    stock = next(
         library.get(p["key"])
         for p in library.view()["profiles"]
-        if p["ref"]["id"] == "tpa10"
+        if p["ref"]["id"] == profile_id
     )
-    older_ref = {"id": "tpa10", "revision": "1" * 64}
+    older_ref = {"id": profile_id, "revision": "1" * 64}
     older_summary = {
         "ref": older_ref,
         "origin": "bundled",
@@ -972,10 +976,11 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
         status = library.convergence(entry.entry_id)
         assert status["state"] == "unsupported"
         assert status["source"] == "supplied"
-        assert status["desired_ref"] == stock_tpa10["ref"]
+        assert status["desired_ref"] == stock["ref"]
         assert native.applies == []
 
-        # Once upgraded to 1.1.0-rc1 and reconnected, convergence applies cleanly.
+        # Once upgraded to the required core version, convergence applies cleanly.
+        required_version = "1.1.0-rc2" if profile_id == "tpa10" else "1.1.0-rc1"
         await v108_panel.ws.close()
         upgraded_panel = await _connect_panel(
             hass,
@@ -987,22 +992,26 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
             hass_read_only_access_token,
             {
                 **HELLO,
-                "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 93280},
+                "app": {
+                    **HELLO["app"],
+                    "version": required_version,
+                    "version_code": 93280,
+                },
                 "managed_profiles": {"version": 1},
             },
         )
         native.serve(upgraded_panel)
 
-        async def apply_tpa10(event: dict[str, Any]) -> dict[str, Any]:
+        async def apply_stock(event: dict[str, Any]) -> dict[str, Any]:
             args = deepcopy(event["args"])
             native.applies.append(args)
             native.receipt = {
                 key: args[key] for key in ("assignment_id", "intent_id", "sequence")
             }
-            native.receipt.update(ref=stock_tpa10["ref"], state="applied")
-            native.status["selection"] = {"mode": "pinned", "ref": stock_tpa10["ref"]}
+            native.receipt.update(ref=stock["ref"], state="applied")
+            native.status["selection"] = {"mode": "pinned", "ref": stock["ref"]}
             native.status["active"] = {
-                "ref": stock_tpa10["ref"],
+                "ref": stock["ref"],
                 "origin": "imported",
                 "compatible": True,
                 "matches_this_device": True,
@@ -1010,11 +1019,11 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
             native.status["activation"] = {"state": "active"}
             return native.result()
 
-        upgraded_panel.answers["profiles.managed_apply"] = apply_tpa10
+        upgraded_panel.answers["profiles.managed_apply"] = apply_stock
         worker.changed(entry.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
         assert len(native.applies) == 1
-        assert native.applies[0]["body"] == stock_tpa10["yaml"]
+        assert native.applies[0]["body"] == stock["yaml"]
         assert library.convergence(entry.entry_id)["state"] == "applied"
     finally:
         await worker.async_stop()
@@ -1420,8 +1429,10 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const haListeners = new Set(), popupListeners = new Set();
 const legacyCalls = [], legacyMessages = [];
 let openedUrl;
+let closes = 0;
 const child = {{
   closed: false,
+  close() {{ closes++; }},
   postMessage(data) {{
     legacyMessages.push(data);
     for (const fn of [...popupListeners]) {{
@@ -1439,7 +1450,7 @@ const openerProxy = {{
 }};
 const haWindow = {{
   crypto: webcrypto, location: {{ origin: 'http://ha.example:8123' }},
-  addEventListener: (_, fn) => haListeners.add(fn),
+  addEventListener: (type, fn) => {{ if (type === 'message') haListeners.add(fn); }},
   removeEventListener: (_, fn) => haListeners.delete(fn),
   open: url => {{ openedUrl = new URL(url); return child; }},
 }};
@@ -1459,7 +1470,11 @@ let legacyCode = null;
 try {{ await legacy.completion; }} catch (e) {{ legacyCode = e.code; }}
 assert.equal(legacyCode, 'unavailable');
 assert.equal(legacyCalls.length, 0);
-assert.equal(legacyMessages.length, 0);
+assert.deepEqual(
+  legacyMessages.map(({{ type, code }}) => [type, code]),
+  [['ha-paneld/usb-stopped', 'unavailable']],
+);
+assert.equal(closes, 1);
 
 // 2) Gate-capable popup at PUBLISHED_INSTALLER_ROOT: WebView 156 refused.
 const capableCalls = [];
@@ -1476,8 +1491,8 @@ const capable = startReleaseHandoff(
 );
 const popupWindow = {{
   isSecureContext: true, crypto: webcrypto, opener: openerProxy,
-  location: {{ hash: openedUrl.hash }},
-  addEventListener: (_, fn) => popupListeners.add(fn),
+  location: {{ search: openedUrl.search, hash: openedUrl.hash }},
+  addEventListener: (type, fn) => {{ if (type === 'message') popupListeners.add(fn); }},
   removeEventListener: (_, fn) => popupListeners.delete(fn),
 }};
 const receiver = receiveReleaseHandoff({{
@@ -1485,9 +1500,7 @@ const receiver = receiveReleaseHandoff({{
   options: handoffOptions(openedUrl.hash),
 }});
 receiver.completion.catch(() => {{}});
-// receiveReleaseHandoff already sent usb-ready with webviewAdmit: 1 synchronously;
-// stop receiver before dummy-signature verification posts usb-error.
-receiver.cancel();
+receiver.cancel(); // Stop after usb-ready, before checking the dummy signature.
 await tick(); await tick();
 const capableNonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
 openerProxy.postMessage({{ type: 'ha-paneld/usb-verified', nonce: capableNonce }});
@@ -1550,7 +1563,7 @@ async def test_usb_webview_admit_enforces_panel_scoped_policy_by_identity(
     from custom_components.panel_assistant.browser_delivery import (
         async_register_browser_delivery,
     )
-    from custom_components.panel_assistant.identity import CONF_LEGACY_DID
+    from custom_components.panel_assistant.identity_records import CONF_LEGACY_DID
 
     assert await async_setup_component(hass, "http", {})
     async_register_browser_delivery(hass)
@@ -1742,13 +1755,13 @@ const openerProxy = {{
 }};
 const haWindow = {{
   crypto: webcrypto, location: {{ origin: 'http://ha.example:8123' }},
-  addEventListener: (_, fn) => haListeners.add(fn),
+  addEventListener: (type, fn) => {{ if (type === 'message') haListeners.add(fn); }},
   removeEventListener: (_, fn) => haListeners.delete(fn),
   open: url => {{ openedUrl = new URL(url); return child; }},
 }};
 const popupWindow = {{
   crypto: webcrypto, opener: openerProxy,
-  addEventListener: (_, fn) => popupListeners.add(fn),
+  addEventListener: (type, fn) => {{ if (type === 'message') popupListeners.add(fn); }},
   removeEventListener: (_, fn) => popupListeners.delete(fn),
 }};
 const responses = [jsonResp(metadata), new Response('apk'), jsonResp(directBody)];
@@ -1763,7 +1776,9 @@ const handoff = startReleaseHandoff(
   {{ windowObject: haWindow }},
 );
 const nonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
-openerProxy.postMessage({{ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 }});
+openerProxy.postMessage({{
+  type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1, rendererAdmit: 1,
+}});
 await tick(); await tick();
 openerProxy.postMessage({{ type: 'ha-paneld/usb-verified', nonce }});
 await handoff.completion;

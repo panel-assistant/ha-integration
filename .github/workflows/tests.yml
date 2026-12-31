@@ -2,18 +2,23 @@ name: Python tests
 
 on:
   push:
+    branches: [main, "release/**"]
+    tags: ["**"]
   pull_request:
   workflow_dispatch:
+  # Runs only the "next" jobs, after Home Assistant's own nightly build.
+  schedule:
+    - cron: "41 3 * * *"
 
 permissions:
   contents: read
 
-# Branch and PR updates supersede their predecessors. Main checks belong to a
+# Branch and PR updates supersede their predecessors. Release checks belong to a
 # commit, so later pushes cannot evict a release cut even while it is pending.
 # Tags, manual trials and schedules each retain their own independent run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha || (github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))) && 'latest' || github.run_id }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && github.sha || (github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))) && 'latest' || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') }}
 
 env:
   PYTHON_VERSION: "3.14.2"
@@ -22,9 +27,11 @@ env:
   VENV: /home/runner/ci-venv
 
 jobs:
-  # A release tag points at a commit main has already tested; this decides
-  # whether the matrix has anything left to prove.
+  # A release tag points at a commit a branch has already tested; this decides
+  # whether the matrix has anything left to prove. Non-tag runs skip this job
+  # so pushes and pull requests do not wait for a runner just to emit run=true.
   gate:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -41,12 +48,12 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/already_passed.sh
+        run: python3 .github/scripts/release_checks.py
 
   tests:
     name: Home Assistant ${{ matrix.home-assistant }} · ${{ matrix.shard }}/12
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (!startsWith(github.ref, 'refs/tags/') || needs.gate.outputs.run == 'true') }}
     # Pushes and manual runs made by a person use Blacksmith while the Actions variable CI_RUNNER is
     # blacksmith; pull requests, schedules and anything a bot starts stay GitHub-hosted.
     runs-on: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !endsWith(github.actor, '[bot]') && !endsWith(github.triggering_actor, '[bot]') && vars.CI_RUNNER == 'blacksmith' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
@@ -141,7 +148,7 @@ jobs:
   core:
     name: Real Core ${{ matrix.home-assistant }}
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (!startsWith(github.ref, 'refs/tags/') || needs.gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -202,12 +209,72 @@ jobs:
           --expected-sha "$(git rev-parse HEAD)"
           --expected-home-assistant-version "${{ matrix.home-assistant }}"
 
+  # Home Assistant's next version, tested before owners get it: the newest beta,
+  # or the development branch when no beta is out. Scheduled only, so an
+  # unfinished Home Assistant never delays or blocks a push or a release.
+  next-version:
+    name: Find the next Home Assistant
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      fixture: ${{ steps.next.outputs.fixture }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Find the newest beta or development build
+        id: next
+        run: python3 .github/scripts/next_core.py
+
+  next:
+    name: Next Home Assistant · ${{ matrix.part }}
+    needs: next-version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      # Leaves runners free for a push that arrives meanwhile.
+      max-parallel: 4
+      matrix:
+        part: ["1/12", "2/12", "3/12", "4/12", "5/12", "6/12", "7/12", "8/12", "9/12", "10/12", "11/12", "12/12", "real Core"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Never cached: the build changes every night, and each saved copy would
+      # push out the environments that pushes restore.
+      - name: Build the test environment
+        env:
+          FIXTURE: ${{ needs.next-version.outputs.fixture }}
+        run: .github/scripts/build_test_env.sh
+      - name: Use the test environment
+        run: echo "$VENV/bin" >> "$GITHUB_PATH"
+      - name: Verify test environment
+        run: |
+          python -m pip check
+          python -m pip list | grep -i homeassistant
+      - name: Run tests
+        if: matrix.part != 'real Core'
+        run: python -m pytest -n auto --timeout=300 --shard ${{ matrix.part }}
+      - name: Prove restart and replay safety in real Core processes
+        if: matrix.part == 'real Core'
+        run: >-
+          python tests/runtime/core_negative_harness.py
+          --hass "$(command -v hass)"
+          --expected-sha "$(git rev-parse HEAD)"
+          --expected-home-assistant-version "$(hass --version)"
+
   # Warns, never fails, when this push to main has taken longer than the
   # workflow's budget in .github/ci-budget.json, so a slowdown shows on the push
   # that caused it rather than in the next weekly check. GitHub-hosted on purpose.
   budget:
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: [gate, tests, core]
+    needs: [gate, tests, core, next-version, next]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

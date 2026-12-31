@@ -5,6 +5,7 @@ command and panel hellos on the Home Assistant WebSocket.
 """
 
 import asyncio
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -14,11 +15,13 @@ from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.gestures import DEFAULTS
-from custom_components.panel_assistant.panel_logs import async_get_log_router
+from custom_components.panel_assistant.runtime import (
+    async_get_log_router,
+    async_get_shared_settings,
+)
 from custom_components.panel_assistant.shared_settings import (
     STORAGE_KEY,
     SharedSettings,
-    async_get_shared_settings,
 )
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
@@ -142,12 +145,15 @@ async def _set_policy(
     await _settle(hass)
 
 
+@pytest.mark.parametrize("full_disk", [False, True])
 async def test_one_change_reaches_two_panels_with_one_revision_each(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     hass_read_only_user: Any,
+    fill_disk: Callable[[str], None],
+    full_disk: bool,
 ) -> None:
     other = await _second_entry(hass, hass_read_only_user.id)
     alpha = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
@@ -159,6 +165,8 @@ async def test_one_change_reaches_two_panels_with_one_revision_each(
     assert [e["args"]["revision"] for e in alpha.applies] == [1]
     assert [e["args"]["revision"] for e in beta.applies] == [1]
 
+    if full_disk:
+        fill_disk(STORAGE_KEY)
     await _set_policy(hass, hass_ws_client, app_level=4, system_level=3)
 
     assert shared.revision == 2
@@ -396,7 +404,7 @@ async def test_a_failed_migration_write_keeps_the_old_policy(
     hass_storage: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Home Assistant logs a failed Store write and carries on; nothing is lost."""
+    """Setup carries on with the owner's policy, and a later start migrates it."""
     write = Store._async_write_data
 
     async def refuse_new_store(self: Store, data: dict[str, Any]) -> None:

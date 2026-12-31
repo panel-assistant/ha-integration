@@ -7,15 +7,17 @@ Assistant. The search Add integration makes is the same as without it.
 """
 
 import asyncio
+from collections.abc import Callable
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -66,14 +68,18 @@ def _known_panels(hass: HomeAssistant, adb_open: SimpleNamespace) -> None:
 
 
 async def _start(hass: HomeAssistant, *, entry: bool = False, user_id: str = "") -> Any:
-    """Start Home Assistant with Panel Assistant set up, as a restart does."""
+    """Start Home Assistant with one panel, as a restart does.
+
+    Unless a test needs that panel loaded, it is one still waiting to load.
+    """
     hass.set_state(CoreState.not_running)
-    loaded = None
     if entry:
         loaded = await _load(hass, user_id)
     else:
         assert await async_setup_component(hass, DOMAIN, {})
         await hass.async_block_till_done()
+        loaded = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.SETUP_RETRY)
+        loaded.add_to_hass(hass)
     hass.set_state(CoreState.running)
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done(wait_background_tasks=True)
@@ -102,10 +108,9 @@ def clock(hass: HomeAssistant, freezer: Any) -> _Clock:
 
 
 async def test_search_waits_past_startup_then_offers_the_known_panels(
-    hass: HomeAssistant, hass_storage, adb_open: SimpleNamespace, lag, clock
+    hass: HomeAssistant, adb_open: SimpleNamespace, lag, clock
 ) -> None:
-    """Nothing is contacted while Home Assistant starts or for the delay after."""
-    _owner_chose(hass_storage, True)
+    """On for an owner who never chose, but not during start or the delay after."""
     _known_panels(hass, adb_open)
 
     await _start(hass)
@@ -160,10 +165,11 @@ async def test_search_gives_up_when_home_assistant_stays_busy(
     assert adb_open.asked == []
 
 
-async def test_search_is_off_unless_the_owner_turns_it_on(
-    hass: HomeAssistant, adb_open: SimpleNamespace, lag, clock
+async def test_search_stays_off_for_an_owner_who_turned_it_off(
+    hass: HomeAssistant, hass_storage, adb_open: SimpleNamespace, lag, clock
 ) -> None:
-    """Off by default while Panel Assistant awaits the HACS default list."""
+    """The stored choice outlives a restart and wins over the default."""
+    _owner_chose(hass_storage, False)
     _known_panels(hass, adb_open)
 
     await _start(hass)
@@ -195,6 +201,42 @@ async def test_unloading_panel_assistant_stops_the_waiting_search(
     assert adb_open.asked == []
 
 
+@pytest.mark.parametrize("gone", ["kept", "removed", "disabled"])
+async def test_search_needs_a_panel_that_is_still_wanted(
+    hass: HomeAssistant, hass_storage, adb_open: SimpleNamespace, lag, clock, gone: str
+) -> None:
+    """A panel that never loaded has no unload, so its removal is seen when due."""
+    _owner_chose(hass_storage, True)
+    _known_panels(hass, adb_open)
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.panel_assistant.async_setup_entry",
+        AsyncMock(side_effect=ConfigEntryNotReady),
+    ):
+        hass.set_state(CoreState.not_running)
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.SETUP_RETRY
+        hass.set_state(CoreState.running)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await clock.advance(START_DELAY / 2)
+
+        if gone == "removed":
+            await hass.config_entries.async_remove(entry.entry_id)
+        elif gone == "disabled":
+            await hass.config_entries.async_set_disabled_by(
+                entry.entry_id, ConfigEntryDisabler.USER
+            )
+        await clock.advance(START_DELAY)
+
+    if gone == "kept":
+        assert sorted(adb_open.asked) == ["192.168.1.11", "192.168.1.30"]
+    else:
+        assert adb_open.asked == []
+
+
 async def test_a_reload_keeps_the_wait_counted_from_start(
     hass: HomeAssistant,
     hass_storage,
@@ -210,10 +252,8 @@ async def test_a_reload_keeps_the_wait_counted_from_start(
     await clock.advance(START_DELAY / 2)
 
     assert await hass.config_entries.async_unload(entry.entry_id)
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     from .test_availability import HEALTH, STATUS
 
@@ -326,10 +366,8 @@ async def test_search_skips_added_panels_and_runs_once(
     clock,
 ) -> None:
     """An added panel's address is never contacted; one search per start."""
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     _owner_chose(hass_storage, True)
     _known_panels(hass, adb_open)
@@ -369,7 +407,7 @@ async def test_search_skips_added_panels_and_runs_once(
     assert lag.await_count == 1
 
 
-async def test_owner_turns_the_search_on_and_off(
+async def test_owner_turns_the_search_off_and_on(
     hass: HomeAssistant,
     hass_ws_client,
     hass_storage,
@@ -377,46 +415,58 @@ async def test_owner_turns_the_search_on_and_off(
     lag,
     clock,
 ) -> None:
+    """On with nothing stored; turning it off cancels the wait and is kept."""
     _known_panels(hass, adb_open)
     await _start(hass)
     client = await hass_ws_client(hass)
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/known_panel_search"})
     assert (await client.receive_json())["result"] == {
-        "enabled": False,
-        "default": False,
+        "enabled": True,
+        "default": True,
     }
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
+    )
+    assert (await client.receive_json())["result"]["enabled"] is False
+    assert hass_storage[STORAGE_KEY]["data"] == {"enabled": False}
+    await clock.advance(START_DELAY * 2)
+    lag.assert_not_called()
+    assert adb_open.asked == []
+
     await client.send_json_auto_id(
         {"type": f"{DOMAIN}/known_panel_search/set", "enabled": True}
     )
     assert (await client.receive_json())["result"]["enabled"] is True
     assert hass_storage[STORAGE_KEY]["data"] == {"enabled": True}
     # Turned on after the delay passed: it looks once Home Assistant is idle.
-    await clock.advance(START_DELAY)
+    await clock.advance(1)
     assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
 
 
-async def test_turning_the_search_off_cancels_its_wait(
+async def test_a_choice_that_cannot_be_saved_is_refused_and_changes_nothing(
     hass: HomeAssistant,
     hass_ws_client,
     hass_storage,
     adb_open: SimpleNamespace,
     lag,
     clock,
+    fill_disk: Callable[[str], None],
 ) -> None:
     _owner_chose(hass_storage, True)
     _known_panels(hass, adb_open)
     await _start(hass)
     client = await hass_ws_client(hass)
+    fill_disk(STORAGE_KEY)
 
     await client.send_json_auto_id(
         {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
     )
-    assert (await client.receive_json())["result"]["enabled"] is False
-    await clock.advance(START_DELAY * 2)
-
-    lag.assert_not_called()
-    assert adb_open.asked == []
+    assert (await client.receive_json())["success"] is False
+    await client.send_json_auto_id({"type": f"{DOMAIN}/known_panel_search"})
+    assert (await client.receive_json())["result"]["enabled"] is True
+    await clock.advance(START_DELAY)
+    assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
 
 
 def _probe_held(lag: AsyncMock, result: float) -> tuple[asyncio.Event, asyncio.Event]:
@@ -446,10 +496,8 @@ async def test_stopping_while_the_idle_probe_runs_stops_the_search(
     measured: float,
 ) -> None:
     """A stop that lands during the busy test leaves nothing to search or retry."""
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     _owner_chose(hass_storage, True)
     _known_panels(hass, adb_open)

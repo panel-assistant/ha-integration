@@ -10,6 +10,7 @@ from pathlib import Path
 
 from homeassistant.core import HomeAssistant
 
+from .browser_delivery import DATA_BROWSER_DELIVERY
 from .const import DOMAIN
 from .install_artifacts import (
     ArtifactCustodyError,
@@ -41,11 +42,15 @@ def sweep_artifact_cache(hass: HomeAssistant) -> None:
     """
     cache = Path(hass.config.path(".cache", DOMAIN))
     storage = Path(hass.config.path(".storage"))
-    for directory in (
+    custody = [
         storage / f"{DOMAIN}.install_artifacts",
         storage / f"{DOMAIN}.browser_artifacts",
-        cache / "browser_artifacts",
-    ):
+    ]
+    # Adding the first panel sets the domain up after USB delivery has started,
+    # so these files may be this run's. Delivery cleared older ones itself.
+    if DATA_BROWSER_DELIVERY not in hass.data.get(DOMAIN, {}):
+        custody.append(cache / "browser_artifacts")
+    for directory in custody:
         try:
             _reconcile_install_artifacts(str(directory), frozenset())
             if directory.parent == storage:

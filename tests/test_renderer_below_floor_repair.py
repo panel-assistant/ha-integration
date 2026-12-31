@@ -259,9 +259,7 @@ async def test_an_offer_the_profile_refuses_gets_no_repair(hass: HomeAssistant) 
 async def test_an_update_failure_repair_speaks_for_the_panel(
     hass: HomeAssistant,
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
-        panel_failure_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 
     _set_floor(hass)
     entry, coordinator = _panel(hass)
@@ -414,7 +412,7 @@ async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
     assert BELOW not in text and "could not confirm" in text
     # The first step is conditional because Settings may offer nothing:
     # after a deferred attempt the panel's update entity offers no WebView.
-    assert "If **Settings** > **Updates** offers an update" in text
+    assert "If **Settings** > **System** > **Updates** offers an update" in text
     entity_id = er.async_get(hass).async_get_entity_id(
         "update", DOMAIN, update_unique_id(entry.entry_id)
     )
@@ -437,15 +435,13 @@ async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
             issue = _issue(hass, entry)
             assert issue is not None and issue.translation_placeholders
             assert issue.translation_placeholders["candidate"] == at_floor
-    assert text.count("meets the floor") == 2
+    assert "can come back when a suitable update is ready" in text
 
 
 async def test_a_failed_install_points_to_the_update_repair_it_raised(
     hass: HomeAssistant, hass_client: Any
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
-        panel_failure_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 
     read = AsyncMock(return_value=_snapshot(_webview()))
     with (
@@ -500,7 +496,9 @@ async def test_submit_judges_the_newest_status_before_installing(
     assert result.get("reason", result["type"]) == outcome, result
     if outcome != "create_entry":
         # No update Repair exists, so the abort sends the owner to Settings.
-        assert "**Settings** > **Updates**" in await _abort_as_read(hass, result)
+        assert "**Settings** > **System** > **Updates**" in await _abort_as_read(
+            hass, result
+        )
 
 
 async def test_a_removed_panel_aborts_and_clears_its_repair(

@@ -19,7 +19,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
 from .const import CONF_INSTALL_APPS_PENDING, DOMAIN, help_url
-from .device import panel_display_name, sidebar_url
+from .panel_names import panel_display_name, sidebar_url
 from .transport_sessions import (
     async_get_sessions,
     async_manage,

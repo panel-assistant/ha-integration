@@ -23,15 +23,16 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
     update_unique_id,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.repairs_webview import (
     async_reconcile_webview_issue,
 )
 from custom_components.panel_assistant.transport_sessions import CommandOutcome
 
+from .patch_bindings import patch_everywhere
 from .test_permission_repairs import _panel
 from .test_webview import status
 from .test_webview_update_outcomes import _app_current, _native
@@ -113,7 +114,7 @@ def _through_the_panel(panel: Panel, entry: Any) -> Any:
             "custom_components.panel_assistant.repairs_webview.async_get_sessions",
             return_value=sessions,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.transport_sessions.async_get_sessions",
             return_value=sessions,
         ),

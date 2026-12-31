@@ -1,4 +1,4 @@
-// Android owns the classic scripts, the pinned Pickles art and the CodeMirror build.
+// Android owns the classic scripts and the pinned Pickles art.
 // After changing them, run node sync-widgets.mjs --pin <android checkout> and commit
 // the resulting tools/shared-widgets.sha256 with the sources. Then run
 //   node sync-widgets.mjs <android checkout> <commit>
@@ -25,12 +25,11 @@ const modules = {
   'card-column-alignment': 'export const { attach: alignCardColumns, normalize: normalizeCardColumns } = CardColumnAlignment;',
   'card-size-memory': 'export const cardSizeMemory = CardSizeMemory.attach;',
   'gesture-animation': 'export default PaneldGestureAnimation;',
+  'keep-focus': 'export const keepFocus = KeepFocus.attach;',
 };
-const editor = ['codemirror.js', 'LICENSE.txt', 'NOTICE.txt'];
 const paths = {
   ...Object.fromEntries(Object.keys(modules).map(name => [`src/${name}.mjs`, assets + name + '.js'])),
   '../static/pickles.svg': assets + 'pickles.svg',
-  ...Object.fromEntries(editor.map(name => ['../static/profile-editor/' + name, assets + 'vendor/profile-editor/' + name])),
   'pickles/upstream.json': 'tools/pickles/upstream.json',
 };
 const manifest = 'tools/shared-widgets.sha256';
@@ -41,8 +40,7 @@ if (pin) {
 }
 
 const lock = local('shared-widgets.json');
-const metadata = 'src/profile-editor-source.mjs';
-const targets = [...Object.keys(paths), metadata];
+const targets = Object.keys(paths);
 const header = commit => `// Synced by sync-widgets.mjs from panel-assistant/android at ${commit}. Do not edit.\n`;
 if (!checkout) {
   const { commit, sha256 } = JSON.parse(readFileSync(lock));
@@ -70,9 +68,6 @@ if (!checkout) {
     }
     files[path] = header(commit) + body + exports + '\n';
   }
-  const source = { repository: 'panel-assistant/android', commit,
-    sha256: Object.fromEntries(editor.map(name => [name, hash(files['../static/profile-editor/' + name])])) };
-  files[metadata] = header(commit) + `export const PROFILE_EDITOR_SOURCE = Object.freeze(${JSON.stringify(source)});\n`;
   const sha256 = Object.fromEntries(targets.map(path => [path, hash(files[path])]));
   files['shared-widgets.json'] = JSON.stringify({ commit, sha256 }, null, 2) + '\n';
   for (const [path, data] of Object.entries(files)) {

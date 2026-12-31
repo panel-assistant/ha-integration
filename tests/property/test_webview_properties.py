@@ -13,7 +13,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import InvalidResponseError
+from custom_components.panel_assistant.client_errors import InvalidResponseError
 from custom_components.panel_assistant.webview import (
     ACTIVE_STATES,
     ATTENTION_STATES,

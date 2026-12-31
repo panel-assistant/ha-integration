@@ -113,7 +113,7 @@ def test_installer_copy_overridden_url_is_returned_untouched_without_a_request(
     assert session.calls == 0
 
 
-_STEPS = ["view", "static", "panel", "sidebar"]
+_STEPS = ["view", "scripts", "static", "panel", "sidebar"]
 
 
 class _Http:
@@ -121,7 +121,7 @@ class _Http:
         self.log, self.fail = log, fail
 
     def register_view(self, view):
-        self._step("view")
+        self._step("scripts" if isinstance(view, mod._ScriptView) else "view")
 
     async def async_register_static_paths(self, paths):
         self._step("static")
@@ -148,7 +148,11 @@ def test_retries_run_each_registration_step_once_and_end_complete(failures):
     log: list[str] = []
     fail = dict(failures)
     http = _Http(log, fail)
-    hass = SimpleNamespace(data={}, http=http)
+
+    async def executor_job(job, *args):
+        return job(*args)
+
+    hass = SimpleNamespace(data={}, http=http, async_add_executor_job=executor_job)
 
     async def panel(hass_, **kwargs):
         name = (
@@ -170,6 +174,7 @@ def test_retries_run_each_registration_step_once_and_end_complete(failures):
     with (
         patch.object(mod, "EmbedView", lambda h: object()),
         patch.object(mod, "_register_commands", lambda h: None),
+        patch.object(mod, "_read_scripts", lambda folder: {}),
         patch.object(mod.panel_custom, "async_register_panel", panel),
         patch.object(mod, "StaticPathConfig", lambda *a, **k: None),
     ):
@@ -180,6 +185,7 @@ def test_retries_run_each_registration_step_once_and_end_complete(failures):
     assert all(
         (
             registration.view_registered,
+            registration.scripts_registered,
             registration.static_registered,
             registration.panel_registered,
             registration.sidebar_registered,

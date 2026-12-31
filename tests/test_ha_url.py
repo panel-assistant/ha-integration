@@ -9,11 +9,8 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import NoURLAvailableError
 
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    PanelAddress,
-    PanelSetupState,
-)
+from custom_components.panel_assistant.client import PanelAddress, PanelSetupState
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.ha_url import (
     async_offer_ha_url,
     async_panel_alternate_urls,
@@ -443,8 +440,8 @@ _ADAPTERS = [
 def adapters(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     adapters = [dict(adapter) for adapter in _ADAPTERS]
     monkeypatch.setattr(
-        "custom_components.panel_assistant.ha_url.network.async_get_adapters",
-        AsyncMock(return_value=adapters),
+        "custom_components.panel_assistant.ha_url.network.async_get_loaded_adapters",
+        Mock(return_value=adapters),
     )
     return adapters
 
@@ -463,7 +460,7 @@ async def test_every_interface_address_is_offered_default_first_ipv4_first(
 
     primary = async_panel_facing_url(hass)
     assert primary == "http://homeassistant.local:8123"
-    assert await async_panel_alternate_urls(hass, primary) == [
+    assert async_panel_alternate_urls(hass, primary) == [
         "http://192.168.1.10:8123",
         "http://172.17.0.1:8123",
         "http://[fd00::10]:8123",
@@ -478,7 +475,7 @@ async def test_the_detected_address_heads_the_list_when_no_internal_url_is_set(
 
     primary = async_panel_facing_url(hass)
     assert primary == "http://192.168.1.10:8123"
-    alternates = await async_panel_alternate_urls(hass, primary)
+    alternates = async_panel_alternate_urls(hass, primary)
     assert "http://192.168.1.10:8123" not in alternates
     assert "https://ha.example.com" not in alternates
 
@@ -489,7 +486,25 @@ async def test_tls_core_offers_no_addresses_its_certificate_cannot_cover(
     await _set_urls(hass, internal="https://ha.home.example:8123", external=None)
     hass.config.api = _core_api(local_ip="192.168.1.10", use_ssl=True)
 
-    assert await async_panel_alternate_urls(hass, async_panel_facing_url(hass)) == []
+    assert async_panel_alternate_urls(hass, async_panel_facing_url(hass)) == []
+
+
+async def test_a_signed_in_panel_is_told_only_private_interface_addresses(
+    hass: HomeAssistant, adapters: list[dict[str, Any]]
+) -> None:
+    """Its sign-in would cross a public address in the clear; setup still offers it."""
+    adapters[1]["ipv4"].append({"address": "8.8.4.4", "network_prefix": 24})
+    adapters[1]["ipv6"].append({"address": "2a00:1450::5", "network_prefix": 64})
+    await _set_urls(hass, internal="http://homeassistant.local:8123", external=None)
+    hass.config.api = _core_api(local_ip="192.168.1.10", use_ssl=False)
+
+    assert async_panel_alternate_urls(hass, None, private_only=True) == [
+        "http://homeassistant.local:8123",
+        "http://192.168.1.10:8123",
+        "http://172.17.0.1:8123",
+        "http://[fd00::10]:8123",
+    ]
+    assert "http://8.8.4.4:8123" in async_panel_alternate_urls(hass, None)
 
 
 async def test_the_list_is_bounded(
@@ -503,7 +518,7 @@ async def test_the_list_is_bounded(
     await _set_urls(hass, internal=None, external=None)
     hass.config.api = _core_api(local_ip="192.168.1.10", use_ssl=False)
 
-    alternates = await async_panel_alternate_urls(hass, async_panel_facing_url(hass))
+    alternates = async_panel_alternate_urls(hass, async_panel_facing_url(hass))
     assert len(alternates) == MAX_HANDOVER_ALTERNATES
 
 

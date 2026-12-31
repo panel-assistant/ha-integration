@@ -6,11 +6,10 @@ network ADB announcement, and the panels other integrations already know.
 
 Those known panels are offered in the add-panel form so nobody has to look up an
 address, and each is raised as a discovery under Discovered when someone opens
-Add integration. They are never searched for as Panel Assistant starts; only
-when the owner turns it on does `known_panel_search` also look once, some time
-after Home Assistant has started and while it is idle. A device is a definite
-target when its network ADB port answers, because that is what the installer
-needs.
+Add integration. They are never searched for as Panel Assistant starts; unless
+the owner turned it off, `known_panel_search` also looks once, some time after
+Home Assistant has started and while it is idle. A device is a definite target
+when its network ADB port answers, because that is what the installer needs.
 Otherwise it is listed only when its integration runs on nothing but Android
 screens; a relay with ADB closed is left out, and a phone never appears.
 """
@@ -52,25 +51,35 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .adb_protocol import ADB_PORT
 from .announced_addresses import announced_addresses, async_read_announced_health
-from .client import (
-    CannotConnectError,
-    HaPaneldClient,
-    InvalidAddressError,
-    InvalidResponseError,
-    PanelAddress,
-    is_valid_discovery_id,
-    normalize_address,
-)
+from .client import HaPaneldClient, PanelAddress, normalize_address
+from .client_errors import CannotConnectError, InvalidAddressError, InvalidResponseError
 from .const import DEFAULT_TIMEOUT_SECONDS, DOMAIN
-from .ha_url import async_offer_ha_url
-from .identity import (
-    accept_health,
-    has_local_account_custody,
-    is_installation,
-    reinstalled,
+from .discovery_cards import (
+    _DATA_CARD_SERIALS,
+    CLOSING,
+    CONFIRMED,
+    RUNNING,
+    _card_hosts,
+    _host_of,
+    _remember_hosts,
+    _remember_serial,
+    _wanted,
+    _with_announced,
+    close_offers,
 )
+from .ha_url import async_offer_ha_url
+from .identity import accept_health, reinstalled
+from .identity_records import has_local_account_custody, is_installation
+from .install_jobs import async_get_install_job_manager
 from .install_network import is_allowed_install_address
+from .install_receipt import InstallJobError
+from .profile_discovery_runtime import (
+    DATA_PROFILE_DISCOVERY,
+    VENDOR_SERVICE_TYPES,
+    _vendor_service_rules,
+)
 from .provisioning import InstallTargetState, async_probe_install_target
+from .wire_values import is_valid_discovery_id
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -101,10 +110,6 @@ _SAME_PANEL_PROBE_SECONDS = 2
 _SAME_PANEL_PROBE_CARDS = 8
 # Android's adbd advertises this while network ADB listens (manifest zeroconf).
 ADB_SERVICE_TYPE = "_adb._tcp.local."
-# Services a panel's own vendor software announces, whether or not the app runs,
-# with the label its card shows. Each mirrors a device profile's
-# `platform.vendor_mdns`; the manifest's zeroconf matchers narrow it by name.
-VENDOR_SERVICE_TYPES: dict[str, str] = {"_shelly._tcp.local.": "Shelly Wall Display"}
 
 
 @functools.cache
@@ -119,23 +124,6 @@ def _vendor_service_labels() -> dict[str, str]:
         )
         for service in projection["services"]
     }
-
-
-def _vendor_service_rules() -> tuple[tuple[str, str, str], ...]:
-    """Read supplied full-name matchers without widening a shared service type."""
-    projection = json.loads(
-        Path(__file__).with_name("profile_discovery.json").read_text()
-    )
-    return tuple(
-        (
-            service["matcher"]["type"],
-            service["matcher"]["name"],
-            VENDOR_SERVICE_TYPES.get(
-                service["matcher"]["type"], service["display_name"]
-            ),
-        )
-        for service in projection["services"]
-    )
 
 
 def _vendor_service_label(info: ZeroconfServiceInfo) -> str | None:
@@ -157,18 +145,7 @@ _IGNORED_ADDRESS = "ignored_address"
 # And every other address its announcement carried, so a later announcement of
 # the same device in the other address family is covered too.
 _IGNORED_HOSTS = "ignored_hosts"
-# Set in a card's own title placeholders the moment someone presses its button:
-# the flow is theirs from then on, though Core keeps reporting the card's step
-# until the press has been handled. The card's title shows only {name}.
-CONFIRMED = "confirmed"
-# Set in a card's title placeholders while one of its steps runs (the flow sets
-# it; see `closes_when_done`). A card is never aborted then: `close_offers` writes
-# CLOSING instead, and the flow ends itself once that step returns.
-RUNNING = "running"
-CLOSING = "closing"
 _DATA_DISCOVERY_NAMES = "discovery_names"
-_DATA_CARD_HOSTS = "discovery_card_hosts"
-_DATA_CARD_SERIALS = "discovery_card_serials"
 _DATA_SERIAL_RECHECK = "discovery_serial_recheck"
 # An app hears its own network ADB a moment after it starts. A card shown
 # before then is asked once more after this long, while an ADB card waits.
@@ -366,82 +343,6 @@ def announced_hosts(discovery_info: ZeroconfServiceInfo) -> frozenset[str]:
     )
 
 
-def _host_of(address: object) -> str | None:
-    """The host of a stored address, without its port."""
-    if not isinstance(address, str):
-        return None
-    try:
-        return normalize_address(address).host
-    except InvalidAddressError:
-        return None
-
-
-def _with_announced(own: str | None, announced: object) -> frozenset[str]:
-    """A card's own host, and its announcement's while it still names that device.
-
-    A card's form can be pointed at another panel; its address then changes and
-    the addresses its announcement carried no longer describe it.
-    """
-    if own is None:
-        return frozenset()
-    hosts = (
-        frozenset(h for h in announced if isinstance(h, str))
-        if isinstance(announced, (list, tuple, set, frozenset))
-        else frozenset()
-    )
-    return hosts | {own} if own in hosts else frozenset({own})
-
-
-def _card_hosts_store(hass: HomeAssistant) -> dict[str, frozenset[str]]:
-    """Each live card's announced addresses, by flow id."""
-    store: dict[str, frozenset[str]] = hass.data.setdefault(DOMAIN, {}).setdefault(
-        _DATA_CARD_HOSTS, {}
-    )
-    return store
-
-
-def _remember_hosts(hass: HomeAssistant, flow_id: str, hosts: object) -> None:
-    """Keep what this card's announcement carried, pruning finished cards."""
-    store = _card_hosts_store(hass)
-    live = {
-        progress["flow_id"]
-        for progress in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
-    }
-    for stale in [f for f in store if f not in live and f != flow_id]:
-        del store[stale]
-    if isinstance(hosts, (list, tuple, set, frozenset)):
-        store[flow_id] = frozenset(h for h in hosts if isinstance(h, str))
-
-
-def _remember_serial(
-    hass: HomeAssistant, flow_id: str, serial: object, discovery_id: str | None = None
-) -> None:
-    """Keep the ADB serial of a card being shown, pruning finished cards.
-
-    An ADB card keeps the serial its announcement named; an app card keeps the
-    one its health line reported, under its discovery id.
-    """
-    store: dict[str, tuple[str | None, str]] = hass.data.setdefault(
-        DOMAIN, {}
-    ).setdefault(_DATA_CARD_SERIALS, {})
-    live = {
-        progress["flow_id"]
-        for progress in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
-    }
-    for stale in [f for f in store if f not in live and f != flow_id]:
-        del store[stale]
-    if isinstance(serial, str):
-        store[flow_id] = (discovery_id, serial)
-
-
-def _card_serial(hass: HomeAssistant, flow: Any) -> str | None:
-    """The serial of the ADB announcement that raised this card, if any."""
-    kept: tuple[str | None, str] | None = (
-        hass.data.get(DOMAIN, {}).get(_DATA_CARD_SERIALS, {}).get(flow["flow_id"])
-    )
-    return kept[1] if kept is not None and kept[0] is None else None
-
-
 def _serial_reported(hass: HomeAssistant, serial: str) -> bool:
     """Whether a panel is known, without asking anyone, to report this serial.
 
@@ -482,19 +383,6 @@ def _entry_serial(entry: ConfigEntry) -> str | None:
     data = getattr(coordinator, "data", None)
     serial = getattr(getattr(data, "health", None), "adb_serial", None)
     return serial if isinstance(serial, str) else None
-
-
-def _card_hosts(hass: HomeAssistant, flow: Any) -> frozenset[str]:
-    """Every host by which this card names its panel."""
-    return _with_announced(
-        _host_of(flow["context"].get("title_placeholders", {}).get("address")),
-        _card_hosts_store(hass).get(flow["flow_id"]),
-    )
-
-
-def _wanted(address: str, hosts: frozenset[str]) -> frozenset[str]:
-    own = _host_of(address)
-    return hosts | {own} if own is not None else hosts
 
 
 def offer_blocked(
@@ -546,8 +434,6 @@ async def _async_installing_from_a_card(
         for other in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     ):
         return False
-    from .install_jobs import async_get_install_job_manager
-    from .install_receipt import InstallJobError
 
     try:
         receipts = await (await async_get_install_job_manager(hass)).async_list()
@@ -559,57 +445,6 @@ async def _async_installing_from_a_card(
         & {_host_of(receipt.target.address), _host_of(receipt.target.pinned_address)}
         for receipt in receipts
     )
-
-
-@callback
-def close_offers(
-    hass: HomeAssistant,
-    address: str,
-    flow_id: str,
-    *,
-    pressed: bool = False,
-    discovery_id: str | None = None,
-    hosts: frozenset[str] = frozenset(),
-    serial: str | None = None,
-) -> None:
-    """Close every other card offering this panel: it has a better one.
-
-    The panel is the one at this address or any other its announcement
-    carried (`hosts`), so a card raised in the other address family closes too,
-    and the one whose network ADB announcement names `serial`, so a card heard
-    at an address Home Assistant cannot reach the app on closes as well.
-
-    Called where the panel's identity is proven at the address, by the app's
-    own announcement or by an entry; every card is keyed by its channel, so
-    Core's own same-identity close never reaches the cards of other channels.
-    Only a card still waiting is closed: one a person has confirmed may be
-    installing the very app whose announcement calls this, and still holds
-    the address, so that announcement then stands down instead. Once the panel
-    has an entry, `pressed` closes those too: nothing they could add remains,
-    and one left on a form after its dialog was shut would stay listed. One
-    whose step is running is only asked to close, so a person's press never
-    meets a vanished flow.
-    """
-    wanted = _wanted(address, hosts)
-    for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN):
-        placeholders = flow["context"].get("title_placeholders", {})
-        if (
-            flow["flow_id"] == flow_id
-            or (
-                flow["context"].get("unique_id") != discovery_id
-                if discovery_id is not None
-                else not (
-                    wanted & _card_hosts(hass, flow)
-                    or (serial is not None and _card_serial(hass, flow) == serial)
-                )
-            )
-            or not (pressed or CONFIRMED not in placeholders)
-        ):
-            continue
-        if RUNNING in placeholders:
-            flow["context"]["title_placeholders"] = {**placeholders, RUNNING: CLOSING}
-        else:
-            hass.config_entries.flow.async_abort(flow["flow_id"])
 
 
 def ignored_card_data(hass: HomeAssistant, unique_id: str) -> dict[str, Any]:
@@ -804,7 +639,6 @@ async def async_zeroconf(
     """Offer a verified local mDNS discovery for explicit confirmation."""
     if discovery_info.type == ADB_SERVICE_TYPE:
         return await _async_discovered_adb(flow, discovery_info)
-    from .profile_discovery_runtime import DATA_PROFILE_DISCOVERY
 
     runtime = flow.hass.data.get(DOMAIN, {}).get(DATA_PROFILE_DISCOVERY)
     vendor_label = (
@@ -993,12 +827,16 @@ async def _async_discovered_app(
     if serial is not None:
         close_offers(flow.hass, address.stored_value, flow.flow_id, serial=serial)
     for existing in flow.hass.config_entries.async_entries(DOMAIN):
-        if reinstalled(flow.hass, existing, health) and not _entry_holds_its_address(
-            flow, existing
-        ):
-            return await flow._async_create_panel_entry(address, health)
         if existing.data.get(CONF_ADDRESS) == address.stored_value:
-            accept_health(flow.hass, existing, health)
+            if reinstalled(flow.hass, existing, health):
+                # Unauthenticated mDNS never silently rekeys or unbinds an entry;
+                # offer a discovery card so an administrator confirms adoption.
+                continue
+            if not accept_health(
+                flow.hass, existing, health
+            ) and await flow.async_is_silent(existing, health):
+                # Another panel where a silent one was: perhaps its replacement.
+                continue
             return flow.async_abort(reason="already_configured")
     known = flow.hass.config_entries.async_entry_for_domain_unique_id(
         DOMAIN, discovery_id

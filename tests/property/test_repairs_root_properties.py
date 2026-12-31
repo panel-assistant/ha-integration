@@ -19,6 +19,8 @@ from custom_components.panel_assistant.repairs_root import (
     root_issue_id,
 )
 
+from ..patch_bindings import patch_everywhere
+
 _ids = st.text(min_size=1, max_size=40)
 _tristate = st.sampled_from([True, False, None])
 
@@ -29,7 +31,9 @@ def _reconcile(entry_id: str, observed: bool | None) -> MagicMock:
     status = SimpleNamespace(root_lost_since_boot=observed)
     with (
         patch.object(repairs_root, "ir", registry),
-        patch("custom_components.panel_assistant.device.panel_display_name") as name,
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.panel_display_name"
+        ) as name,
     ):
         name.return_value = "Panel"
         async_reconcile_root_issue(MagicMock(), entry, status)

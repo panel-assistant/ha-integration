@@ -185,7 +185,7 @@ async def test_forwarder_delivers_current_format_to_local_receiver(
         )
         assert grant["success"]
         assert "logs" in grant["result"]["capabilities"]
-        from custom_components.panel_assistant.panel_logs import async_get_log_router
+        from custom_components.panel_assistant.runtime import async_get_log_router
 
         await async_get_log_router(hass).async_configure(log_policy)
         await _receive(client)  # New policy closes the old grant.
@@ -264,6 +264,34 @@ async def test_invalid_record_never_reaches_ha_logging(
     )
 
 
+async def test_a_tag_with_a_control_character_does_not_refuse_its_batch(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Android lets an app log under any tag, and the app sends it as captured."""
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    grant = await _logs(client)
+    response = await _send(
+        client,
+        _batch(
+            grant["result"]["session"],
+            {**RECORD, "tag": "Vendor\tHAL\nforged"},
+            RECORD,
+        ),
+    )
+    assert response["success"], response
+    written = [
+        r.getMessage()
+        for r in caplog.records
+        if r.name.startswith("custom_components.panel_assistant.panel.")
+    ]
+    assert len(written) == 2
+    assert not any("\n" in line for line in written)
+
+
 async def test_only_current_connection_can_report_logs(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -290,7 +318,7 @@ async def test_one_outstanding_batch_and_receiver_failure_do_not_queue(
     hass_read_only_access_token: str,
 ) -> None:
     """A slow receiver blocks this panel's next batch, then releases custody."""
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     entered = asyncio.Event()
     release = asyncio.Event()

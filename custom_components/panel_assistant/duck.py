@@ -20,8 +20,6 @@ from typing import Any, Final
 import voluptuous as vol
 from homeassistant.components.media_player import DATA_COMPONENT
 from homeassistant.components.media_player.const import (
-    ATTR_MEDIA_VOLUME_LEVEL,
-    ATTR_MEDIA_VOLUME_MUTED,
     MediaPlayerEntityFeature,
     MediaPlayerState,
 )
@@ -46,6 +44,11 @@ from .const import CONF_DUCK_PLAYERS, DOMAIN
 from .voice import satellites
 
 _LOGGER = logging.getLogger(__name__)
+
+# Home Assistant 2027.1 deprecates its own constants for these, and 2026.8 does
+# not have the replacements yet.
+ATTR_MEDIA_VOLUME_LEVEL: Final = "volume_level"
+ATTR_MEDIA_VOLUME_MUTED: Final = "is_volume_muted"
 
 # A ducked player plays at this share of its level.
 DUCK_FACTOR: Final = 0.3
@@ -77,10 +80,17 @@ class _Ducked:
     # The newest call to the player; each call waits for the one before it to
     # land, so a late restore can never overtake a later duck.
     last: asyncio.Task[None] | None = None
-    # Its restore waits for a player that is off or gone to report a level;
+    # Its restore waits for a player that is off or gone to report its volume;
     # the record stays meanwhile, so a turn starting as it comes back queues
     # behind that restore instead of taking the lowered level as its own.
     waiting: bool = False
+
+    @property
+    def reported(self) -> str:
+        """The attribute that says where the player is held."""
+        return (
+            ATTR_MEDIA_VOLUME_MUTED if self.level is None else ATTR_MEDIA_VOLUME_LEVEL
+        )
 
 
 # Every ducked player, shared by the panels in an area: a player goes back
@@ -119,6 +129,14 @@ class RoomDuck:
                     ducked[entity_id] = held
                     self._call(entity_id, held, held.lowered, mute=True)
                 elif not held.holders:
+                    level = state.attributes.get(ATTR_MEDIA_VOLUME_LEVEL)
+                    if (
+                        level is not None
+                        and held.level is not None
+                        and not self._untouched(entity_id, held)
+                    ):
+                        # Someone set it during the last conversation.
+                        held.level, held.lowered = level, level * DUCK_FACTOR
                     # Its restore has not landed: lower it again after that.
                     self._call(entity_id, held, held.lowered, mute=True)
                 held.holders.add(self._entry_id)
@@ -199,6 +217,15 @@ class RoomDuck:
         )
 
     @callback
+    def _restored(self, entity_id: str, held: _Ducked) -> bool:
+        if held.level is not None:
+            return self._at_level(entity_id, held.level)
+        state = self._hass.states.get(entity_id)
+        return (
+            state is not None and state.attributes.get(ATTR_MEDIA_VOLUME_MUTED) is False
+        )
+
+    @callback
     def _at_level(self, entity_id: str, mark: float) -> bool:
         state = self._hass.states.get(entity_id)
         player = self._hass.data[DATA_COMPONENT].get_entity(entity_id)
@@ -257,13 +284,15 @@ class RoomDuck:
         try:
             if restoring and held.holders:
                 return
-            if restoring and held.level is not None:
+            if restoring:
                 state = self._hass.states.get(entity_id)
-                if state is None or ATTR_MEDIA_VOLUME_LEVEL not in state.attributes:
+                if state is None or held.reported not in state.attributes:
                     self._await_level(entity_id, held)
                     return
-                if not self._untouched(entity_id, held):
+                if held.level is not None and not self._untouched(entity_id, held):
                     return
+                # As a turn begun since may have found it.
+                level = held.level
             data: dict[str, Any] = {ATTR_ENTITY_ID: entity_id}
             if level is None:
                 service, data[ATTR_MEDIA_VOLUME_MUTED] = SERVICE_VOLUME_MUTE, mute
@@ -288,15 +317,12 @@ class RoomDuck:
                 _LOGGER.warning("Could not change the volume of %s: %s", entity_id, err)
             # A proxy may accept a write while its device is still rebooting.
             # Keep the original level until reported back, or changed by someone.
-            if (
-                restoring
-                and held.level is not None
-                and not self._at_level(entity_id, held.level)
-            ):
+            if restoring and not self._restored(entity_id, held):
                 state = self._hass.states.get(entity_id)
                 if (
                     state is None
-                    or ATTR_MEDIA_VOLUME_LEVEL not in state.attributes
+                    or held.reported not in state.attributes
+                    or held.level is None
                     or self._untouched(entity_id, held)
                 ):
                     self._await_level(entity_id, held)
@@ -331,14 +357,14 @@ class RoomDuck:
                 and new is not None
                 and (
                     old.state == new.state
-                    and old.attributes.get(ATTR_MEDIA_VOLUME_LEVEL)
-                    == new.attributes.get(ATTR_MEDIA_VOLUME_LEVEL)
+                    and old.attributes.get(held.reported)
+                    == new.attributes.get(held.reported)
                 )
             ):
                 return
             unsubscribe()
             held.waiting = False
-            if held.level is not None and self._at_level(entity_id, held.level):
+            if self._restored(entity_id, held):
                 # A late report confirms the restore without another write.
                 # An in-flight call still owns its record until it finishes.
                 ducked = self._hass.data.get(_DATA_DUCKED, {})

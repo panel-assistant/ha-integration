@@ -39,8 +39,15 @@ from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
-from .transport_protocol import ERR_PANEL_UNAVAILABLE, STATE_KNOWN
-from .transport_sessions import PanelSession, async_get_sessions, async_send_command
+from .panel_names import panel_display_name
+from .transport_protocol import ERR_PANEL_UNAVAILABLE
+from .transport_sessions import (
+    PanelSession,
+    async_get_sessions,
+    async_send_command,
+    dashboard_lock_refuses,
+    known_value,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,8 +55,6 @@ SENTENCES = Path(__file__).parent / "sentences"
 FALLBACK_LANGUAGE = "en"
 # Commands sent as a channel with no value; an older panel app does not describe them.
 APP_ACTIONS = ("android_settings", "launcher", "recents", "back")
-# The app actions that take the panel off its dashboard, which kiosk lock refuses.
-LEAVES_DASHBOARD = ("android_settings", "launcher", "recents")
 # Commands on the screen and volume channels every panel app describes.
 SCREEN_STEPS = {"screen_brighter": 1, "screen_dimmer": -1}
 VOLUME_STEPS = {"volume_up": 1, "volume_down": -1}
@@ -124,13 +129,6 @@ def _panel_entry_id(
     )
 
 
-def _known(session: PanelSession, channel: str) -> Any:
-    observation = session.observations.get(channel)
-    if observation is None or observation.state != STATE_KNOWN:
-        return None
-    return observation.value
-
-
 def _normalized(text: str) -> str:
     return re.sub(r"[\s_-]+", " ", text).strip().casefold()
 
@@ -143,7 +141,7 @@ async def _async_home_dashboard(
     The panel reports its own setting; blank means its account's default
     dashboard, which the frontend keeps per user, then for the system.
     """
-    reported = str(_known(session, "home_dashboard") or "").strip("/")
+    reported = str(known_value(session, "home_dashboard") or "").strip("/")
     if reported:
         return reported.split("/")[0]
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -180,7 +178,10 @@ async def _async_page_path(
     home = f"/{home_url}"
     lovelace = hass.data.get(LOVELACE_DATA)
     dashboards = lovelace.dashboards if lovelace is not None else {}
-    home_dashboard = dashboards.get(None if home_url == "lovelace" else home_url)
+    home_dashboard = dashboards.get(home_url)
+    if home_dashboard is None and home_url == "lovelace":
+        # Core gives an edited default dashboard this entry at its next start.
+        home_dashboard = dashboards.get(None)
     if home_dashboard is not None:
         try:
             config = await home_dashboard.async_load(False)
@@ -232,8 +233,6 @@ def _panels_called(
     "Attic panel", "Dachbodenpanel" and "painel do sótão" all name the panel
     called "Attic", "Dachboden" or "Sótão" as well as the one called in full.
     """
-    from .device import panel_display_name
-
     words = _words(grammars, "panel_words")
 
     def forms(text: str) -> set[str]:
@@ -344,8 +343,7 @@ async def async_run_command(
         if command not in session.descriptors:
             # A panel with no way to press Back states it unsupported.
             return False, replies["back_none" if command == "back" else "needs_update"]
-        locked = _known(session, "kiosk_lock") in (True, "ON", "on")
-        if locked and command in LEAVES_DASHBOARD:
+        if dashboard_lock_refuses(session, command):
             return False, replies["panel_locked"]
         await async_send_command(hass, session, command, None)
         return True, replies[command]
@@ -362,7 +360,7 @@ async def _async_step_screen(
     hass: HomeAssistant, session: PanelSession, command: str, replies: dict[str, str]
 ) -> tuple[bool, str]:
     """One step brighter or dimmer, never down to off; a dark screen wakes."""
-    screen = _known(session, "screen")
+    screen = known_value(session, "screen")
     if not isinstance(screen, dict):
         return False, replies["panel_refused"]
     up = SCREEN_STEPS[command] > 0
@@ -387,7 +385,7 @@ async def _async_step_volume(
     hass: HomeAssistant, session: PanelSession, command: str, replies: dict[str, str]
 ) -> tuple[bool, str]:
     """One step louder or quieter on the panel's own volume channel."""
-    volume = _known(session, "volume")
+    volume = known_value(session, "volume")
     if not isinstance(volume, (int, float)):
         return False, replies["panel_refused"]
     target = _stepped(round(volume), VOLUME_STEPS[command])

@@ -46,15 +46,17 @@ from .adb_protocol import (
 )
 from .app_identity import reports_package
 from .client import (
-    CannotConnectError,
     HaPaneldClient,
-    InvalidResponseError,
-    NoAnswerError,
     PanelHealth,
-    RequestRefusedError,
     home_proof_query,
     normalize_address,
     refused_as_rest_off,
+)
+from .client_errors import (
+    CannotConnectError,
+    InvalidResponseError,
+    NoAnswerError,
+    RequestRefusedError,
 )
 from .const import (
     ANDROID_RELEASE_DOWNLOAD_ROOT,
@@ -64,7 +66,6 @@ from .const import (
     STATUS_PATH,
 )
 from .display_provisioning import async_read_recommended_sizing
-from .feed_coordinator import async_get_feed_coordinator
 from .ha_url import async_offer_ha_url
 from .install_adb import (
     DefiniteCleanupReason,
@@ -74,6 +75,7 @@ from .install_adb import (
     async_cleanup_staged_apk,
     async_install_staged_apk,
     async_installed_artifact_size,
+    async_open_files_install,
     async_preflight_install,
     async_settle_vendor_display,
     async_stage_apk,
@@ -103,7 +105,9 @@ from .install_network import (
 from .install_receipt import (
     _CANCELLABLE_PHASES,
     _RESTART_INTERRUPTED_PHASES,
+    ADB_INSTALL_BLOCKED_SUBCODE,
     HEALTH_UNREACHABLE_SUBCODE,
+    PANEL_TAP_MISSING_SUBCODE,
     InstallArtifact,
     InstallEndReason,
     InstallJobCleanupRequiredError,
@@ -116,9 +120,14 @@ from .install_receipt import (
     InstallResultCode,
     _now_timestamp,
 )
+from .local_adb import installation_finished
 from .release import InstallDescriptor, ReleaseArtifact, is_feed_build_tag
+from .renderer_order import WEBVIEW
+from .renderer_switch import async_use_bundled_engine
+from .runtime import async_get_feed_coordinator
 from .status import PanelStatus, home_ui_allows, parse_status_response
 from .update_policy import build_allowed, prereleases_allowed
+from .webview import WebViewStatus, async_provision_webview
 
 _LOGGER = logging.getLogger(__name__)
 _EXECUTOR_DATA_KEY = f"{DOMAIN}.install_executor"
@@ -165,6 +174,10 @@ _STALLED_AFTER = timedelta(minutes=15)
 # can mean a walk to the panel. A day later nobody is coming back to that
 # dialog: the receipt is let go, and the installed app is added like any other.
 _UNCLAIMED_AFTER = timedelta(hours=24)
+# How long the owner has to tap the app on a panel whose firmware refuses
+# installs over ADB. They may have to walk there; a missed tap is only a retry.
+_PANEL_TAP_SECONDS = 15 * 60.0
+_PANEL_TAP_POLL_SECONDS = 3.0
 # How long a cancel waits for a live worker to notice it and stop.
 _CANCEL_WAIT_SECONDS = 30.0
 
@@ -307,6 +320,9 @@ class _HomeLoopback:
     """
 
     available: bool = True
+    #: A Shelly display was settled and the app started again after it: from
+    #: here on only an app in front is a success.
+    display_settled: bool = False
 
 
 class _CancellationObserved(Exception):
@@ -334,9 +350,10 @@ class InstallExecutor:
         self._lock = asyncio.Lock()
         self._resume_lock = asyncio.Lock()
         self._tasks: dict[str, asyncio.Task[None]] = {}
-        # Jobs whose worker has reached the browser-engine step, so a waiting
-        # dialog can say so while that step runs.
-        self._webview_steps: dict[str, asyncio.Event] = {}
+        # What a waiting dialog says while a job's worker runs, when that is
+        # not plain installing, and the event that wakes it at each change.
+        self._dialog_steps: dict[str, str] = {}
+        self._dialog_changes: dict[str, asyncio.Event] = {}
         self._finalizers: dict[str, _FinalizerLease] = {}
         # A cancelled worker may have been interrupted inside a mutation phase.
         # Never restart it in the same process, whose manager still owns the old
@@ -345,8 +362,9 @@ class InstallExecutor:
         # Jobs being ended right now. Ending awaits the removal of the job's
         # private download, and no finalizer may take the job in that gap.
         self._ending: set[str] = set()
-        # The next look at unfinished jobs nobody is advancing.
+        # The next look at unfinished jobs nobody is advancing, and its time.
         self._end_timer: CALLBACK_TYPE | None = None
+        self._next_look: datetime | None = None
         self._stop_listener: CALLBACK_TYPE | None = None
 
     def _feed_url(self) -> URL | None:
@@ -375,37 +393,40 @@ class InstallExecutor:
             return task
 
     async def async_wait(
-        self, job_id: str, *, until_webview: bool = False
+        self, job_id: str, *, while_step: str | None = None
     ) -> InstallJobReceipt:
         """Wait for current progress without giving the caller worker ownership.
 
-        With ``until_webview`` the wait also ends when the worker starts
-        updating the panel's browser engine, so the dialog can say so.
+        With ``while_step`` the wait also ends when the worker is no longer in
+        that ``dialog_step``, so the dialog can say what happens now.
         """
         task = await self.async_ensure_job(job_id)
         if task is not None:
-            if until_webview:
-                step = self._webview_step(job_id)
-                reached = asyncio.ensure_future(step.wait())
-                try:
-                    await asyncio.wait(
-                        {task, reached}, return_when=asyncio.FIRST_COMPLETED
-                    )
-                finally:
-                    reached.cancel()
+            if while_step is not None:
+                if self.dialog_step(job_id) == while_step:
+                    change = self._dialog_changes.setdefault(job_id, asyncio.Event())
+                    changed = asyncio.ensure_future(change.wait())
+                    try:
+                        await asyncio.wait(
+                            {task, changed}, return_when=asyncio.FIRST_COMPLETED
+                        )
+                    finally:
+                        changed.cancel()
             else:
                 await asyncio.shield(task)
         return await self._manager.async_get(job_id)
 
-    def _webview_step(self, job_id: str) -> asyncio.Event:
-        return self._webview_steps.setdefault(job_id, asyncio.Event())
+    def _enter_dialog_step(self, job_id: str, step: str) -> None:
+        self._dialog_steps[job_id] = step
+        if (change := self._dialog_changes.pop(job_id, None)) is not None:
+            change.set()
 
-    def is_updating_webview(self, job_id: str) -> bool:
-        """Whether the job's live worker is in its browser-engine step."""
+    def dialog_step(self, job_id: str) -> str | None:
+        """The progress text for the job's live worker; None without one."""
         task = self._tasks.get(job_id)
-        return (
-            task is not None and not task.done() and self._webview_step(job_id).is_set()
-        )
+        if task is None or task.done():
+            return None
+        return self._dialog_steps.get(job_id, "installing")
 
     async def async_resume_loaded_jobs(self) -> tuple[str, ...]:
         """Resume durable jobs when the domain starts, with or without an entry.
@@ -418,47 +439,37 @@ class InstallExecutor:
         async with self._resume_lock:
             resumed: list[str] = []
             for receipt in await self._manager.async_list():
+                # A running worker is never duplicated nor has its artifact
+                # cleaned, even when a failed read or save dropped its claim.
                 if (
                     receipt.is_terminal
                     or receipt.phase is InstallPhase.HEALTHY_UNCLAIMED
+                    or receipt.job_id in self._tasks
                 ):
                     continue
-                if receipt.phase in _RESTART_INTERRUPTED_PHASES:
-                    try:
-                        await self._async_claim(receipt)
-                    except _PauseJob:
-                        _LOGGER.warning(
-                            "Install resume paused: panel=%s stage=%s job=%s",
-                            receipt.target.address,
-                            receipt.phase.value,
-                            receipt.job_id,
-                        )
-                        continue
-                    except InstallJobRevisionError:
-                        current = await self._manager.async_get(receipt.job_id)
-                        if (
-                            not current.is_terminal
-                            and current.phase in _RESTART_INTERRUPTED_PHASES
-                        ):
-                            try:
-                                await self._async_claim(current)
-                            except _PauseJob:
-                                _LOGGER.warning(
-                                    "Install resume paused: panel=%s stage=%s job=%s",
-                                    current.target.address,
-                                    current.phase.value,
-                                    current.job_id,
-                                )
-                                continue
-                            except InstallJobRevisionError:
-                                continue
-                    # An active same-manager worker retains its claim. It must
-                    # never be duplicated or have its live artifact cleaned.
-                    continue
-                if receipt.phase not in _SAFE_RESUME_PHASES:
-                    continue
-                if await self.async_ensure_job(receipt.job_id) is not None:
-                    resumed.append(receipt.job_id)
+                try:
+                    if receipt.phase in _RESTART_INTERRUPTED_PHASES:
+                        try:
+                            await self._async_claim(receipt)
+                        except InstallJobRevisionError:
+                            receipt = await self._manager.async_get(receipt.job_id)
+                            if receipt.phase in _RESTART_INTERRUPTED_PHASES:
+                                await self._async_claim(receipt)
+                    elif (
+                        receipt.phase in _SAFE_RESUME_PHASES
+                        and await self.async_ensure_job(receipt.job_id) is not None
+                    ):
+                        resumed.append(receipt.job_id)
+                except (_PauseJob, InstallJobError) as err:
+                    # Left as it is for the look that ends stalled jobs; the
+                    # others are still resumed.
+                    _LOGGER.warning(
+                        "Install resume paused: panel=%s stage=%s cause=%s job=%s",
+                        receipt.target.address,
+                        receipt.phase.value,
+                        type(err).__name__,
+                        receipt.job_id,
+                    )
             return tuple(resumed)
 
     async def _async_acquire_finalizer(
@@ -565,7 +576,6 @@ class InstallExecutor:
                     result_code=InstallResultCode.ENTRY_CREATED,
                     consumed_entry_id=entry_id,
                 )
-                from .local_adb import installation_finished
 
                 installation_finished(self._hass, entry_id)
         except Exception:
@@ -608,7 +618,6 @@ class InstallExecutor:
                     result_code=InstallResultCode.ENTRY_CREATED,
                     consumed_entry_id=entry_id,
                 )
-                from .local_adb import installation_finished
 
                 installation_finished(self._hass, entry_id)
                 return True
@@ -689,8 +698,9 @@ class InstallExecutor:
             return FinalizationResult(FinalizationOutcome.RETRY)
         except InvalidResponseError:
             return await self._async_reject_healthy(receipt, "home_ui:invalid_response")
-        if not home_ui_allows(status, setup=True) and not _setup_screen_hidden(
-            status, receipt.home_claim_deferred
+        if not home_ui_allows(status, setup=True) and (
+            receipt.display_settled
+            or not _setup_screen_hidden(status, receipt.home_claim_deferred)
         ):
             return await self._async_reject_healthy(receipt, "home_ui:not_ready")
         return FinalizationResult(
@@ -761,10 +771,22 @@ class InstallExecutor:
     def _worker_done(self, job_id: str, task: asyncio.Task[None]) -> None:
         if self._tasks.get(job_id) is task:
             self._tasks.pop(job_id, None)
+            self._dialog_steps.pop(job_id, None)
+            self._dialog_changes.pop(job_id, None)
         if task.cancelled() or task.exception() is not None:
             self._nonrestartable_workers.add(job_id)
         # A worker that left its job unfinished is nobody's now: end it when
         # its time is up, without waiting for someone to add the panel again.
+        self.async_look_soon()
+
+    @callback
+    def async_look_soon(self) -> None:
+        """Look at the unfinished jobs without making the caller wait.
+
+        Also for whoever stores an approval, however that goes: the receipt can
+        be saved although its caller met an error or was cancelled, and then no
+        worker starts for it.
+        """
         if not self._hass.is_stopping:
             self._hass.async_create_task(
                 self._async_end_stalled_quietly(),
@@ -845,7 +867,7 @@ class InstallExecutor:
         return ended
 
     async def async_end_stalled_jobs(
-        self, *, stopped_now: bool = False
+        self, *, stopped_serial: str | None = None
     ) -> tuple[InstallJobReceipt, ...]:
         """End each unfinished job nobody is advancing whose time is up.
 
@@ -853,19 +875,25 @@ class InstallExecutor:
         restarted and nothing resumed it, or when a healthy install was never
         claimed. Left alone it would own its panel for ever and refuse every
         later attempt. Returns the receipts ended, and arranges the next look
-        for the ones not due yet. ``stopped_now`` is for a caller with a person
-        waiting: a job whose worker cannot run again in this process ends now.
+        for the ones not due yet. ``stopped_serial`` is the panel of a person
+        waiting: its job ends now if its worker cannot run again in this
+        process. Another panel's is left to its own time, or its own owner.
         """
         if self._hass.is_stopping:
             return ()
         ended: list[InstallJobReceipt] = []
         next_look: datetime | None = None
-        async with self._lock:
+        # Not while a start is still resuming jobs: the ones it has yet to reach
+        # look as if nobody is advancing them, for as long as it was off.
+        async with self._resume_lock, self._lock:
             now = dt_util.utcnow()
             for receipt in await self._manager.async_list():
                 if receipt.is_terminal or receipt.job_id in self._tasks:
                     continue
-                due, reason = self._end_due(receipt, stopped_now=stopped_now)
+                due, reason = self._end_due(
+                    receipt,
+                    stopped_now=receipt.target.adb_serial == stopped_serial,
+                )
                 if receipt.job_id in self._finalizers:
                     # A dialog is completing it right now. It is left to that
                     # dialog, and looked at again in case the dialog lets go.
@@ -880,8 +908,11 @@ class InstallExecutor:
         self._async_look_again(next_look)
         return tuple(ended)
 
-    async def _async_end_stalled_quietly(self, _now: datetime | None = None) -> None:
-        """The look nobody is waiting on: a failure is logged, never raised."""
+    async def _async_end_stalled_quietly(self, fired: datetime | None = None) -> None:
+        """The look nobody is waiting on: a failure is logged and tried again."""
+        if fired is not None:
+            # The timer called, so no look is arranged any more.
+            self._next_look = None
         try:
             await self.async_end_stalled_jobs()
         except InstallJobError as err:
@@ -890,6 +921,8 @@ class InstallExecutor:
                 type(err).__name__,
                 exc_info=True,
             )
+            again = dt_util.utcnow() + _STALLED_AFTER
+            self._async_look_again(min(again, self._next_look or again))
 
     @callback
     def _async_look_again(self, when: datetime | None) -> None:
@@ -897,6 +930,7 @@ class InstallExecutor:
         if self._end_timer is not None:
             self._end_timer()
             self._end_timer = None
+        self._next_look = when
         if when is None or self._hass.is_stopping:
             return
         if self._stop_listener is None:
@@ -1226,6 +1260,11 @@ class InstallExecutor:
                             expected_root_mode=_root_mode(receipt),
                             before_install=admit_install,
                         )
+                        refusal = "install:refused"
+                        if outcome is InstallOutcome.SHELL_NOT_ALLOWED:
+                            outcome, refusal = await self._async_install_on_panel(
+                                receipt, execution, credential
+                            )
                     except ArtifactCustodyError:
                         # Admission refused before the package manager ran;
                         # the staged file has the same safe cleanup as refusal.
@@ -1254,7 +1293,7 @@ class InstallExecutor:
                     else:
                         if outcome is InstallOutcome.REFUSED:
                             receipt = await self._async_install_refused(
-                                receipt, execution, staged
+                                receipt, execution, staged, refusal
                             )
                         elif outcome is InstallOutcome.INSTALLED:
                             receipt = await self._async_transition(
@@ -1263,7 +1302,7 @@ class InstallExecutor:
                         else:
                             # Retain a fail-closed runtime fallback if the dependency
                             # ever violates this currently exhaustive enum contract.
-                            receipt = await self._async_recovery(  # type: ignore[unreachable]
+                            receipt = await self._async_recovery(
                                 receipt,
                                 InstallResultCode.AMBIGUOUS_MUTATION,
                                 "installing:unexpected_outcome",
@@ -1300,7 +1339,7 @@ class InstallExecutor:
                     panel = HaPaneldClient(
                         async_get_clientsession(self._hass), execution.pinned.pinned
                     )
-                    health, health_subcode = await self._async_health(
+                    receipt, health, health_subcode = await self._async_health(
                         execution, panel, receipt, home_loopback
                     )
                     if health is None or not health_is_installed_app(
@@ -1319,10 +1358,9 @@ class InstallExecutor:
                         # address the installer already knew. Best-effort: an
                         # install that worked must not be failed by a
                         # convenience that did not.
-                        from .webview import async_provision_webview
 
-                        self._webview_step(receipt.job_id).set()
-                        await async_provision_webview(
+                        self._enter_dialog_step(receipt.job_id, "updating_webview")
+                        webview = await async_provision_webview(
                             panel,
                             f"pa-install-{receipt.job_id}",
                             hass=self._hass,
@@ -1365,19 +1403,36 @@ class InstallExecutor:
                         # Display changes can leave a vendor shutdown pending.
                         # Even equal sizing must settle a restart left by an
                         # earlier attempt before this health becomes final.
-                        receipt = await self._async_settle_display_and_launch(
-                            receipt, execution, panel, home_loopback
-                        )
+                        # A restart after the exchange below finds the display
+                        # settled already, and an app this receipt's bytes
+                        # cannot match.
+                        if not (
+                            webview is not None
+                            and webview.renderer_engine is not None
+                            and execution.descriptor.renderer == WEBVIEW
+                        ):
+                            receipt = await self._async_settle_display_and_launch(
+                                receipt, execution, panel, home_loopback
+                            )
                         if (
                             receipt.phase is not InstallPhase.HEALTH_CHECK
                             or receipt.cancel_requested
                         ):
+                            continue
+                        # Before the owner starts the setup wizard: a dashboard
+                        # this WebView cannot draw would never let it finish.
+                        receipt = await self._async_use_bundled_engine(
+                            receipt, execution, panel, health, webview, home_loopback
+                        )
+                        if receipt.phase is not InstallPhase.HEALTH_CHECK:
                             continue
                         receipt = await self._async_transition(
                             receipt,
                             InstallPhase.HEALTHY_UNCLAIMED,
                             health_checked_at=_now_timestamp(),
                             home_claim_deferred=receipt.home_claim_deferred,
+                            home_launcher=receipt.home_launcher,
+                            display_settled=home_loopback.display_settled,
                         )
                 else:
                     raise InstallJobTransitionError
@@ -1524,6 +1579,7 @@ class InstallExecutor:
                     InstallResultCode.VERIFICATION_REQUIRED,
                     "display_settlement:unexpected_outcome",
                 )
+            home_loopback.display_settled = True
             credential, receipt = await self._async_mutation_authority(
                 receipt, execution
             )
@@ -1564,9 +1620,12 @@ class InstallExecutor:
                     "display_settlement:launch_refused",
                 )
             # This launch's HOME claim replaces the first one's. It is
-            # persisted with the HEALTHY_UNCLAIMED transition that follows.
+            # persisted with the HEALTHY_UNCLAIMED transition that follows, and
+            # the launcher with a recovery too.
             receipt = replace(
-                receipt, home_claim_deferred=launch.home_chooser == "deferred"
+                receipt,
+                home_claim_deferred=launch.home_chooser == "deferred",
+                home_launcher=launch.home_launcher or receipt.home_launcher,
             )
         except _CancellationObserved as err:
             return err.receipt
@@ -1576,10 +1635,74 @@ class InstallExecutor:
                 InstallResultCode.VERIFICATION_REQUIRED,
                 _result_subcode(err),
             )
-        health, subcode = await self._async_health(
+        receipt, health, subcode = await self._async_health(
             execution, panel, receipt, home_loopback, answered=True
         )
         if health is None or not health_is_installed_app(health, receipt.artifact):
+            return await self._async_recovery(
+                receipt,
+                InstallResultCode.VERIFICATION_REQUIRED,
+                subcode or "health:identity_mismatch",
+            )
+        return receipt
+
+    async def _async_use_bundled_engine(
+        self,
+        receipt: InstallJobReceipt,
+        execution: _FrozenExecution,
+        panel: HaPaneldClient,
+        health: PanelHealth,
+        webview: WebViewStatus | None,
+        home_loopback: _HomeLoopback,
+    ) -> InstallJobReceipt:
+        """Move a panel whose WebView refused its update to its own engine's build.
+
+        Best-effort like the WebView step, but the panel must answer as the
+        installed app afterwards, whatever became of the exchange. The receipt
+        keeps naming the build its owner approved: version, build number,
+        package and signer are the same, and those are what the health check
+        and the finalizer compare.
+        """
+
+        async def admit() -> None:
+            await self._async_mutation_authority(receipt, execution)
+
+        try:
+            launch = await async_use_bundled_engine(
+                self._hass,
+                execution.pinned,
+                health,
+                webview,
+                tag=receipt.artifact.release_tag,
+                expected=execution.adb_target,
+                before_install=admit,
+            )
+        except InstallJobError, asyncio.CancelledError:
+            raise
+        except Exception as err:
+            _LOGGER.warning(
+                "The panel's own browser engine could not be installed: "
+                "panel=%s cause=%s job=%s",
+                receipt.target.address,
+                _result_subcode(err)
+                if isinstance(
+                    err, AdbCredentialError | InstallAdbError | InstallNetworkError
+                )
+                else type(err).__name__,
+                receipt.job_id,
+            )
+        else:
+            if launch is None:
+                return receipt
+            receipt = replace(
+                receipt,
+                home_claim_deferred=launch.home_chooser == "deferred",
+                home_launcher=launch.home_launcher or receipt.home_launcher,
+            )
+        receipt, answered, subcode = await self._async_health(
+            execution, panel, receipt, home_loopback, answered=True
+        )
+        if answered is None or not health_is_installed_app(answered, receipt.artifact):
             return await self._async_recovery(
                 receipt,
                 InstallResultCode.VERIFICATION_REQUIRED,
@@ -1599,26 +1722,26 @@ class InstallExecutor:
         self, receipt: InstallJobReceipt, execution: _FrozenExecution
     ) -> tuple[AdbCredential, InstallJobReceipt]:
         await _require_pin(self._hass, execution.pinned)
-        current = await self._manager.async_get(receipt.job_id)
-        if (
-            current.revision != receipt.revision
-            or current.phase is not receipt.phase
-            or current.executor_generation != receipt.executor_generation
-        ):
+        try:
+            current = await self._manager.async_verify_mutation_barrier(
+                receipt.job_id, receipt.revision, receipt.phase
+            )
+        except InstallJobRevisionError:
+            current = await self._manager.async_get(receipt.job_id)
             if (
                 current.phase is receipt.phase
                 and current.executor_generation == receipt.executor_generation
                 and current.cancel_requested
             ):
-                raise _CancellationObserved(current)
-            raise InstallJobRevisionError
-        current = await self._manager.async_verify_mutation_barrier(
-            current.job_id, current.revision, current.phase
-        )
+                raise _CancellationObserved(current) from None
+            raise
         credential = await self._async_current_credential(current)
         if current.phase in {InstallPhase.STAGING, InstallPhase.INSTALLING}:
             _require_build_admission(current.artifact)
-        return credential, current
+        # A launch may have met a home screen that no write has stored yet.
+        return credential, replace(
+            current, home_launcher=receipt.home_launcher or current.home_launcher
+        )
 
     async def _async_cleanup_authority(
         self, receipt: InstallJobReceipt, execution: _FrozenExecution
@@ -1686,11 +1809,65 @@ class InstallExecutor:
             raise _PauseJob from None
         return await self._async_fail(receipt, result, subcode)
 
+    async def _async_install_on_panel(
+        self,
+        receipt: InstallJobReceipt,
+        execution: _FrozenExecution,
+        credential: AdbCredential,
+    ) -> tuple[InstallOutcome, str]:
+        """Have the owner install the staged APK from the panel's Files app.
+
+        For firmware that refuses every install over ADB. Only the installed
+        app's own bytes, equal to the signed release's, end the wait as
+        installed. The copy is removed with the staged APK, whichever way the
+        job goes on.
+        """
+        root_mode = _root_mode(receipt)
+        if not await async_open_files_install(
+            execution.adb_target,
+            credential.signer,
+            execution.descriptor,
+            _REMOTE_STAGING_SLOT_ID,
+            expected_root_mode=root_mode,
+        ):
+            return InstallOutcome.REFUSED, ADB_INSTALL_BLOCKED_SUBCODE
+        self._enter_dialog_step(receipt.job_id, "install_on_panel")
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _PANEL_TAP_SECONDS
+        try:
+            while True:
+                # Read before the look, so a tap in the last pause still counts.
+                last = loop.time() >= deadline
+                try:
+                    if (
+                        await async_installed_artifact_size(
+                            execution.adb_target,
+                            credential.signer,
+                            execution.descriptor,
+                            expected_root_mode=root_mode,
+                        )
+                        is not None
+                    ):
+                        return InstallOutcome.INSTALLED, ""
+                except InstallAdbError as err:
+                    # A dropped link mends itself while the owner walks over.
+                    if err.code not in {
+                        InstallAdbErrorCode.TARGET_UNREACHABLE,
+                        InstallAdbErrorCode.TARGET_RESPONSE_INVALID,
+                    }:
+                        raise
+                if last:
+                    return InstallOutcome.REFUSED, PANEL_TAP_MISSING_SUBCODE
+                await asyncio.sleep(_PANEL_TAP_POLL_SECONDS)
+        finally:
+            self._enter_dialog_step(receipt.job_id, "installing")
+
     async def _async_install_refused(
         self,
         receipt: InstallJobReceipt,
         execution: _FrozenExecution,
         staged: StagedApk,
+        subcode: str = "install:refused",
     ) -> InstallJobReceipt:
         try:
             credential, receipt = await self._async_cleanup_authority(
@@ -1719,7 +1896,7 @@ class InstallExecutor:
                 receipt, _cleanup_result(err), _result_subcode(err)
             )
         return await self._async_fail(
-            receipt, InstallResultCode.INSTALL_FAILED, "install:refused"
+            receipt, InstallResultCode.INSTALL_FAILED, subcode
         )
 
     async def _async_cleanup_and_launch(
@@ -1793,6 +1970,7 @@ class InstallExecutor:
                 receipt,
                 InstallPhase.HEALTH_CHECK,
                 home_claim_deferred=launch.home_chooser == "deferred",
+                home_launcher=launch.home_launcher,
             )
         if outcome is LaunchOutcome.REFUSED:
             return await self._async_fail(
@@ -1814,7 +1992,8 @@ class InstallExecutor:
         home_loopback: _HomeLoopback,
         *,
         answered: bool = False,
-    ) -> tuple[PanelHealth | None, str | None]:
+    ) -> tuple[InstallJobReceipt, PanelHealth | None, str | None]:
+        """Wait for the installed app; the receipt keeps the home screen it met."""
         artifact = execution.descriptor
         setup_foreground = receipt.home_claim_deferred
         attempts = _HEALTH_ATTEMPTS
@@ -1831,7 +2010,7 @@ class InstallExecutor:
                 health = await client.async_get_health()
                 answered = True
             except InstallNetworkError as err:
-                return None, _result_subcode(err)
+                return receipt, None, _result_subcode(err)
             except (CannotConnectError, InvalidResponseError) as err:
                 if isinstance(err, NoAnswerError):
                     failure_subcode = HEALTH_UNREACHABLE_SUBCODE
@@ -1881,37 +2060,37 @@ class InstallExecutor:
                     failure_subcode = "home_ui:unavailable"
                 else:
                     if home_ui_allows(status, setup=True):
-                        return health, None
+                        return receipt, health, None
                     failure_subcode = "home_ui:not_ready"
                     if _setup_screen_hidden(status, setup_foreground):
                         hidden_health = health
                         setup_hidden += 1
                         if setup_hidden == _SETUP_RELAUNCH_ATTEMPT:
-                            await self._async_relaunch_setup(receipt, execution)
+                            receipt = await self._async_relaunch_setup(
+                                receipt, execution
+                            )
                 if not last:
                     await asyncio.sleep(_HEALTH_RETRY_SECONDS)
                 continue
             if last:
-                return health, None
+                return receipt, health, None
             # Something healthy answered, but not yet as the app just installed.
             await asyncio.sleep(_HEALTH_RETRY_SECONDS)
-        if hidden_health is not None:
+        if hidden_health is not None and not home_loopback.display_settled:
             # The installed app is running and healthy; only its setup screen
             # is behind the vendor launcher, so setup is left to the panel.
-            return hidden_health, None
+            return receipt, hidden_health, None
         if answered and failure_subcode == HEALTH_UNREACHABLE_SUBCODE:
-            return None, _HEALTH_STOPPED_ANSWERING
-        return None, failure_subcode
+            return receipt, None, _HEALTH_STOPPED_ANSWERING
+        return receipt, None, failure_subcode
 
     async def _async_relaunch_setup(
         self, receipt: InstallJobReceipt, execution: _FrozenExecution
-    ) -> None:
+    ) -> InstallJobReceipt:
         """Start the installed app once more so its setup screen comes to front."""
         try:
-            credential, receipt = await self._async_mutation_authority(
-                receipt, execution
-            )
-            await async_start_installed_app(
+            credential, _ = await self._async_mutation_authority(receipt, execution)
+            launch = await async_start_installed_app(
                 execution.adb_target,
                 credential.signer,
                 execution.descriptor,
@@ -1919,9 +2098,13 @@ class InstallExecutor:
             )
         except _CancellationObserved:
             # The phase loop observes the cancel; a relaunch is only a nudge.
-            return
+            return receipt
         except (AdbCredentialError, InstallAdbError, InstallNetworkError) as err:
             _LOGGER.debug("Setup screen relaunch failed: %s", _result_subcode(err))
+            return receipt
+        return replace(
+            receipt, home_launcher=launch.home_launcher or receipt.home_launcher
+        )
 
     async def _async_cancel_requested(
         self,
@@ -1996,6 +2179,8 @@ class InstallExecutor:
         result_code: InstallResultCode | None = None,
         preflight_root_mode: str | None = None,
         home_claim_deferred: bool | None = None,
+        home_launcher: str | None = None,
+        display_settled: bool = False,
         installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         try:
@@ -2012,6 +2197,8 @@ class InstallExecutor:
                 health_checked_at=health_checked_at,
                 result_code=result_code,
                 home_claim_deferred=home_claim_deferred,
+                home_launcher=home_launcher,
+                display_settled=display_settled,
                 installed_by_job=installed_by_job,
                 **root_mode,
             )
@@ -2028,16 +2215,36 @@ class InstallExecutor:
     async def _async_fail(
         self, receipt: InstallJobReceipt, result: InstallResultCode, subcode: str
     ) -> InstallJobReceipt:
-        current = await self._manager.async_get(receipt.job_id)
-        if current.is_terminal:
-            return current
-        return await self._manager.async_transition(
-            current.job_id,
-            current.revision,
-            InstallPhase.FAILED,
-            result_code=result,
-            result_subcode=subcode,
-        )
+        return await self._async_finish(receipt, InstallPhase.FAILED, result, subcode)
+
+    async def _async_finish(
+        self,
+        receipt: InstallJobReceipt,
+        phase: InstallPhase,
+        result: InstallResultCode,
+        subcode: str,
+    ) -> InstallJobReceipt:
+        """Store how the job ended, also when its owner's cancel gets in first.
+
+        The cancel came after the fact and does not change it. It is stored
+        only once, so a write refused after it was read is a real loss.
+        """
+        while True:
+            current = await self._manager.async_get(receipt.job_id)
+            if current.is_terminal:
+                return current
+            try:
+                return await self._manager.async_transition(
+                    current.job_id,
+                    current.revision,
+                    phase,
+                    result_code=result,
+                    result_subcode=subcode,
+                    home_launcher=receipt.home_launcher,
+                )
+            except InstallJobRevisionError:
+                if current.cancel_requested:
+                    raise
 
     async def _async_recovery(
         self,
@@ -2058,15 +2265,8 @@ class InstallExecutor:
             # process will remove local custody before it claims an ambiguous
             # phase, so a cleanup failure can never enable same-process replay.
             raise _PauseJob(nonrestartable=True) from None
-        current = await self._manager.async_get(receipt.job_id)
-        if current.is_terminal:
-            return current
-        return await self._manager.async_transition(
-            current.job_id,
-            current.revision,
-            InstallPhase.RECOVERY_REQUIRED,
-            result_code=result,
-            result_subcode=subcode,
+        return await self._async_finish(
+            receipt, InstallPhase.RECOVERY_REQUIRED, result, subcode
         )
 
 
@@ -2306,6 +2506,7 @@ async def async_resume_loaded_install_jobs(hass: HomeAssistant) -> tuple[str, ..
     rest are looked at again when their time is up.
     """
     executor = await async_get_install_executor(hass)
-    resumed = await executor.async_resume_loaded_jobs()
-    await executor.async_end_stalled_jobs()
-    return resumed
+    try:
+        return await executor.async_resume_loaded_jobs()
+    finally:
+        await executor._async_end_stalled_quietly()

@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/panel-assistant/ha-integration/releases/latest"><img src="https://img.shields.io/github/v/release/panel-assistant/ha-integration?label=release" alt="Latest release"></a>
-  <a href="https://github.com/panel-assistant/ha-integration/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/panel-assistant/ha-integration/tests.yml?branch=main&label=tests" alt="Tests"></a>
+  <a href="https://github.com/panel-assistant/ha-integration/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/panel-assistant/ha-integration/tests.yml?branch=main&event=push&label=tests" alt="Tests"></a>
   <a href="https://github.com/panel-assistant/ha-integration/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-blue.svg" alt="Apache 2.0 licence"></a>
   <a href="https://panel-assistant.io/go/discord"><img src="https://img.shields.io/badge/Discord-join-5865F2.svg" alt="Panel Assistant on Discord"></a>
 </p>
@@ -68,7 +68,7 @@ Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps
 
 ## Add a panel
 
-**Over the network.** Switch on network debugging in the panel's own Settings ([how](https://panel-assistant.io/go/panel-access)) and enter its address. A panel that already runs ha-paneld is connected, not reinstalled.
+**Over the network.** Switch on network debugging in the panel's own Settings ([how](https://panel-assistant.io/go/panel-access)) and enter its address. A panel that already runs ha-paneld is connected, not reinstalled. If Panel Assistant says the panel still runs the old app, [replace that first](https://panel-assistant.io/home-assistant/repairs/#old-app-needs-090).
 
 **Over USB.** Choose **Add panel** on the Panel Assistant sidebar page, pick **Install using USB on this computer**, and follow the wizard in Chrome or Edge with the panel plugged into that computer.
 
@@ -79,7 +79,7 @@ Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps
 Panel Assistant is stable and still moving quickly. Bringing every Android wall panel worth mounting in your home onto the supported list takes real hardware in real houses, which is where you come in.
 
 - **Star this repository** to help other Home Assistant users find it.
-- **Report your panel**, with its model and what worked, in the [issues](https://github.com/panel-assistant/ha-integration/issues).
+- **Report your panel**, with its model and what worked, in an [owner hardware report](https://github.com/panel-assistant/ha-integration/issues/new?template=owner_hardware_report.md).
 - **Chat on [Discord](https://panel-assistant.io/go/discord)** about panels, tips and what to build next.
 - **Try new versions first** by choosing **Include pre-releases** from Panel Assistant's menu in the Marketplace.
 

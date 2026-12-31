@@ -16,6 +16,8 @@ from custom_components.panel_assistant.update_policy import (
     version_allowed,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
+
 
 @pytest.mark.parametrize(
     "version,allow,expected",
@@ -92,12 +94,13 @@ async def test_offline_panel_updates_shows_store_state_without_saving(
 ) -> None:
     """The OptionsFlow displays the store's state and leaves entry options alone."""
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", integration_version)
-    options = {"prerelease_panel_builds": True, "duck_players": False}
+    options = {"duck_players": False}
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="a" * 64,
         data={CONF_ADDRESS: "panel.local"},
         options=options,
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     domain = "hacs" if state == "disabled" else "marketplace"
@@ -181,5 +184,26 @@ def test_a_release_never_takes_a_1_0_panel_backwards(
 ) -> None:
     """Once a panel runs 1.0 a GitHub release older by name or build is refused."""
     assert version_allowed(candidate, code, "1.0.0", 110) is expected
-    # Before 1.0 any admitted build may replace the running one.
-    assert version_allowed(candidate, code, "0.9.9", 990) is True
+
+
+@pytest.mark.parametrize("feed", [False, True], ids=["release", "feed"])
+@pytest.mark.parametrize(
+    ("installed", "candidate", "expected"),
+    [
+        ("0.9.9", "1.0.0-rc1", True),
+        ("0.9.9", "1.0.11", True),
+        ("0.9.9", "1.1.0-rc1", False),
+        ("0.9.9", "1.1.0", False),
+        ("0.9.9", "2.0.0", False),
+        ("0.9.9", "0.9.11", True),
+        ("1.0.0-beta1", "1.0.11", True),
+        ("1.0.0-beta1", "1.1.0", False),
+        ("1.0.0-rc1", "1.1.0-rc1", True),
+        ("1.0.0", "1.1.0", True),
+    ],
+)
+def test_a_pre_1_0_panel_goes_to_1_0_first(
+    installed: str, candidate: str, expected: bool, feed: bool
+) -> None:
+    """App 1.1 supports nothing older than 1.0.0-rc1."""
+    assert version_allowed(candidate, 2000, installed, 990, feed=feed) is expected

@@ -2,18 +2,20 @@ name: USB installer
 
 on:
   push:
+    branches: [main, "release/**"]
+    tags: ["**"]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Branch and PR updates supersede their predecessors. Main checks belong to a
+# Branch and PR updates supersede their predecessors. Release checks belong to a
 # commit, so later pushes cannot evict a release cut even while it is pending.
 # Tags, manual trials and schedules each retain their own independent run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha || (github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))) && 'latest' || github.run_id }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && github.sha || (github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))) && 'latest' || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') }}
 
 jobs:
   build:
@@ -38,6 +40,10 @@ jobs:
         run: npm test && npm run build
       - name: Verify bundled HA module matches source
         run: git diff --exit-code -- custom_components/panel_assistant/static
+      # The runner image brings Chrome, so nothing is downloaded here.
+      - name: Check the sidebar and the installer for accessibility and keyboard use
+        working-directory: custom_components/panel_assistant/frontend
+        run: node tests/browser/accessibility.mjs && node tests/browser/keyboard.mjs
 
   # A release tag publishes its own permanent copy at /<version>/. A deploy
   # replaces the whole site, so it is rebuilt from every release tag that has a
@@ -55,6 +61,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
     # Holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, as for the website.
     environment:
       name: cloudflare
@@ -66,6 +73,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+      - name: Verify release branch and push checks
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release_checks.py "$RELEASE_TAG"
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

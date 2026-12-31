@@ -5,6 +5,7 @@ import logging
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
@@ -32,6 +33,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant import voice_stream as voice_stream_module
+from custom_components.panel_assistant.duck import RoomDuck
 from custom_components.panel_assistant.voice_stream import async_get_voice_stream
 
 from .test_native import DESCRIPTORS, _report, panel_patches
@@ -430,6 +432,50 @@ async def test_a_player_gone_during_the_turn_comes_back_at_its_level(
     assert len(speaker.changes) == 2
 
 
+@pytest.mark.parametrize(
+    "how", ["off", "unavailable", "slow to report", "misses its command"]
+)
+async def test_a_player_that_can_only_mute_and_was_gone_is_heard_when_it_is_back(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    how: str,
+) -> None:
+    """ "Turn off the TV": it is muted while the panel listens, then goes off."""
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    tv = Player("tv", features=MUTE_ONLY)
+    await _room(hass, satellite, tv)
+    _reply(pipeline, follow_up=False)
+
+    await _turn(panel)
+    await hass.async_block_till_done()
+    assert tv.changes == [True]
+    _gone(tv, how)
+    await _played(hass, panel)
+    # A TV that is off takes no command, so none is wasted on it.
+    assert tv.changes == [True]
+
+    if how == "slow to report":
+        tv._attr_is_volume_muted = None
+        _back(tv)
+        await hass.async_block_till_done()
+        tv._attr_is_volume_muted = True
+    if how == "misses its command":
+        # It loses its power as it is told, and says nothing of it.
+        with patch.object(tv, "async_mute_volume"):
+            _back(tv)
+            await hass.async_block_till_done()
+        assert tv.changes == [True]
+        _gone(tv, "unavailable")
+    _back(tv)
+    await hass.async_block_till_done()
+    assert tv.changes == [True, False]
+
+
 @pytest.mark.parametrize("recovery", ["restore", "manual", "new_turn"])
 async def test_a_stale_return_does_not_consume_the_volume_restore(
     hass: HomeAssistant,
@@ -551,6 +597,79 @@ async def test_a_level_set_before_a_player_goes_off_is_kept(
     await hass.async_block_till_done()
     assert speaker.level == 0.4
     assert len(speaker.changes) == 2
+
+
+async def test_a_level_set_before_a_turn_is_begun_again_is_kept(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    """Someone turns the radio down by hand, then says the wake word once more."""
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker, tv = Player("speaker"), Player("tv", features=MUTE_ONLY)
+    await _room(hass, satellite, speaker, tv)
+    _reply(pipeline, follow_up=False)
+
+    await _run(panel, "hey_jarvis")
+    await hass.async_block_till_done()
+    assert speaker.level < LEVEL
+    await hass.services.async_call(
+        "media_player",
+        "volume_set",
+        {"entity_id": speaker.entity_id, "volume_level": 0.4},
+        blocking=True,
+        context=Context(),
+    )
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await hass.async_block_till_done()
+    assert speaker.level < 0.4
+    assert tv.is_volume_muted
+    await panel.client.send_bytes(bytes([handler]) + b"\x01\x02" * 160)
+    await panel.client.send_bytes(bytes([handler]))
+    while (message := await panel.receive())["event"]["kind"] != "end" or (
+        message["id"] != run_id
+    ):
+        pass
+    await _played(hass, panel)
+    assert speaker.level == 0.4
+    assert not tv.is_volume_muted
+
+
+async def test_a_level_set_before_two_quick_wake_words_is_kept(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    """Each turn takes the room before the last one has given it back."""
+    _, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    room = RoomDuck(hass, entry.entry_id)
+    room.duck(satellite)
+    await hass.async_block_till_done()
+    await hass.services.async_call(
+        "media_player",
+        "volume_set",
+        {"entity_id": speaker.entity_id, "volume_level": 0.4},
+        blocking=True,
+        context=Context(),
+    )
+
+    for _ in range(2):
+        room.end(follow_up=False)
+        room.duck(satellite)
+    room.end(follow_up=False)
+    await hass.async_block_till_done()
+
+    assert LEVEL not in speaker.changes
+    assert speaker.level == 0.4
 
 
 async def test_a_turn_as_a_gone_player_returns_keeps_its_old_level(
@@ -970,6 +1089,62 @@ async def test_session_loss_settles_url_reply_and_restores_room(
     assert speaker.level == LEVEL
 
 
+@pytest.mark.parametrize("reply", ["whole", "early", "already begun"])
+async def test_a_reply_to_a_connection_the_panel_has_replaced_restores_the_room(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    reply: str,
+) -> None:
+    """The panel is back before Home Assistant misses it, so nobody plays the reply."""
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=True)
+    thinking, answered = asyncio.Event(), asyncio.Event()
+
+    async def _think() -> None:
+        thinking.set()
+        await answered.wait()
+
+    pipeline.events.insert(4, _think)
+    if reply != "whole":
+        pipeline.events.insert(
+            0,
+            PipelineEvent(
+                PipelineEventType.RUN_START,
+                {
+                    "tts_output": {
+                        "url": "/api/tts_proxy/reply.mp3",
+                        "stream_response": True,
+                    }
+                },
+            ),
+        )
+        pipeline.events.insert(
+            6 if reply == "early" else 5,
+            PipelineEvent(
+                PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}
+            ),
+        )
+    _run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]) + b"\x01\x02" * 160)
+    await panel.client.send_bytes(bytes([handler]))
+    async with asyncio.timeout(5):
+        await thinking.wait()
+    assert speaker.level < LEVEL
+
+    await _ready(hass, hass_ws_client, hass_read_only_access_token, entry)
+    answered.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get(satellite).state == "idle"
+    assert speaker.level == LEVEL
+
+
 @LINGERING
 @pytest.mark.parametrize("follow_up", [False, True])
 @pytest.mark.parametrize("loss", ["disconnect", "supersede"])
@@ -1007,8 +1182,7 @@ async def test_session_loss_settles_streamed_reply_and_restores_room(
     if loss == "disconnect":
         await panel.client.close()
         await wire.socket.close()
-        await hass.async_block_till_done()
-        assert speaker.level == LEVEL
+        await _until(lambda: speaker.level == LEVEL)
 
     # The panel comes back, without its player yet, and answers by URL.
     replacement, _, _ = await _voice_panel(
@@ -1031,6 +1205,60 @@ async def test_session_loss_settles_streamed_reply_and_restores_room(
     await _played(hass, replacement)
     assert hass.states.get(satellite).state == "idle"
     assert speaker.level == LEVEL
+
+
+@LINGERING
+async def test_the_room_stays_low_when_the_wake_word_cuts_a_coming_reply_short(
+    hass,
+    hass_ws_client,
+    hass_read_only_access_token,
+    entry,  # noqa: F811
+    pipeline,  # noqa: F811
+    base,  # noqa: F811
+    wires,  # noqa: F811
+):
+    """The turn that was cut short ends after the next one has begun."""
+    panel, _, _ = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    satellite = _satellite(hass, entry)
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=False)
+    pipeline.events[-2] = PipelineEvent(
+        PipelineEventType.TTS_END,
+        {"tts_output": {"url": f"{base}/test_voice_stream/long"}},
+    )
+    view: _ClipView = hass.data[_ClipView.name]
+    view.held["long"] = release = asyncio.Event()
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _until(lambda: "long" in _fetched(hass))
+    assert speaker.level < LEVEL
+
+    # The app stops the answer, hangs up and starts the new turn, all at once.
+    await panel.client.send_json_auto_id(
+        {"type": "panel_assistant/voice_played", "session": panel.token}
+    )
+    await panel.client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": run_id}
+    )
+    await panel.client.send_json_auto_id(
+        {
+            "type": "panel_assistant/voice_run",
+            "session": panel.token,
+            "wake_word_id": "hey_jarvis",
+        }
+    )
+    await _until(lambda: hass.states.get(satellite).state == "listening")
+    release.set()
+    await hass.async_block_till_done()
+    assert speaker.level < LEVEL
+
+    await panel.client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": run_id + 3}
+    )
+    await _until(lambda: speaker.level == LEVEL)
 
 
 @LINGERING
@@ -1380,3 +1608,101 @@ async def test_an_owner_who_turns_ducking_off_keeps_the_rooms_players_as_they_ar
 
     assert speaker.level == LEVEL
     assert speaker.changes == []
+
+
+@pytest.mark.parametrize("early", [False, True])
+@pytest.mark.parametrize("follow_up", [True, False])
+async def test_a_question_back_opens_the_microphone_only_while_follow_up_is_on(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    follow_up: bool,
+    early: bool,
+) -> None:
+    """Off, the panel is told to stop, and the room's players come back at once.
+
+    The reply may start before the agent says that it asks something back; then
+    the turn's end, not the play, tells the panel.
+    """
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=True)
+    if early:
+        url = pipeline.events[-2].data["tts_output"]["url"]
+        tts_output = {"url": url, "stream_response": True}
+        started = PipelineEvent(
+            PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}
+        )
+        ends = [e.type for e in pipeline.events].index(PipelineEventType.INTENT_END)
+        pipeline.events.insert(ends, started)
+        pipeline.events.insert(
+            0, PipelineEvent(PipelineEventType.RUN_START, {"tts_output": tts_output})
+        )
+    if not follow_up:
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        flow = await hass.config_entries.options.async_configure(
+            flow["flow_id"], {"next_step_id": "voice"}
+        )
+        done = await hass.config_entries.options.async_configure(
+            flow["flow_id"], {"assist_follow_up": False}
+        )
+        assert done["data"]["assist_follow_up"] is False
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+
+    # The first turn is heard and answered either way.
+    play, end = events[-2:]
+    assert [play["kind"], end["kind"]] == ["play", "end"]
+    assert play["continue_conversation"] is (follow_up and not early)
+    if early:
+        assert end["continue_conversation"] is follow_up
+    await hass.async_block_till_done()
+    assert speaker.level < LEVEL
+    await _played(hass, panel)
+    assert (speaker.level == LEVEL) is not follow_up
+
+
+async def test_the_prompt_after_a_pause_is_followed_by_listening_with_follow_up_off(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    """Home Assistant 2027.1 asks for the command when nobody spoke after the wake word.
+
+    That is no reply: nothing was asked yet, so the panel has to listen again.
+    """
+    panel, _satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "assist_follow_up": False}
+    )
+    _reply(pipeline, follow_up=True)
+    ends = [e.type for e in pipeline.events].index(PipelineEventType.INTENT_END)
+    pipeline.events.insert(
+        ends, PipelineEvent(PipelineEventType.INTENT_START, {"intent_input": ""})
+    )
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    play = (await _turn_events(panel, run_id))[-2]
+    assert play["kind"] == "play"
+    assert play["continue_conversation"] is True
+    await _played(hass, panel)
+
+    # The answer to the command itself still ends the conversation.
+    pipeline.events[ends] = PipelineEvent(
+        PipelineEventType.INTENT_START, {"intent_input": "hello"}
+    )
+    run_id, handler = await _run(panel, None, continued=True)
+    await panel.client.send_bytes(bytes([handler]))
+    play = (await _turn_events(panel, run_id))[-2]
+    assert play["continue_conversation"] is False

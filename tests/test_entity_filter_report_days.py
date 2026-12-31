@@ -275,7 +275,7 @@ async def test_a_retiring_dashboard_is_left_alone(
         observed={_STALE: {"last_day": 0}},
     )
     service = native.core.service
-    service._retired_contexts.add("lovelace")
+    service.retirement._retired_contexts.add("lovelace")
     try:
         assert not await misses.async_record_filtered_reads(
             service,
@@ -286,7 +286,7 @@ async def test_a_retiring_dashboard_is_left_alone(
             lambda: True,
         )
     finally:
-        service._retired_contexts.discard("lovelace")
+        service.retirement._retired_contexts.discard("lovelace")
     assert await service.async_get_document("lovelace") == before
 
 

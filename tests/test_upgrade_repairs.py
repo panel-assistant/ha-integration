@@ -18,7 +18,8 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
-from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
+from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -127,7 +128,7 @@ async def test_a_native_entry_sets_up_on_protocol_5_without_its_authority(
     assert entry.state is ConfigEntryState.LOADED
     assert "authority" not in entry.options
     assert "supported_channels" not in entry.data
-    assert (entry.version, entry.minor_version) == (1, 3)
+    assert (entry.version, entry.minor_version) == (1, 4)
     assert ir.async_get(hass).issues == {}
     response = await _hello_response(hass, hass_ws_client, hass_read_only_access_token)
     assert response["success"], response
@@ -229,6 +230,57 @@ async def test_an_older_panel_is_refused_and_told_it_needs_app_1_0_0_preview1(
     with _panel(CURRENT):
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+async def test_a_newer_panel_is_refused_and_told_to_update_panel_assistant(
+    hass: HomeAssistant, hass_read_only_user: Any, hass_ws_client: WsClientFactory
+) -> None:
+    """An app ahead of this Panel Assistant must not be told to update itself."""
+    entry = _entry(hass, hass_read_only_user.id)
+    issue_id = f"panel_app_too_old_{entry.entry_id}"
+    ws = await hass_ws_client(hass)
+
+    async def sidebar() -> str:
+        await ws.send_json_auto_id(
+            {
+                "type": "panel_assistant/embed_session",
+                "entry_id": entry.entry_id,
+                "language": "en",
+                "theme": "light",
+            }
+        )
+        return (await ws.receive_json())["error"]["code"]
+
+    await _set_up(hass, entry, replace(OLDER_APP, protocol=(6, 7)))
+
+    issue = _issue(hass, issue_id)
+    assert issue is not None
+    assert issue.translation_key == "panel_app_too_new"
+    assert_repair_links(issue)
+    assert {
+        "panel": "alpha",
+        "version": "0.9.11",
+        "updates_url": "/config/updates",
+    }.items() <= issue.translation_placeholders.items()
+    assert await sidebar() == "panel_app_too_new"
+
+    # The other side: one Repair at a time, always naming the side to update.
+    with _panel(replace(OLDER_APP, protocol=(4, 4))):
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+    issue = _issue(hass, issue_id)
+    assert issue is not None
+    assert issue.translation_key == "panel_app_too_old"
+    assert await sidebar() == "panel_app_too_old"
+
+    # A panel that could work here but holds no session is only unreachable, and
+    # one on the old app id is told what to do by its own Repair.
+    for health in (CURRENT, replace(OLDER_APP, package=None)):
+        with _panel(health):
+            await entry.runtime_data.coordinator.async_refresh()
+            await hass.async_block_till_done()
+        assert _issue(hass, issue_id) is None
+        assert await sidebar() == "panel_unavailable"
 
 
 async def test_a_panel_on_the_old_app_id_gets_only_its_refusal(

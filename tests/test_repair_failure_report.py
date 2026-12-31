@@ -1,7 +1,7 @@
 """A Repair whose Submit failed offers the report steps on the failed page.
 
 Each Repair step that shows itself again with an error also offers Try again,
-Send to the developer and Support report there, so an owner whose Submit keeps
+Ask the developer there, so an owner whose Submit keeps
 failing is never left with Submit alone. Every case is driven through the
 Repairs API, as the dialog drives it, with the intake answered by the HTTP mock.
 """
@@ -25,19 +25,22 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from custom_components.panel_assistant import device_setup, removal
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
+from custom_components.panel_assistant.failure_issues import (
+    async_request_adb_authorization,
+)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
-    async_request_adb_authorization,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.support_report import SUPPORT_REPORT_SEND_URL
 
 REFERENCE = "PA-482913"
-CHOICES = ["try_again", "send_report", "support_report"]
+CHOICES = ["try_again", "support"]
 ADB_WAIT = (
-    "custom_components.panel_assistant.config_flow.async_authorize_existing_panel_adb"
+    "custom_components.panel_assistant.adb_authorization."
+    "async_authorize_existing_panel_adb"
 )
 
 
@@ -231,9 +234,9 @@ async def test_a_failed_submit_offers_the_report_steps_beside_trying_again(
     assert again["errors"] == {"base": error}
     assert _offered(again) == CHOICES
 
-    confirm = await _step(hass, client, flow_id, {"after_failure": "send_report"})
+    confirm = await _step(hass, client, flow_id, {"after_failure": "support"})
     # The existing confirmation of what is sent; nothing is sent until Submit.
-    assert confirm["step_id"] == "send_report"
+    assert confirm["step_id"] == "support"
     assert aioclient_mock.call_count == 0
     sent = await _step(hass, client, flow_id, {})
     assert sent["step_id"] == "report_sent"
@@ -269,9 +272,9 @@ async def test_a_failed_submit_offers_the_copy_with_the_failure_in_it(
     client = await hass_client()
     failed = await _fail(hass, client, repair(hass), step_id, error)
 
-    copy = await _step(
-        hass, client, failed["flow_id"], {"after_failure": "support_report"}
-    )
+    page = await _step(hass, client, failed["flow_id"], {"after_failure": "support"})
+    assert page["step_id"] == "support"
+    copy = await _step(hass, client, page["flow_id"], {"how_to_report": "manual"})
 
     assert copy["step_id"] == "support_report"
     report = next(item for item in copy["data_schema"] if item["name"] == "report")
@@ -307,7 +310,7 @@ async def test_a_different_failure_is_kept_as_its_own_line(
         flow_id = failed["flow_id"]
         again = await _step(hass, client, flow_id, {})
         assert again["errors"] == {"base": "removal_app_unreachable"}
-        await _step(hass, client, flow_id, {"after_failure": "send_report"})
+        await _step(hass, client, flow_id, {"after_failure": "support"})
         await _step(hass, client, flow_id, {})
 
     body = aioclient_mock.mock_calls[0][2].decode("utf-8")
@@ -351,10 +354,8 @@ async def test_the_failed_update_repairs_consent_page_offers_its_report_steps(
             hass, client, issue_id, "authorize_adb", "adb_still_unauthorized"
         )
     assert _offered(failed) == CHOICES
-    confirm = await _step(
-        hass, client, failed["flow_id"], {"after_failure": "send_report"}
-    )
-    assert confirm["step_id"] == "send_report"
+    confirm = await _step(hass, client, failed["flow_id"], {"after_failure": "support"})
+    assert confirm["step_id"] == "support"
     assert aioclient_mock.call_count == 0
     sent = await _step(hass, client, failed["flow_id"], {})
     assert sent["step_id"] == "report_sent"
@@ -379,7 +380,7 @@ def test_every_failed_page_names_its_choice_and_what_closing_does() -> None:
     steps = {step_id for _, step_id, _, _ in CASES}
     for key, issue in strings["issues"].items():
         flow = issue.get("fix_flow", {})
-        if "send_report" not in flow.get("step", {}):
+        if "support" not in flow.get("step", {}):
             continue
         for step_id in steps & set(flow["step"]):
             step = flow["step"][step_id]

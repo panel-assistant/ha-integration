@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount, store } from './fixtures/sidebar-harness.mjs';
-import { frontendMessages } from '../src/frontend-localization.mjs';
+import { markup, tick, fakeHass, mount, store, leaveSettings } from './fixtures/sidebar-harness.mjs';
+import { formatFrontendMessage, frontendMessages } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const VIEW_KEY = 'ha-paneld.configure.view.v1';
@@ -19,7 +19,7 @@ function voice(changes = {}) {
     ],
     community: [{ id: 'nocturna', phrase: 'Nocturna', author: 'M', license: 'Apache-2.0', license_url: 'https://x' }],
     assist_pipelines: [{ id: 'kitchen', name: 'Kitchen helper' }, { id: 'local', name: 'Local voice' }],
-    status: { microphones: 3, following: ['Hallway', 'Study'], waiting: [], installing: [{ panel: 'Hallway', words: [EVIL] }], cannot_follow: ['Workshop'] },
+    status: { microphones: 3, following: ['Hallway', 'Study'], waiting: [], installing: [{ panel: 'Hallway', words: [EVIL] }], no_copy: [{ panel: 'Study', words: ['Nocturna', 'Hey Pip'] }], cannot_follow: ['Workshop'] },
     differed: [], visible: true, ...changes,
   };
 }
@@ -96,8 +96,9 @@ test('the Voice card shows the chosen words as chips, the status, and offers thr
   assert.ok(!markup.some(html => html.includes(EVIL)));
   assert.deepEqual($('#voice-status').children.map(line => [classOf(line), line.textContent]), [
     ['ok', '✓ 2 panels with a microphone use these.'],
-    ['warn', `${EVIL} is still installing on Hallway.`],
-    ['warn', 'Workshop runs an app that cannot follow these yet.'],
+    ['warn', M.voiceInstalling.replace('{panel}', 'Hallway').replace('{words}', EVIL)],
+    ['warn', M.voiceNoCopy.replaceAll('{panel}', 'Study').replace('{words}', 'Nocturna, Hey Pip')],
+    ['warn', M.voiceCannotFollow.replace('{panel}', 'Workshop')],
   ]);
   const more = $('#voice-more');
   assert.equal(more.hidden, false);
@@ -194,6 +195,25 @@ test('a refusal says why, and the panels that differed are listed once until dis
   assert.equal($('#voice-chips').children[0].children[0].checked, true);
 });
 
+test('a wake word that could not be added says what to do for its cause', async () => {
+  const { $, hass } = await open(voice(), true);
+  const refuse = (type, code) => { hass.handlers[`panel_assistant/voice/${type}`] = () => { throw Object.assign(Error('a reason for the log'), { code }); }; };
+  refuse('add', 'wake_word_download_failed');
+  $('#voice-add').value = 'nocturna';
+  $('#voice-add-button').fire('click');
+  await tick(); await tick();
+  assert.equal($('#voice-result').textContent, M.voiceErrorDownload);
+
+  const file = name => ({ name, text: async () => '{}', arrayBuffer: async () => new ArrayBuffer(1) });
+  // Home Assistant answers a file outside its size limits with invalid_format.
+  for (const [code, text] of [['wake_word_name', M.voiceErrorName], ['wake_word_refused', M.voiceErrorRefused], ['invalid_format', M.voiceErrorRefused]]) {
+    refuse('import', code);
+    $('#voice-file').fire('change', { target: { files: [file('hey_pickle.json'), file('hey_pickle.tflite')] } });
+    await tick(); await tick();
+    assert.equal($('#voice-result').textContent, text, code);
+  }
+});
+
 test('unseeded, the card says each panel keeps its own; with no microphone it is hidden', async () => {
   const { $ } = await open(voice({ seeded: false, wake_words: [], pipelines: {}, status: { microphones: 2, following: [], waiting: [], installing: [], cannot_follow: [] } }));
   assert.deepEqual($('#voice-status').children.map(line => line.textContent), [M.voiceUnseeded]);
@@ -281,4 +301,68 @@ test('a word removed on another card meanwhile says so and keeps the kept ticks'
   await tick(); await tick();
   assert.equal($('#voice-result').textContent, M.voiceErrorUnavailable);
   assert.equal(chipFor($, 'Hey Jarvis').checked, false);
+});
+
+test('a pipeline choice lost with the connection leaves the menu on the pipeline Home Assistant keeps', async () => {
+  // The owner picks Local voice for a word kept on Kitchen helper, and the connection drops before the reply. The
+  // write either never reached Home Assistant, or did and only its reply was lost.
+  const lose = async landed => {
+    const { $, hass } = await open(voice(), true);
+    const menu = () => $('#voice-list').children.find(row => texts(row).includes(EVIL)).children[2].children[0];
+    assert.equal(menu().value, 'kitchen');
+    let drop;
+    hass.handlers['panel_assistant/voice/set'] = message => new Promise((_, reject) => {
+      if (landed) { hass.state.pipelines = { ...hass.state.pipelines, [message.wake_word]: message.pipeline }; hass.state.revision++; }
+      drop = () => reject(Object.assign(Error('Connection lost'), { code: 3 }));
+    });
+    menu().value = 'local';
+    menu().fire('change');
+    await tick();
+    assert.deepEqual(sent(hass, 'panel_assistant/voice/set'), [{ type: 'panel_assistant/voice/set', wake_word: 'hey_pantry', pipeline: 'local' }]);
+    // Home Assistant's connection holds a read made while it is away and sends it once it is back.
+    const waiting = [];
+    hass.handlers['panel_assistant/voice'] = () => new Promise(resolve => waiting.push(resolve));
+    hass.connection.connected = false;
+    drop();
+    await tick();
+    hass.connection.connected = true;
+    hass.handlers['panel_assistant/voice'] = () => structuredClone(hass.state);
+    for (const resolve of waiting) resolve(structuredClone(hass.state));
+    hass.connection.listeners.get('ready')();
+    await tick(); await tick();
+    assert.equal($('#voice-result').getAttribute('data-kind'), 'error');
+    return { shown: menu().value, kept: hass.state.pipelines.hey_pantry };
+  };
+  assert.deepEqual(await lose(true), { shown: 'local', kept: 'local' });
+  assert.deepEqual(await lose(false), { shown: 'kitchen', kept: 'kitchen' });
+});
+
+test('panels that have yet to apply the voice settings are named, but not before anything is chosen', async () => {
+  const status = { microphones: 3, following: ['Hallway'], waiting: ['Study', EVIL], installing: [], no_copy: [], cannot_follow: [] };
+  const { $, hass } = await open(voice({ status }));
+  const lines = () => $('#voice-status').children.map(line => line.textContent);
+  assert.deepEqual(lines(), [
+    '✓ 1 panel with a microphone uses these.',
+    `Study, ${EVIL} have not applied these settings yet.`,
+  ]);
+  assert.ok(!markup.some(html => html.includes(EVIL)));
+  // The panel's own report makes Home Assistant say so, and the line goes.
+  hass.state = voice({ status: { ...status, following: ['Hallway', 'Study', EVIL], waiting: [] } });
+  await hass.notice('voice');
+  await tick();
+  assert.deepEqual(lines(), ['✓ 3 panels with a microphone use these.']);
+  const unseeded = await open(voice({ seeded: false, wake_words: [], pipelines: {}, status: { ...status, following: [] } }));
+  assert.deepEqual(unseeded.$('#voice-status').children.map(line => line.textContent), [M.voiceUnseeded]);
+});
+
+test('a refused wake word is not still shown on the next visit', async () => {
+  const { $, hass } = await open(voice());
+  hass.handlers['panel_assistant/voice/set'] = () => { throw Object.assign(Error('no'), { code: 'last_wake_word' }); };
+  const nabu = $('#voice-chips').children[0].children[0];
+  nabu.checked = false;
+  nabu.fire('change');
+  await tick();
+  assert.equal($('#voice-result').textContent, M.voiceErrorLastWord);
+  await leaveSettings($);
+  assert.equal($('#voice-result').textContent, '');
 });

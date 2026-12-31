@@ -30,10 +30,8 @@ from homeassistant.setup import SLOW_SETUP_WARNING, async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 import custom_components.panel_assistant as panel_assistant
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-)
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
 from custom_components.panel_assistant.device_setup import device_setup_issue_id
 
@@ -60,9 +58,11 @@ def _index(client: HaPaneldClient) -> int:
     return int(client.address.host.rsplit(".", 1)[1])
 
 
-def _entries(hass: HomeAssistant, count: int = PANELS) -> list[MockConfigEntry]:
+def _entries(
+    hass: HomeAssistant, count: int = PANELS, *, first: int = 1
+) -> list[MockConfigEntry]:
     entries = []
-    for index in range(1, count + 1):
+    for index in range(first, count + 1):
         entry = MockConfigEntry(
             domain=DOMAIN,
             title=f"panel {index}",
@@ -249,3 +249,91 @@ async def test_one_info_line_gives_the_setup_time_at_start(
     assert len(lines) == 1
     assert lines[0].levelno == logging.INFO
     assert "panels 3 set up side by side" in lines[0].getMessage()
+
+
+async def test_shared_setup_reports_only_the_slowest_await(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Count synchronous registration in shared time, outside either await."""
+    hass.set_state(CoreState.not_running)
+    caplog.set_level(logging.INFO, logger="custom_components.panel_assistant")
+    now = 0.0
+    load = panel_assistant.async_setup_panel_logs
+    register = panel_assistant.async_setup_transport
+    resume = panel_assistant._async_resume_install_jobs
+
+    async def slow_load(hass):
+        nonlocal now
+        await load(hass)
+        now += 11
+
+    def slow_registration(hass):
+        nonlocal now
+        register(hass)
+        now += 15
+
+    async def quicker_resume(hass):
+        nonlocal now
+        await resume(hass)
+        now += 4
+
+    with (
+        patch.object(panel_assistant, "monotonic", lambda: now),
+        patch.object(panel_assistant, "async_setup_panel_logs", slow_load),
+        patch.object(panel_assistant, "async_setup_transport", slow_registration),
+        patch.object(panel_assistant, "_async_resume_install_jobs", quicker_resume),
+    ):
+        await _timed_setup(hass)
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    (line,) = [
+        r.getMessage()
+        for r in caplog.records
+        if r.getMessage().startswith("Panel Assistant set up in")
+    ]
+    assert "shared 30.00 s" in line
+    assert "slowest shared await panel logs 11.00 s" in line
+    assert "install jobs" not in line
+
+
+async def test_setup_reports_an_unfinished_dispatch_without_waiting(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A fast sample cannot rule out contention later in the same boot."""
+    hass.set_state(CoreState.not_running)
+    caplog.set_level(logging.INFO, logger="custom_components.panel_assistant")
+    dispatch = hass.loop.run_in_executor
+    pending = hass.loop.create_future()
+    busy = asyncio.Event()
+    first = True
+
+    def submit(executor, func, *args):
+        nonlocal first
+        if func is not panel_assistant.monotonic:
+            return dispatch(executor, func, *args)
+        if first:
+            first = False
+            done = hass.loop.create_future()
+            done.set_result(func())
+            return done
+        busy.set()
+        return pending
+
+    load = panel_assistant.async_setup_panel_logs
+
+    async def delayed(hass):
+        await load(hass)
+        await busy.wait()
+
+    with (
+        patch.object(hass.loop, "run_in_executor", submit),
+        patch.object(panel_assistant, "async_setup_panel_logs", delayed),
+    ):
+        await _timed_setup(hass)
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert "peak sampled loop lag" in caplog.text
+    assert "executor dispatch unmeasured" not in caplog.text
+    assert "s (another sample pending)" in caplog.text

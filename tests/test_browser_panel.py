@@ -1,6 +1,7 @@
 """Hidden panel registration, static delivery and retry contracts."""
 
 import asyncio
+import gzip
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -111,6 +112,109 @@ async def test_updated_build_sends_browsers_to_a_new_module(
 
 
 @pytest.mark.usefixtures("panel_http")
+@pytest.mark.parametrize("accepted", ["gzip", "identity"])
+async def test_a_browser_gets_the_compressed_copy_when_it_accepts_one(
+    hass, hass_client_no_auth, accepted
+):
+    """Home Assistant sends the file a release packs beside the sidebar's own."""
+    module = browser_panel.STATIC_PATH / "ha-panel.js"
+    copy = browser_panel.STATIC_PATH / "ha-panel.js.gz"
+    copy.write_bytes(gzip.compress(module.read_bytes()))
+    await browser_panel.async_register_browser_panel(hass)
+    client = await hass_client_no_auth()
+    response = await client.get(
+        "/panel_assistant/usb/ha-panel.js", headers={"Accept-Encoding": accepted}
+    )
+    assert response.status == 200
+    assert response.content_type in ("text/javascript", "application/javascript")
+    assert response.headers.get("Content-Encoding", "identity") == accepted
+    # The client unpacks what the header says is compressed.
+    assert await response.read() == module.read_bytes()
+
+
+@pytest.mark.usefixtures("panel_http")
+@pytest.mark.parametrize(
+    "left_behind", [gzip.compress(b"an older sidebar\n"), b"", b"not gzip"]
+)
+async def test_a_compressed_copy_of_another_release_is_not_served(
+    hass, hass_client_no_auth, left_behind
+):
+    """Files copied by hand over a release leave its compressed copy in place."""
+    module = browser_panel.STATIC_PATH / "ha-panel.js"
+    (browser_panel.STATIC_PATH / "ha-panel.js.gz").write_bytes(left_behind)
+    await browser_panel.async_register_browser_panel(hass)
+    client = await hass_client_no_auth()
+    response = await client.get("/panel_assistant/usb/ha-panel.js")
+    assert response.status == 200
+    assert await response.read() == module.read_bytes()
+
+
+SCRIPTS = ("ha-panel.js", "broadcast-card.js", "profile-editor/codemirror.js")
+
+
+def _install(build: str) -> None:
+    """Put a build's scripts on disk as an install does: a new folder in place."""
+    static = browser_panel.STATIC_PATH
+    static.rename(static.with_name(f"before-{build}"))
+    for script in SCRIPTS:
+        path = static / script
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{script} of the {build} build\n")
+    module = static / "ha-panel.js"
+    module.with_name("ha-panel.js.gz").write_bytes(gzip.compress(module.read_bytes()))
+
+
+@pytest.mark.usefixtures("panel_http")
+@pytest.mark.parametrize("accepted", ["gzip", "identity"])
+async def test_an_install_without_a_restart_changes_no_script(
+    hass, hass_client_no_auth, accepted
+):
+    """The page stays the one of the integration Home Assistant is still running."""
+    _install("loaded")
+    await browser_panel.async_register_browser_panel(hass)
+    _install("newer")
+    client = await hass_client_no_auth()
+    for script in SCRIPTS:
+        response = await client.get(
+            f"/panel_assistant/usb/{script}?v={INTEGRATION_BUILD}",
+            headers={"Accept-Encoding": accepted},
+        )
+        assert response.status == 200
+        assert await response.text() == f"{script} of the loaded build\n"
+
+
+@pytest.mark.usefixtures("panel_http")
+@pytest.mark.parametrize("accepted", ["gzip", "identity"])
+async def test_a_browser_asks_before_it_uses_a_copy_it_kept(
+    hass, hass_client_no_auth, accepted
+):
+    """After a return to an earlier build its address may hold another one's page."""
+    _install("loaded")
+    await browser_panel.async_register_browser_panel(hass)
+    client = await hass_client_no_auth()
+    for script in SCRIPTS:
+        address = f"/panel_assistant/usb/{script}?v={INTEGRATION_BUILD}"
+        headers = {"Accept-Encoding": accepted}
+        response = await client.get(address, headers=headers)
+        assert response.headers["Cache-Control"] == "no-cache"
+        assert response.headers["Vary"] == "Accept-Encoding"
+        kept = response.headers["ETag"]
+        # A proxy that compresses a reply marks its tag as weak.
+        for tag in (kept, f"W/{kept}"):
+            response = await client.get(
+                address, headers={**headers, "If-None-Match": tag}
+            )
+            assert response.status == 304
+            assert await response.read() == b""
+            assert response.headers["Cache-Control"] == "no-cache"
+        response = await client.get(
+            address, headers={**headers, "If-None-Match": '"another-build"'}
+        )
+        assert response.status == 200
+        assert await response.text() == f"{script} of the loaded build\n"
+
+
+@pytest.mark.usefixtures("panel_http")
 async def test_legacy_domain_panel_does_not_block_setup(hass):
     """The predecessor owns `ha-paneld-usb`; sharing that path aborted our setup."""
     from homeassistant.components import panel_custom
@@ -194,6 +298,13 @@ async def test_actual_shipped_module_is_served(hass, hass_client_no_auth):
     assert await async_setup_component(hass, "http", {})
     await browser_panel.async_register_browser_panel(hass)
     client = await hass_client_no_auth()
+    for script in SCRIPTS:
+        response = await client.get(f"/panel_assistant/usb/{script}")
+        assert response.status == 200
+        assert response.content_type == "text/javascript"
+        assert (
+            await response.read() == (browser_panel.STATIC_PATH / script).read_bytes()
+        )
     response = await client.get("/panel_assistant/usb/ha-panel.js")
     assert response.status == 200
     expected = (browser_panel.STATIC_PATH / "ha-panel.js").read_bytes()

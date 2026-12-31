@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant
 
@@ -28,8 +29,9 @@ from .adb_protocol import (
     InstallAdbErrorCode,
     LaunchOutcome,
 )
-from .client import HaPaneldError, is_valid_discovery_id
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+from .client import PanelHealth
+from .client_errors import HaPaneldError
+from .failure_issues import async_clear_adb_authorization
 from .install_adb import (
     async_installed_artifact_size,
     async_launch_installed_app,
@@ -44,14 +46,18 @@ from .install_network import (
 )
 from .provisioning import InstallTargetState, async_probe_install_target
 from .release import ReleaseArtifact
-from .repairs_failure import async_clear_adb_authorization
 from .repairs_permission import turned_off_reporter
-from .repairs_upgrade import speaks_this_protocol
 from .rest_api_fallback import paired_session_required
+from .shelly_overlay import async_record_shelly_overlay, shelly_overlay_shown
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import adb_authorization_error, panel_session_error
-from .update_offer import UpdateOffer
+from .update_offer import UpdateOffer, api_capability
+from .wire_values import is_valid_discovery_id
+
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
+
 
 # Which way the last update reached the panel, shown on the entity.
 ROUTE_ATTRIBUTE = "update_route"
@@ -67,15 +73,6 @@ def entry_discovery_id(hass: HomeAssistant, entry_id: str) -> str | None:
     entry = hass.config_entries.async_get_entry(entry_id)
     unique_id = entry.unique_id if entry is not None else None
     return unique_id if unique_id and is_valid_discovery_id(unique_id) else None
-
-
-def api_capability(snapshot: PanelSnapshot | None) -> str | None:
-    if snapshot is not None and not speaks_this_protocol(snapshot.health):
-        # An app on an older protocol has no session here, and installs an
-        # update for itself only with the policy a session hands it, so only
-        # the authorized ADB route can update it.
-        return "none"
-    return snapshot.status.install_capability if snapshot and snapshot.status else None
 
 
 def session_route(
@@ -130,6 +127,8 @@ async def async_adb_route(
     coordinator: HaPaneldDataUpdateCoordinator,
     offer: UpdateOffer,
     panel_name: Callable[[], str],
+    *,
+    expected_build: PanelHealth | None = None,
 ) -> tuple[AdbInstallTarget, AdbCredential] | None:
     """Admit the authorized ADB route, whatever route the panel offers itself."""
     artifact = offer.adb_artifact()
@@ -141,7 +140,13 @@ async def async_adb_route(
         except AdbCredentialMissingError:
             credential = None
         admitted = await async_admit_adb_target(
-            hass, entry_id, coordinator, artifact, credential, panel_name
+            hass,
+            entry_id,
+            coordinator,
+            artifact,
+            credential,
+            panel_name,
+            expected_build=expected_build,
         )
         if admitted is None:
             return None
@@ -267,6 +272,10 @@ async def async_relaunch_stopped_app(
             report_denials=None
             if entry is None
             else turned_off_reporter(hass, entry.entry_id),
+            keep_shelly_overlay=shelly_overlay_shown(entry),
+            on_shelly_overlay=None
+            if entry is None
+            else lambda mode: async_record_shelly_overlay(hass, entry, mode),
         )
     except (InstallAdbError, AdbCredentialError, InstallNetworkError, OSError) as err:
         _LOGGER.debug("Could not start the app on %s over ADB: %r", panel_name(), err)
@@ -319,6 +328,9 @@ async def async_admit_adb_target(
     artifact: ReleaseArtifact,
     credential: AdbCredential | None,
     panel_name: Callable[[], str],
+    *,
+    expected_build: PanelHealth | None = None,
+    authorize: bool = True,
 ) -> tuple[AdbInstallTarget, AdbCredential, AdbRootMode] | None:
     """Bind an ADB target to the live HTTP identity and exact signed artifact."""
     snapshot = coordinator.data
@@ -331,7 +343,13 @@ async def async_admit_adb_target(
             panel_name(),
         )
         return None
+    # The panel can finish upgrading while the coordinator still
+    # reports the old build. Use the health reply from this exact address.
+    if expected_build is not None and pinned.observed_build != expected_build.app_build:
+        return None
     if credential is None:
+        if not authorize:
+            return None
         # Only an already-open peer permits install admission to create a key.
         if await async_probe_adb_target(pinned, None) is None:
             return None
@@ -346,6 +364,7 @@ async def async_admit_adb_target(
         credential.signer,
         artifact.descriptor,
         admit_installed_target=True,
+        authorize=authorize,
     )
     if not admitted.target_installed:
         return None

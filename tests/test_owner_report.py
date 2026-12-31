@@ -13,8 +13,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
-from custom_components.panel_assistant.coordinator import PanelSnapshot
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
+
+from .config_flow_helpers import CURRENT_FORMAT
+from .patch_bindings import patch_everywhere
 
 
 @pytest.mark.parametrize(
@@ -30,7 +33,8 @@ async def test_owner_opens_reviewable_hardware_report_without_panel_operations(
         title=private,
         unique_id=private,
         data={"address": private, "transport_user_id": private},
-        options={"prerelease_panel_builds": True},
+        options={"duck_players": False},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     if snapshot_kind != "unloaded":
@@ -85,7 +89,7 @@ async def test_owner_opens_reviewable_hardware_report_without_panel_operations(
             "custom_components.panel_assistant.options_flow.async_read_firmware",
             new_callable=AsyncMock,
         ) as firmware_read,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             new_callable=AsyncMock,
         ) as adb_probe,
@@ -186,7 +190,7 @@ async def test_owner_opens_reviewable_hardware_report_without_panel_operations(
             form["flow_id"], {}
         )
         assert finished["type"] == "create_entry"
-        assert finished["data"] == {"prerelease_panel_builds": True}
-        assert dict(entry.options) == {"prerelease_panel_builds": True}
+        assert finished["data"] == {"duck_players": False}
+        assert dict(entry.options) == {"duck_players": False}
     for operation in (health_read, status_read, firmware_read, adb_probe, manage):
         operation.assert_not_awaited()

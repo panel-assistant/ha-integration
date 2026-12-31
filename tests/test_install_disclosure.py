@@ -7,11 +7,12 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.install_receipt import InstallPhase
 
 from . import config_flow_helpers
 from .config_flow_helpers import RELEASE, _start_step
+from .patch_bindings import patch_everywhere
 from .test_config_flow import CANDIDATE, _english, _manager_for, _receipt
 
 install_release_catalog = config_flow_helpers.install_release_catalog
@@ -44,7 +45,7 @@ async def test_only_a_portal_is_told_it_loses_its_package_verifier(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=replace(CANDIDATE, model=model)),
         ),

@@ -1,5 +1,6 @@
 """Coalesced log receipts exercised through the authenticated WebSocket handlers."""
 
+import asyncio
 import json
 from typing import Any
 
@@ -126,7 +127,7 @@ async def test_failed_collector_is_retryable_then_replay_is_silent(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     bodies = []
 
@@ -209,10 +210,8 @@ async def test_two_panels_deliver_concurrently_and_both_receipts_reload(
     from homeassistant.config_entries import ConfigEntryState
 
     from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
-    from custom_components.panel_assistant.panel_logs import (
-        PanelLogRouter,
-        async_get_log_router,
-    )
+    from custom_components.panel_assistant.panel_logs import PanelLogRouter
+    from custom_components.panel_assistant.runtime import async_get_log_router
     from tests.test_transport import HEALTH, OTHER_DID
 
     second = MockConfigEntry(
@@ -318,7 +317,7 @@ async def test_pending_delivery_does_not_hold_startup_wait(
     """Bootstrap's wait for pending work must not wait on a slow log destination."""
     import asyncio
 
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     entered, release = asyncio.Event(), asyncio.Event()
 
@@ -372,7 +371,7 @@ async def test_session_lost_during_tcp_connect_does_not_claim_delivery(
     """A socket opened for an obsolete session must leave its batch retryable."""
     import asyncio
 
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     entered, release = asyncio.Event(), asyncio.Event()
     received = []
@@ -445,7 +444,7 @@ async def test_log_burst_writes_latest_receipt_once(
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     client = await hass_ws_client(hass, hass_read_only_access_token)
     grant = await _reliable(client)
@@ -502,7 +501,7 @@ async def test_removal_forgets_pending_receipt(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     client = await hass_ws_client(hass, hass_read_only_access_token)
     grant = await _reliable(client)
@@ -530,3 +529,42 @@ async def test_reload_prunes_orphaned_log_receipts(
     hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
     await hass.async_block_till_done()
     assert await store.async_load() == {DID: receipt}
+
+
+async def test_batch_sent_as_the_destination_is_unset_is_refused(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The panel hears at once, rather than waiting out its answer deadline."""
+    from custom_components.panel_assistant.runtime import async_get_log_router
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    result = await _send(
+        client,
+        _hello(
+            capabilities=["logs", "management"],
+            logs={"reliable": 1, "stream": STREAM},
+            shared_settings={},
+        ),
+    )
+    assert result["success"], result
+    router = async_get_log_router(hass)
+    await router.async_configure({"destination": None, "sources": {"app": 5}})
+
+    # The panel has not yet taken its new grant, so its next batch still comes.
+    await client.send_json_auto_id(_report(result["result"]["session"]))
+    events = []
+    async with asyncio.timeout(3):
+        while (reply := await client.receive_json())["type"] != "result":
+            events.append(reply["event"])
+    # The change that empties the grant is already on its way.
+    assert any(
+        event.get("op") == "shared_settings.apply"
+        and event["args"]["settings"]["logs"] == {"sources": {}}
+        for event in events
+    ), events
+    assert reply["error"]["code"] == "logs_not_granted"
+    assert router.receipts == {}
+    assert router.backlog() == []

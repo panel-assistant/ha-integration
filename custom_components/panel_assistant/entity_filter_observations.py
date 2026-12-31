@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from . import entity_filter_evidence as evidence
-from .const import CONF_TRANSPORT_USER_ID
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_analyzer import is_entity_id
 from .entity_filter_consumption import (
     CARD_LIBRARY,
@@ -31,12 +31,13 @@ from .entity_filter_consumption import (
     current_members,
     saved_device_card,
 )
-from .entity_filter_documents import SCOPE_LIMIT, _new
+from .entity_filter_document_schema import SCOPE_LIMIT, _new
 from .entity_filter_reported_misses import (
     async_add_reported_misses,
     async_record_filtered_reads,
 )
 from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
+from .runtime import async_get_filter_runtime
 from .transport_sessions import async_get_sessions, session_manages
 
 LEASE_SECONDS = 30 * 60
@@ -304,9 +305,6 @@ class EntityFilterObservations:
                 del self._leases[token]
 
     def _native_selected(self, principal: ObservationPrincipal) -> bool:
-        from .entity_filter_runtime import async_get_filter_runtime
-        from .entity_filter_transport import native_filter_transport_selected
-
         session = principal.session
         if (
             session is None
@@ -457,10 +455,12 @@ class EntityFilterObservations:
                 raise AnalysisUnavailable("Snapshot unavailable or superseded")
             doc = self.documents.documents.get(dashboard)
             if doc is not None and (
-                dashboard in self.documents._retired_contexts
+                dashboard in self.documents.retirement._retired_contexts
                 or doc["identity"] != metadata["identity"]
             ):
-                await self.documents._retire_document(dashboard, doc, dt_util.utcnow())
+                await self.documents.retirement._retire_document(
+                    dashboard, doc, dt_util.utcnow()
+                )
                 if (
                     metadata
                     != evidence.dashboard_metadata(self.documents, user, dashboard)
@@ -493,15 +493,17 @@ class EntityFilterObservations:
                 "version": loaded.source.version,
                 "hash": loaded.source.hash,
             }
-            if prior is None or any(prior.get(k) != v for k, v in source.items()):
+            changed = prior is None or any(prior.get(k) != v for k, v in source.items())
+            if changed:
                 source["revision"] = (prior or {}).get("revision", 0) + 1
                 doc["source_binding"] = source
                 doc["audit_generation"] += 1
                 # The retained static set belongs to the previous analysis.
                 # Only the normal analyzer may make this new source current.
                 doc["analysis_available"] = False
+            changed |= "diagnostic_activity" not in doc
             doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
-            self.documents._raw_dirty.add(dashboard)
+            evidence.mark_activity(self.documents, dashboard, changed=changed)
             self.documents.schedule("source_context")
             return {
                 "dashboard": dashboard,
@@ -901,7 +903,6 @@ class EntityFilterObservations:
                 "applied": applied,
                 "received_at": dt_util.utcnow().isoformat(),
             }
-            from .entity_filter_runtime import async_get_filter_runtime
 
             if (
                 receipt is not None
@@ -964,3 +965,26 @@ class EntityFilterObservations:
             state.closed = True
             connection.subscriptions.pop(self._subscription_key, None)
         self._connections.clear()
+
+
+_DATA_NATIVE_ENTRIES = "entity_filter_native_entries"
+
+
+@callback
+def _enrollment_active(hass: HomeAssistant, entry_id: str) -> bool:
+    runtime = async_get_filter_runtime(hass)
+    return runtime is not None and runtime.enrollment_active(entry_id)
+
+
+@callback
+def native_filter_transport_selected(hass: HomeAssistant, entry_id: str) -> bool:
+    """Return whether this current panel entry was selected in this process."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return (
+        entry is not None
+        and entry.domain == DOMAIN
+        and (
+            entry_id in hass.data.get(DOMAIN, {}).get(_DATA_NATIVE_ENTRIES, frozenset())
+            or _enrollment_active(hass, entry_id)
+        )
+    )

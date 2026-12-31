@@ -1,0 +1,5488 @@
+{
+ "files": {
+  ".storage/core.area_registry": {
+   "json": {
+    "data": {
+     "areas": [
+      {
+       "aliases": [],
+       "created_at": "2026-12-30T02:17:37.678621+00:00",
+       "floor_id": null,
+       "humidity_entity_id": null,
+       "icon": null,
+       "id": "top_floor",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.678621+00:00",
+       "name": "Top floor",
+       "picture": null,
+       "temperature_entity_id": null
+      },
+      {
+       "aliases": [],
+       "created_at": "2026-12-30T02:17:37.679390+00:00",
+       "floor_id": null,
+       "humidity_entity_id": null,
+       "icon": null,
+       "id": "porch",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.679391+00:00",
+       "name": "Porch",
+       "picture": null,
+       "temperature_entity_id": null
+      },
+      {
+       "aliases": [],
+       "created_at": "2026-12-30T02:17:37.679490+00:00",
+       "floor_id": null,
+       "humidity_entity_id": null,
+       "icon": null,
+       "id": "cellar",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.679490+00:00",
+       "name": "Cellar",
+       "picture": null,
+       "temperature_entity_id": null
+      },
+      {
+       "aliases": [],
+       "created_at": "2026-12-30T02:17:37.679566+00:00",
+       "floor_id": null,
+       "humidity_entity_id": null,
+       "icon": null,
+       "id": "stairs",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.679567+00:00",
+       "name": "Stairs",
+       "picture": null,
+       "temperature_entity_id": null
+      }
+     ]
+    },
+    "key": "core.area_registry",
+    "minor_version": 9,
+    "version": 1
+   }
+  },
+  ".storage/core.config_entries": {
+   "json": {
+    "data": {
+     "entries": [
+      {
+       "created_at": "2026-01-05T12:01:00.050000+00:00",
+       "data": {
+        "address": "192.0.2.21",
+        "installation_identity": true,
+        "transport_user_id": "panel-user"
+       },
+       "disabled_by": null,
+       "discovery_keys": {},
+       "domain": "panel_assistant",
+       "entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "minor_version": 3,
+       "modified_at": "2026-01-05T12:07:30.500000+00:00",
+       "options": {},
+       "pref_disable_new_entities": false,
+       "pref_disable_polling": false,
+       "source": "user",
+       "subentries": [],
+       "title": "attic",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898",
+       "version": 1
+      },
+      {
+       "created_at": "2026-01-05T12:02:00.130000+00:00",
+       "data": {
+        "address": "192.0.2.22",
+        "installation_identity": true,
+        "transport_user_id": "panel-user"
+       },
+       "disabled_by": null,
+       "discovery_keys": {},
+       "domain": "panel_assistant",
+       "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "minor_version": 3,
+       "modified_at": "2026-01-05T17:07:31.820000+00:00",
+       "options": {},
+       "pref_disable_new_entities": false,
+       "pref_disable_polling": false,
+       "source": "user",
+       "subentries": [],
+       "title": "porch",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a",
+       "version": 1
+      },
+      {
+       "created_at": "2026-01-05T12:03:00.210000+00:00",
+       "data": {
+        "address": "192.0.2.23",
+        "device_setup_owed": "update",
+        "installation_identity": true,
+        "transport_user_id": "panel-user"
+       },
+       "disabled_by": null,
+       "discovery_keys": {},
+       "domain": "panel_assistant",
+       "entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "minor_version": 3,
+       "modified_at": "2026-01-05T18:08:32.020000+00:00",
+       "options": {
+        "prerelease_panel_builds": true
+       },
+       "pref_disable_new_entities": false,
+       "pref_disable_polling": false,
+       "source": "user",
+       "subentries": [],
+       "title": "cellar",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6",
+       "version": 1
+      },
+      {
+       "created_at": "2026-01-05T12:07:20.390000+00:00",
+       "data": {
+        "ignored_address": "192.0.2.25"
+       },
+       "disabled_by": null,
+       "discovery_keys": {},
+       "domain": "panel_assistant",
+       "entry_id": "01MB2BT75S2PNC8DNGYCJXKZT2",
+       "minor_version": 3,
+       "modified_at": "2026-01-05T12:07:20.390000+00:00",
+       "options": {},
+       "pref_disable_new_entities": false,
+       "pref_disable_polling": false,
+       "source": "ignore",
+       "subentries": [],
+       "title": "Loft",
+       "unique_id": "d371a94e566912911db217d6837854077b1e14494ff449d85d57b56d0916b07d",
+       "version": 1
+      }
+     ]
+    },
+    "key": "core.config_entries",
+    "minor_version": 5,
+    "version": 1
+   }
+  },
+  ".storage/core.device_registry": {
+   "json": {
+    "data": {
+     "deleted_devices": [
+      {
+       "area_id": null,
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "connections": [],
+       "created_at": "2026-12-30T02:17:37.650236+00:00",
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "domain": "panel_assistant",
+       "id": "66f60c1c4bfb46c53ad5e31d6a630f27",
+       "identifiers": [
+        [
+         "panel_assistant",
+         "01MB2BT73FEJ98G0XPWN28F9EC"
+        ]
+       ],
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name_by_user": null,
+       "orphaned_timestamp": 1767614840.38
+      }
+     ],
+     "devices": [
+      {
+       "area_id": "top_floor",
+       "composite_device_id": null,
+       "composite_primary_config_entry": null,
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "configuration_url": "homeassistant://panel-assistant/01MB2BT6YJM3YYRXVD823A0451",
+       "connections": [],
+       "created_at": "2026-12-30T02:17:37.493549+00:00",
+       "disabled_by": null,
+       "entry_type": null,
+       "has_composite_identifiers": false,
+       "hw_version": null,
+       "id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "identifiers": [
+        [
+         "panel_assistant",
+         "01MB2BT6YJM3YYRXVD823A0451"
+        ]
+       ],
+       "labels": [],
+       "manufacturer": null,
+       "model": null,
+       "model_id": null,
+       "modified_at": "2026-01-05T12:06:00.330000+00:00",
+       "name": "attic",
+       "name_by_user": "Reading corner",
+       "primary_config_entry": "01MB2BT6YJM3YYRXVD823A0451",
+       "serial_number": null,
+       "split_at": null,
+       "sw_version": "1.0.5 (2811)",
+       "via_device_id": null
+      },
+      {
+       "area_id": "porch",
+       "composite_device_id": null,
+       "composite_primary_config_entry": null,
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "configuration_url": "homeassistant://panel-assistant/01MB2BT72B75ZSN76SY6NE1JPT",
+       "connections": [],
+       "created_at": "2026-12-30T02:17:37.614615+00:00",
+       "disabled_by": null,
+       "entry_type": null,
+       "has_composite_identifiers": false,
+       "hw_version": null,
+       "id": "dcda416d9d63246802374857fa03de4b",
+       "identifiers": [
+        [
+         "panel_assistant",
+         "01MB2BT72B75ZSN76SY6NE1JPT"
+        ]
+       ],
+       "labels": [],
+       "manufacturer": null,
+       "model": null,
+       "model_id": null,
+       "modified_at": "2026-01-05T12:06:00.330000+00:00",
+       "name": "porch",
+       "name_by_user": null,
+       "primary_config_entry": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "serial_number": null,
+       "split_at": null,
+       "sw_version": "1.0.5 (2811)",
+       "via_device_id": null
+      },
+      {
+       "area_id": "cellar",
+       "composite_device_id": null,
+       "composite_primary_config_entry": null,
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "configuration_url": "homeassistant://panel-assistant/01MB2BT72XVCW8BDC07SY0P9Z0",
+       "connections": [],
+       "created_at": "2026-12-30T02:17:37.632116+00:00",
+       "disabled_by": null,
+       "entry_type": null,
+       "has_composite_identifiers": false,
+       "hw_version": null,
+       "id": "f5be09634720f176da3ce16c37c7bab0",
+       "identifiers": [
+        [
+         "panel_assistant",
+         "01MB2BT72XVCW8BDC07SY0P9Z0"
+        ]
+       ],
+       "labels": [],
+       "manufacturer": null,
+       "model": null,
+       "model_id": null,
+       "modified_at": "2026-01-05T12:06:00.330000+00:00",
+       "name": "cellar",
+       "name_by_user": null,
+       "primary_config_entry": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "serial_number": null,
+       "split_at": null,
+       "sw_version": "1.0.5 (2811)",
+       "via_device_id": null
+      }
+     ]
+    },
+    "key": "core.device_registry",
+    "minor_version": 2,
+    "version": 3
+   }
+  },
+  ".storage/core.entity_registry": {
+   "json": {
+    "data": {
+     "deleted_entities": [
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:07.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "number.cellar_volume",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "cab6385d0fe9170a384e9f767c410d3c",
+       "labels": [],
+       "modified_at": "2026-01-05T12:05:00.330000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": null,
+       "platform": "panel_assistant",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_volume"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:00.320000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "sensor.shed_status",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "2e3ae676312b14ee35a095d175c13f65",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "01MB2BT73FEJ98G0XPWN28F9EC_status"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:00.320000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "sensor.shed_panel_assistant_version",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "74de87dfefceac71e0eea3022f9075ce",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "01MB2BT73FEJ98G0XPWN28F9EC_panel_assistant_version"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:00.320000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "update.shed_panel_assistant_update",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "9df0183bcb400f3e19b297776d3e20aa",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "01MB2BT73FEJ98G0XPWN28F9EC_update"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:00.320000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "button.shed_remove_from_this_panel",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "c031d9b4c090a5050251c47485cbf39d",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "01MB2BT73FEJ98G0XPWN28F9EC_remove_from_panel"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:08.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "sensor.shed_storage_health",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "a1f1cfff9aa41190f0b3f73b424d0b80",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "51ab377e74860fd4a81251f35d43fd636f95cd48c4c799117ca44c45dc081123_storage_health"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:08.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "binary_sensor.shed_proximity",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "d1d462788a190ed73e5f718570586bdd",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "51ab377e74860fd4a81251f35d43fd636f95cd48c4c799117ca44c45dc081123_proximity"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:08.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "button.shed_reload_dashboard",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "b85454fcfc74a7b51ffc152a5f43d9e0",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "51ab377e74860fd4a81251f35d43fd636f95cd48c4c799117ca44c45dc081123_reload"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null,
+        "Screen"
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:08.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "light.shed_screen",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "c3cf23b99f0f123c32154671160225c5",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": true
+        },
+        "panel_assistant": {
+         "voice_alias": true
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "51ab377e74860fd4a81251f35d43fd636f95cd48c4c799117ca44c45dc081123_screen"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:08.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "number.shed_volume",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "bfa7b93f56e1df19708106853794a25e",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "51ab377e74860fd4a81251f35d43fd636f95cd48c4c799117ca44c45dc081123_volume"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:08.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "text.shed_navigate",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "f7083b89a30f0d33b63cf24df92bf85a",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "51ab377e74860fd4a81251f35d43fd636f95cd48c4c799117ca44c45dc081123_navigate"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:04:08.010000+00:00",
+       "device_class": null,
+       "disabled_by": null,
+       "disabled_by_undefined": false,
+       "entity_id": "assist_satellite.shed",
+       "hidden_by": null,
+       "hidden_by_undefined": false,
+       "icon": null,
+       "id": "861e6383dd89f4869fd56b6e3b34af28",
+       "labels": [],
+       "modified_at": "2026-01-05T12:07:20.380000+00:00",
+       "name": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "options_undefined": false,
+       "orphaned_timestamp": 1767614840.38,
+       "platform": "panel_assistant",
+       "unique_id": "01MB2BT73FEJ98G0XPWN28F9EC_assist_satellite"
+      }
+     ],
+     "entities": [
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "id": "quiet_evenings"
+       },
+       "categories": {},
+       "config_entry_id": null,
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:00:00+00:00",
+       "device_class": null,
+       "device_id": null,
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "automation.quiet_evenings",
+       "has_entity_name": false,
+       "hidden_by": null,
+       "icon": null,
+       "id": "73edfc8bc3ed42d528965f166b44aff3",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Quiet evenings",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Quiet evenings",
+       "platform": "automation",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": null,
+       "unique_id": "quiet_evenings",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:00.080000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_status",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "f8181befa4742029ad6a44e9d66af08c",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Status",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Status",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "status",
+       "unique_id": "01MB2BT6YJM3YYRXVD823A0451_status",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:00.080000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_panel_assistant_version",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "4e0f881b1adb54b9d08e3ee560be3f08",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Panel Assistant version",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Panel Assistant version",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "panel_assistant_version",
+       "unique_id": "01MB2BT6YJM3YYRXVD823A0451_panel_assistant_version",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:00.080000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "update.attic_panel_assistant_update",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "5ab4061e2407c4da8491765a8a63471e",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Panel Assistant update",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "firmware",
+       "original_icon": null,
+       "original_name": "Panel Assistant update",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 21,
+       "translation_key": "paneld_update",
+       "unique_id": "01MB2BT6YJM3YYRXVD823A0451_update",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:00.080000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "button.attic_remove_from_this_panel",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "9cbe07078442dd086435a4ecd00ecafe",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Remove from this panel",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": "mdi:delete-outline",
+       "original_name": "Remove from this panel",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "remove_from_panel",
+       "unique_id": "01MB2BT6YJM3YYRXVD823A0451_remove_from_panel",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_last_boot_time",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "9cef62cc0c89a8029b6abc083501efe6",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571306+00:00",
+       "name": null,
+       "object_id_base": "Last boot time",
+       "options": {},
+       "original_device_class": "timestamp",
+       "original_icon": null,
+       "original_name": "Last boot time",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_boot",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_boot",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_cpu_usage",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "83456db7ece94eeecfa6a1b1bb803618",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571404+00:00",
+       "name": null,
+       "object_id_base": "CPU usage",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "CPU usage",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_cpu",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_cpu",
+       "unit_of_measurement": "%"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_ip_address",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "bbcd57849c31e1e2ec10066bf1be8be8",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571466+00:00",
+       "name": null,
+       "object_id_base": "IP address",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "IP address",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_ip",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_ip",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_memory_usage",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "0df128f83796401ba546be56ea0dbd1f",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571521+00:00",
+       "name": null,
+       "object_id_base": "Memory usage",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Memory usage",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_memory",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_memory",
+       "unit_of_measurement": "%"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_soc_temperature",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "eb54afd0bad05c9da98de32846860fc2",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571585+00:00",
+       "name": null,
+       "object_id_base": "SoC temperature",
+       "options": {},
+       "original_device_class": "temperature",
+       "original_icon": null,
+       "original_name": "SoC temperature",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_soc_temp",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_soc_temp",
+       "unit_of_measurement": "\u00b0C"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_wi_fi_outages_24_h",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "9c3ea6cc3ed0e81fe30ed7dd682a03e4",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571639+00:00",
+       "name": null,
+       "object_id_base": "Wi-Fi outages (24 h)",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Wi-Fi outages (24 h)",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_wifi_outages_24h",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_wifi_outages_24h",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_wi_fi_signal_strength",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "4b7daceb4bcb89ce14bd7acede7955d9",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571710+00:00",
+       "name": null,
+       "object_id_base": "Wi-Fi signal strength",
+       "options": {},
+       "original_device_class": "signal_strength",
+       "original_icon": null,
+       "original_name": "Wi-Fi signal strength",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_wifi_rssi",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_wifi_rssi",
+       "unit_of_measurement": "dBm"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_wi_fi_network",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "e4906291b40f1cf6170a3f52a4d4bd83",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.571763+00:00",
+       "name": null,
+       "object_id_base": "Wi-Fi network",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Wi-Fi network",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "diag_wifi_ssid",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_wifi_ssid",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": "stairs",
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "sensor.attic_illuminance",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "36a3272ad557304f25b327fb31b09b8e",
+       "labels": [],
+       "modified_at": "2026-01-05T12:06:00.330000+00:00",
+       "name": "Daylight",
+       "object_id_base": "Illuminance",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "illuminance",
+       "original_icon": null,
+       "original_name": "Illuminance",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "illuminance",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_illuminance",
+       "unit_of_measurement": "lx"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "sensor.attic_proximity_level",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "1af12b248d8c037dc41b0b9ac0512030",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Proximity level",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Proximity level",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "proximity_level",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_proximity_level",
+       "unit_of_measurement": "%"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "sensor.attic_room_humidity",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "259b004935bee2244f1e41edf4d078e4",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Room humidity",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": "humidity",
+       "original_icon": null,
+       "original_name": "Room humidity",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "room_humidity",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_room_humidity",
+       "unit_of_measurement": "%"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "sensor.attic_room_temperature",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "c56abf104182561cca4db720ca91618c",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Room temperature",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        },
+        "sensor": {
+         "suggested_display_precision": 1
+        }
+       },
+       "original_device_class": "temperature",
+       "original_icon": null,
+       "original_name": "Room temperature",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "room_temp",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_room_temp",
+       "unit_of_measurement": "\u00b0C"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "unchecked",
+         "healthy",
+         "warning",
+         "critical",
+         "database_failure"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_storage_health",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "3e776c215e536ef322a3cedbfb77a5a9",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Storage health",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "enum",
+       "original_icon": null,
+       "original_name": "Storage health",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "storage_health",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_storage_health",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "off",
+         "starting",
+         "healthy",
+         "degraded_unjoined",
+         "degraded_high_cpu",
+         "runaway",
+         "contained",
+         "containment_failed",
+         "unknown"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.attic_zigbee_gateway_health",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "29a9bd239b6dfa7a3efaf4479dba18e0",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Zigbee gateway health",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "enum",
+       "original_icon": null,
+       "original_name": "Zigbee gateway health",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "zigbee_gateway_health",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_zigbee_gateway_health",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "update.attic_companion_app",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "8eb4a29b7bd5b271640f7a658a91fa5e",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Companion app",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Companion app",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "update_companion",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_ha_companion_update",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": null,
+       "entity_id": "binary_sensor.attic_auto_sleep_activity",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "50f63e608dc0ff4eaa065de7c589fb3a",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.572638+00:00",
+       "name": null,
+       "object_id_base": "Auto-sleep activity",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Auto-sleep activity",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "auto_sleep_activity",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_auto_sleep_activity",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "binary_sensor.attic_usb_debugging",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "3b319d1904fe41345ba7e6f2afa29b48",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "USB debugging",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "USB debugging",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "usb_debugging",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_usb_debugging",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "binary_sensor.attic_proximity",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "8f0a6ffa374c9572a9640f35eab7e5b0",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Proximity",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "occupancy",
+       "original_icon": null,
+       "original_name": "Proximity",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "proximity",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_proximity",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": null,
+       "entity_id": "button.attic_android_settings",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "1a6d44523dc355eba0ceaeb21257db6c",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.572900+00:00",
+       "name": null,
+       "object_id_base": "Android settings",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Android settings",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "android_settings",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_android_settings",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.attic_back",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "0634ef8008e83909cd5e7a8579707c18",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Back",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Back",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "back",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_back",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.attic_show_dashboard",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "2613d51f1e88b70b489bb1a32d2a24e2",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Show dashboard",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Show dashboard",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "dashboard",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_dashboard",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": null,
+       "entity_id": "button.attic_launcher",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "3638dc21e497373916dd59d93da23dac",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.573114+00:00",
+       "name": null,
+       "object_id_base": "Launcher",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Launcher",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "launcher",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_launcher",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.attic_reboot",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "e9c524e4e3559c53abb26ba8dc936594",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Reboot",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "restart",
+       "original_icon": null,
+       "original_name": "Reboot",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "reboot",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_reboot",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": null,
+       "entity_id": "button.attic_recent_apps",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "3b339b323d94fe8053bffedb4ded2843",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.573232+00:00",
+       "name": null,
+       "object_id_base": "Recent apps",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Recent apps",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "recents",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_recents",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.attic_reload_dashboard",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "9e18125c7c85e33ccdfc0c94d20a9c40",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Reload dashboard",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Reload dashboard",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "reload",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_reload",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "camera.attic_camera",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "93d920359675d17821e730638e7d2d14",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Camera",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Camera",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 1,
+       "translation_key": "camera",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_camera",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "event_types": [
+         "KEYCODE_BACK",
+         "KEYCODE_DPAD_CENTER",
+         "KEYCODE_F",
+         "KEYCODE_F1",
+         "KEYCODE_F2",
+         "KEYCODE_F3",
+         "KEYCODE_F4",
+         "KEYCODE_HOME",
+         "KEYCODE_MUTE",
+         "KEYCODE_POWER",
+         "KEYCODE_VOLUME_DOWN",
+         "KEYCODE_VOLUME_UP"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "event.attic_button",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "9da45f6ea5691aa7800849b188063cf6",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Button",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Button",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "button",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_button",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "supported_color_modes": [
+         "onoff"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "light.attic_button_led_1",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "8b4058cf4f26fa5c221b0b47a7eb77c6",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Button LED 1",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Button LED 1",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "button_led",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_button_led1",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "supported_color_modes": [
+         "onoff"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "light.attic_button_led_64",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "d0eb57fe149ce8e7f37444d37052b1bf",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Button LED 64",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Button LED 64",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "button_led",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_button_led64",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "supported_color_modes": [
+         "brightness"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "light.attic_button_backlight",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "c5db3dbf6d87736e8545645016b9e1fa",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Button backlight",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Button backlight",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "buttons",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_buttons",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "effect_list": [
+         "none",
+         "strobe",
+         "blink",
+         "pulse"
+        ],
+        "supported_color_modes": [
+         "rgb"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "light.attic_led",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "09ec9b2fa407acf0d672d73d219dff94",
+       "labels": [],
+       "modified_at": "2026-01-05T18:08:56.960000+00:00",
+       "name": null,
+       "object_id_base": "LED",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "LED",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 4,
+       "translation_key": "led",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_led",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null,
+        "Screen"
+       ],
+       "area_id": null,
+       "capabilities": {
+        "supported_color_modes": [
+         "brightness"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "light.attic_screen",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "9be901c7dc03aa768cfc154c78394138",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Screen",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        },
+        "panel_assistant": {
+         "voice_alias": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Screen",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "screen",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_screen",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {},
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "media_player.attic_media_player",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "2c78019ce7b23154ef394c9bb4d28629",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Media player",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Media player",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 1201677,
+       "translation_key": "media",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_media",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "max": 1440.0,
+        "min": 0.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "number.attic_idle_return_to_home",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "e6b6cfc1108d730d643f2ca13fc37660",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574425+00:00",
+       "name": null,
+       "object_id_base": "Idle return to home",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Idle return to home",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "dashboard_idle_return",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_dashboard_idle_return",
+       "unit_of_measurement": "min"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "max": 2147483.0,
+        "min": 10.0,
+        "mode": "box",
+        "step": 1.0
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "number.attic_screen_timeout",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "6c15b4c6b443d3c2bff8b381936b0709",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574483+00:00",
+       "name": null,
+       "object_id_base": "Screen timeout",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Screen timeout",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "screen_off_timeout",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_screen_off_timeout",
+       "unit_of_measurement": "s"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "performance",
+         "efficiency",
+         "auto"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "select.attic_cpu_profile",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "bb33e2e4618e96588c37562cfd6e4a17",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574568+00:00",
+       "name": null,
+       "object_id_base": "CPU profile",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "CPU profile",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "cpu_governor",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_cpu_governor",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "follow",
+         "dark",
+         "light",
+         "ambient"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "select.attic_dashboard_theme",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "0ca444a105b6f69ac62bfb9119d75988",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574618+00:00",
+       "name": null,
+       "object_id_base": "Dashboard theme",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Dashboard theme",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "dashboard_theme",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_dashboard_theme",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "off",
+         "always_on",
+         "swipe_reveal",
+         "native"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "select.attic_navbar",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "2d4964f524c32be1cdbd1dcd6c349811",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574662+00:00",
+       "name": null,
+       "object_id_base": "Navbar",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Navbar",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "navbar",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_navbar",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "automatic",
+         "home_assistant",
+         "manual",
+         "hybrid",
+         "off"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "select.attic_presence",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "81d1db5084b69aba54be7863f7c3ea72",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574714+00:00",
+       "name": null,
+       "object_id_base": "Presence",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Presence",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "presence",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_presence",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_auto_brightness",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "ababdb1e1e1facdb0a9f11f66e5512cc",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574820+00:00",
+       "name": null,
+       "object_id_base": "Auto-brightness",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Auto-brightness",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "auto_brightness",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_auto_brightness",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_auto_sleep",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "61cdd4ab112096950c9114025409d91a",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574866+00:00",
+       "name": null,
+       "object_id_base": "Auto sleep",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Auto sleep",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "auto_sleep",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_auto_sleep",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_android_dashboard_lock",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "e5842015ab4a2ad9e4591dbec27058ff",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574909+00:00",
+       "name": null,
+       "object_id_base": "Android dashboard lock",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Android dashboard lock",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "kiosk_lock",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_kiosk_lock",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_network_adb",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "b6520f06be2fc2a20438142bfaf39db0",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574949+00:00",
+       "name": null,
+       "object_id_base": "Network ADB",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Network ADB",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "network_adb",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_network_adb",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_prevent_idle_dimming",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "eb140644452966bd787d5b61333862c6",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.574990+00:00",
+       "name": null,
+       "object_id_base": "Prevent idle dimming",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Prevent idle dimming",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "prevent_idle_dim",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_prevent_idle_dim",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "user",
+       "entity_category": null,
+       "entity_id": "switch.attic_relay_1",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "29dd73f0c26ede501052297dbab150b5",
+       "labels": [],
+       "modified_at": "2026-01-05T12:06:00.330000+00:00",
+       "name": null,
+       "object_id_base": "Relay 1",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Relay 1",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "relay",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_relay1",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "switch.attic_relay_64",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "4a41f7c4e7fcd29a29d1da203b055a76",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Relay 64",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Relay 64",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "relay",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_relay64",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_silence_boot_chime",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "27ecf6996936c9a6f051e3eefaee7053",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.575207+00:00",
+       "name": null,
+       "object_id_base": "Silence boot chime",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Silence boot chime",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "silence_boot_chime",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_silence_boot_chime",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_touch_sound",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "eb1fee68f0b9976b23ca0677724f8e0d",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.575250+00:00",
+       "name": null,
+       "object_id_base": "Touch sound",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Touch sound",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "touch_sound",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_touch_sound",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_wake_on_wave",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "cde8913ca51fada83d5a8d8cde250b3f",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.575292+00:00",
+       "name": null,
+       "object_id_base": "Wake on wave",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Wake on wave",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "wake_on_wave",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_wake_on_wave",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_watchdog",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "a4f563330a318926dfeb900d0d9fcba9",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.575334+00:00",
+       "name": null,
+       "object_id_base": "Watchdog",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Watchdog",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "watchdog",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_watchdog",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "switch.attic_zigbee_router",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "ef18fa06a531447a1b3f87573aca50a2",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.575375+00:00",
+       "name": null,
+       "object_id_base": "Zigbee router",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Zigbee router",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "zigbee_router",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_zigbee_router",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "max": 255,
+        "min": 0,
+        "mode": "text",
+        "pattern": null
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "text.attic_home_dashboard",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "2e0447e29d6f959c23b6dd2b2a6819ad",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Home dashboard",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Home dashboard",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "home_dashboard",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_home_dashboard",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "max": 255,
+        "min": 0,
+        "mode": "text",
+        "pattern": null
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "text.attic_navigate",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "f0af27941fa44c17b724877b3654547e",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": "Navigate",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Navigate",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "navigate",
+       "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_navigate",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:01:05.010000+00:00",
+       "device_class": null,
+       "device_id": "079d6e98148ff80b10d9b65ce16a2b37",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "assist_satellite.attic",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "1e22baa0f0af1edb99c9e9b10ae3ec2f",
+       "labels": [],
+       "modified_at": "2026-01-05T12:01:05.010000+00:00",
+       "name": null,
+       "object_id_base": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": null,
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 3,
+       "translation_key": null,
+       "unique_id": "01MB2BT6YJM3YYRXVD823A0451_assist_satellite",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:00.160000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.porch_status",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "78c97fe6e062112a215dcdddcd554d8c",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:00.160000+00:00",
+       "name": null,
+       "object_id_base": "Status",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Status",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "status",
+       "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_status",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:00.160000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.porch_panel_assistant_version",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "7317c5262cb068d92436741f9a8360a2",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:00.160000+00:00",
+       "name": null,
+       "object_id_base": "Panel Assistant version",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Panel Assistant version",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "panel_assistant_version",
+       "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_panel_assistant_version",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:00.160000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "update.porch_panel_assistant_update",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "2f67e3b07ad1c887230e1235d688e590",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:00.160000+00:00",
+       "name": null,
+       "object_id_base": "Panel Assistant update",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "firmware",
+       "original_icon": null,
+       "original_name": "Panel Assistant update",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 21,
+       "translation_key": "paneld_update",
+       "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_update",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:00.160000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "button.porch_remove_from_this_panel",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "11fd444b1144ca5fff69a11f2653cc4c",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:00.160000+00:00",
+       "name": null,
+       "object_id_base": "Remove from this panel",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": "mdi:delete-outline",
+       "original_name": "Remove from this panel",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "remove_from_panel",
+       "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_remove_from_panel",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "state_class": "measurement"
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "sensor.porch_illuminance",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "e2bd836bf3b584cfd41f0e81203b8030",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Illuminance",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "illuminance",
+       "original_icon": null,
+       "original_name": "Illuminance",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "illuminance",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_illuminance",
+       "unit_of_measurement": "lx"
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "update.porch_companion_app",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "1bbc28dc0b7604d17696f95886156566",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Companion app",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Companion app",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "update_companion",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_ha_companion_update",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.porch_back",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "bbcebcacd1324ed010d2f1ab31ba450a",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Back",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Back",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "back",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_back",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.porch_show_dashboard",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "f825f4cfa9ba2282ffeb32efbbf2fc0f",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Show dashboard",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Show dashboard",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "dashboard",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_dashboard",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.porch_reboot",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "538b395921b2a00728dff81816a5a40d",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Reboot",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "restart",
+       "original_icon": null,
+       "original_name": "Reboot",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "reboot",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_reboot",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null,
+        "Screen"
+       ],
+       "area_id": null,
+       "capabilities": {
+        "supported_color_modes": [
+         "brightness"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "light.porch_screen",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "2ab998ff4b4d4807ffdc5fa3015db643",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Screen",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        },
+        "panel_assistant": {
+         "voice_alias": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Screen",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "screen",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_screen",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {},
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "media_player.porch_media_player",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "7cf554f7e709345c49f0e02759d031a7",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Media player",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Media player",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 1201677,
+       "translation_key": "media",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_media",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "automatic",
+         "home_assistant",
+         "manual",
+         "hybrid",
+         "off"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": "integration",
+       "entity_category": "config",
+       "entity_id": "select.porch_presence",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "f2d3e7d3ae20c41cf100a851cccccef2",
+       "labels": [],
+       "modified_at": "2026-12-30T02:17:37.619666+00:00",
+       "name": null,
+       "object_id_base": "Presence",
+       "options": {},
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Presence",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "presence",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_presence",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "switch.porch_relay_64",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "d072809c7293325f6e4880a0c934b439",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": "Relay 64",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Relay 64",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "relay",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_relay64",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "assist_satellite.porch",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "73582f0108ac157d6f1841a1e8736d5e",
+       "labels": [],
+       "modified_at": "2026-01-05T12:02:06.010000+00:00",
+       "name": null,
+       "object_id_base": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": null,
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 3,
+       "translation_key": null,
+       "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_assist_satellite",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:00.240000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.cellar_status",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "95ca1192a35b53b3af460324d5946f2b",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:00.240000+00:00",
+       "name": null,
+       "object_id_base": "Status",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Status",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "status",
+       "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_status",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:00.240000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.cellar_panel_assistant_version",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "1caa18f474b00084de347d1f7831db24",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:00.240000+00:00",
+       "name": null,
+       "object_id_base": "Panel Assistant version",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Panel Assistant version",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "panel_assistant_version",
+       "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_panel_assistant_version",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:00.240000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "update.cellar_panel_assistant_update",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "28d22e3dfb55aa2c5d33ef2d07dc6c26",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:00.240000+00:00",
+       "name": null,
+       "object_id_base": "Panel Assistant update",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "firmware",
+       "original_icon": null,
+       "original_name": "Panel Assistant update",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 21,
+       "translation_key": "paneld_update",
+       "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_update",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:00.240000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": "config",
+       "entity_id": "button.cellar_remove_from_this_panel",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "09999d08ec84ec39b1d8eeee9ff68771",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:00.240000+00:00",
+       "name": null,
+       "object_id_base": "Remove from this panel",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": "mdi:delete-outline",
+       "original_name": "Remove from this panel",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "remove_from_panel",
+       "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_remove_from_panel",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "options": [
+         "unchecked",
+         "healthy",
+         "warning",
+         "critical",
+         "database_failure"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:07.010000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": "diagnostic",
+       "entity_id": "sensor.cellar_storage_health",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "d6d03f6eccdb2be440b56e5bd38d5e5d",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:07.010000+00:00",
+       "name": null,
+       "object_id_base": "Storage health",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "enum",
+       "original_icon": null,
+       "original_name": "Storage health",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "storage_health",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_storage_health",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:07.010000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "binary_sensor.cellar_proximity",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "374be7b72500792fb223e26661ae62fb",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:07.010000+00:00",
+       "name": null,
+       "object_id_base": "Proximity",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": "occupancy",
+       "original_icon": null,
+       "original_name": "Proximity",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "proximity",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_proximity",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:07.010000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "button.cellar_reload_dashboard",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "5cbbd7559202968ce85f306fcaf5aac5",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:07.010000+00:00",
+       "name": null,
+       "object_id_base": "Reload dashboard",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Reload dashboard",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "reload",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_reload",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null,
+        "Screen"
+       ],
+       "area_id": null,
+       "capabilities": {
+        "supported_color_modes": [
+         "brightness"
+        ]
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:07.010000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "light.cellar_screen",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "72698c4b1cdf615516b799ce44aa85a5",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:07.010000+00:00",
+       "name": null,
+       "object_id_base": "Screen",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        },
+        "panel_assistant": {
+         "voice_alias": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Screen",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "screen",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_screen",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {
+        "max": 255,
+        "min": 0,
+        "mode": "text",
+        "pattern": null
+       },
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:07.010000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "text.cellar_navigate",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "2fd936015971ce349dea508ec18292cb",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:07.010000+00:00",
+       "name": null,
+       "object_id_base": "Navigate",
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Navigate",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "navigate",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_navigate",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:03:07.010000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "assist_satellite.cellar",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "ab36d73f77e770bb7af3425632fbd045",
+       "labels": [],
+       "modified_at": "2026-01-05T12:03:07.010000+00:00",
+       "name": null,
+       "object_id_base": null,
+       "options": {
+        "conversation": {
+         "should_expose": false
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": null,
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 3,
+       "translation_key": null,
+       "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_assist_satellite",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": {},
+       "categories": {},
+       "config_entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:05:00.330000+00:00",
+       "device_class": null,
+       "device_id": "f5be09634720f176da3ce16c37c7bab0",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "media_player.cellar_media_player",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "3394453f0e4a02d28a0e553674361888",
+       "labels": [],
+       "modified_at": "2026-01-05T12:05:00.330000+00:00",
+       "name": null,
+       "object_id_base": "Media player",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Media player",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 1201677,
+       "translation_key": "media",
+       "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_media",
+       "unit_of_measurement": null
+      },
+      {
+       "aliases": [],
+       "aliases_v2": [
+        null
+       ],
+       "area_id": null,
+       "capabilities": null,
+       "categories": {},
+       "config_entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+       "config_subentry_id": null,
+       "created_at": "2026-01-05T12:02:06.010000+00:00",
+       "device_class": null,
+       "device_id": "dcda416d9d63246802374857fa03de4b",
+       "disabled_by": null,
+       "entity_category": null,
+       "entity_id": "switch.porch_lantern",
+       "has_entity_name": true,
+       "hidden_by": null,
+       "icon": null,
+       "id": "053bfc155e6c0478b893aa942e14c02d",
+       "labels": [],
+       "modified_at": "2026-01-05T12:06:00.330000+00:00",
+       "name": null,
+       "object_id_base": "Relay 1",
+       "options": {
+        "conversation": {
+         "should_expose": true
+        }
+       },
+       "original_device_class": null,
+       "original_icon": null,
+       "original_name": "Relay 1",
+       "platform": "panel_assistant",
+       "previous_unique_id": null,
+       "suggested_object_id": null,
+       "supported_features": 0,
+       "translation_key": "relay",
+       "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_relay1",
+       "unit_of_measurement": null
+      }
+     ],
+     "settings": {
+      "entity_id_parts": null
+     }
+    },
+    "key": "core.entity_registry",
+    "minor_version": 23,
+    "version": 1
+   }
+  },
+  ".storage/panel_assistant.failure_repairs": {
+   "json": {
+    "data": {
+     "installer_failure_2a742e28535a4a6eafd9d6a4": {
+      "events": [
+       {
+        "address": "192.0.2.21",
+        "at": "2026-01-05T12:07:30+00:00",
+        "entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "Reading corner",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       },
+       {
+        "address": "192.0.2.21",
+        "at": "2026-01-05T12:07:30+00:00",
+        "entry_id": "01MB2BT6YJM3YYRXVD823A0451",
+        "exception": "Traceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 290, in _async_backup_panel\n    await self._carrier(hass).async_backup_panel(),\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/config/custom_components/panel_assistant/client.py\", line 1051, in async_backup_panel\n    raise CannotConnectError\ncustom_components.panel_assistant.client.CannotConnectError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update.py\", line 947, in _async_install_claimed\n    await self._delivery.async_deliver_build(self.hass, release)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 186, in async_deliver_build\n    await self._async_backup_panel(hass)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 305, in _async_backup_panel\n    raise _KeyedUpdateRefusalError(\n        \"panel_backup_failed\", \"The panel could not be backed up first\"\n    ) from err\ncustom_components.panel_assistant.update_errors._KeyedUpdateRefusalError: The panel could not be backed up first\n",
+        "kind": "update",
+        "panel": "Reading corner",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The panel could not be backed up first",
+        "target_version": "1.0.11",
+        "translation_key": "panel_backup_failed"
+       }
+      ]
+     },
+     "installer_failure_7a51fa65165898ed8ae5644f": {
+      "events": [
+       {
+        "address": "192.0.2.23",
+        "at": "2026-01-05T18:08:31+00:00",
+        "entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "cellar",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       }
+      ]
+     },
+     "installer_failure_a279475b634e5eb737014505": {
+      "events": [
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T12:07:30+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T12:07:30+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "Traceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/release.py\", line 478, in _async_fetch_bounded\n    async with session.get(\n               ~~~~~~~~~~~^\n        current_url,\n        ^^^^^^^^^^^^\n    ...<2 lines>...\n        timeout=_request_timeout(total_seconds, read_seconds),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ) as response:\n    ^\n  File \"/usr/local/lib/python3.14/site-packages/aiohttp/client.py\", line 1693, in __aenter__\n    self._resp: _RetType_co = await self._coro\n                              ^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 756, in request\n    return await world._http(method, URL(url), kwargs.get(\"data\"))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 792, in _http\n    raise aiohttp.ClientConnectionError(f\"nobody plays {url}\")\naiohttp.client_exceptions.ClientConnectionError: nobody plays https://github.com/panel-assistant/android/releases/download/v1.0.11/panel-assistant-v1.0.11-manual-setup-required.apk.bin\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 461, in async_download_build\n    body = await _async_fetch_bounded(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<7 lines>...\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/release.py\", line 524, in _async_fetch_bounded\n    raise ReleaseDownloadError from err\ncustom_components.panel_assistant.release.ReleaseDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 189, in async_deliver_build\n    apk = await async_download_build(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        async_get_clientsession(hass), artifact\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 471, in async_download_build\n    raise BuildDownloadError from err\ncustom_components.panel_assistant.build_feed.BuildDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update.py\", line 947, in _async_install_claimed\n    await self._delivery.async_deliver_build(self.hass, release)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 193, in async_deliver_build\n    raise _update_error(\n        \"release_download_failed\", \"The app release could not be downloaded\"\n    ) from err\nhomeassistant.exceptions.HomeAssistantError: The app release could not be downloaded\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The app release could not be downloaded",
+        "target_version": "1.0.11",
+        "translation_key": "release_download_failed"
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T13:07:30+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T13:07:30+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "Traceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/release.py\", line 478, in _async_fetch_bounded\n    async with session.get(\n               ~~~~~~~~~~~^\n        current_url,\n        ^^^^^^^^^^^^\n    ...<2 lines>...\n        timeout=_request_timeout(total_seconds, read_seconds),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ) as response:\n    ^\n  File \"/usr/local/lib/python3.14/site-packages/aiohttp/client.py\", line 1693, in __aenter__\n    self._resp: _RetType_co = await self._coro\n                              ^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 756, in request\n    return await world._http(method, URL(url), kwargs.get(\"data\"))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 792, in _http\n    raise aiohttp.ClientConnectionError(f\"nobody plays {url}\")\naiohttp.client_exceptions.ClientConnectionError: nobody plays https://github.com/panel-assistant/android/releases/download/v1.0.11/panel-assistant-v1.0.11-manual-setup-required.apk.bin\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 461, in async_download_build\n    body = await _async_fetch_bounded(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<7 lines>...\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/release.py\", line 524, in _async_fetch_bounded\n    raise ReleaseDownloadError from err\ncustom_components.panel_assistant.release.ReleaseDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 189, in async_deliver_build\n    apk = await async_download_build(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        async_get_clientsession(hass), artifact\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 471, in async_download_build\n    raise BuildDownloadError from err\ncustom_components.panel_assistant.build_feed.BuildDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update.py\", line 947, in _async_install_claimed\n    await self._delivery.async_deliver_build(self.hass, release)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 193, in async_deliver_build\n    raise _update_error(\n        \"release_download_failed\", \"The app release could not be downloaded\"\n    ) from err\nhomeassistant.exceptions.HomeAssistantError: The app release could not be downloaded\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The app release could not be downloaded",
+        "target_version": "1.0.11",
+        "translation_key": "release_download_failed"
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T14:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T14:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "Traceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/release.py\", line 478, in _async_fetch_bounded\n    async with session.get(\n               ~~~~~~~~~~~^\n        current_url,\n        ^^^^^^^^^^^^\n    ...<2 lines>...\n        timeout=_request_timeout(total_seconds, read_seconds),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ) as response:\n    ^\n  File \"/usr/local/lib/python3.14/site-packages/aiohttp/client.py\", line 1693, in __aenter__\n    self._resp: _RetType_co = await self._coro\n                              ^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 756, in request\n    return await world._http(method, URL(url), kwargs.get(\"data\"))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 792, in _http\n    raise aiohttp.ClientConnectionError(f\"nobody plays {url}\")\naiohttp.client_exceptions.ClientConnectionError: nobody plays https://github.com/panel-assistant/android/releases/download/v1.0.11/panel-assistant-v1.0.11-manual-setup-required.apk.bin\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 461, in async_download_build\n    body = await _async_fetch_bounded(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<7 lines>...\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/release.py\", line 524, in _async_fetch_bounded\n    raise ReleaseDownloadError from err\ncustom_components.panel_assistant.release.ReleaseDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 189, in async_deliver_build\n    apk = await async_download_build(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        async_get_clientsession(hass), artifact\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 471, in async_download_build\n    raise BuildDownloadError from err\ncustom_components.panel_assistant.build_feed.BuildDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update.py\", line 947, in _async_install_claimed\n    await self._delivery.async_deliver_build(self.hass, release)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 193, in async_deliver_build\n    raise _update_error(\n        \"release_download_failed\", \"The app release could not be downloaded\"\n    ) from err\nhomeassistant.exceptions.HomeAssistantError: The app release could not be downloaded\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The app release could not be downloaded",
+        "target_version": "1.0.11",
+        "translation_key": "release_download_failed"
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T15:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T15:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "Traceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/release.py\", line 478, in _async_fetch_bounded\n    async with session.get(\n               ~~~~~~~~~~~^\n        current_url,\n        ^^^^^^^^^^^^\n    ...<2 lines>...\n        timeout=_request_timeout(total_seconds, read_seconds),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ) as response:\n    ^\n  File \"/usr/local/lib/python3.14/site-packages/aiohttp/client.py\", line 1693, in __aenter__\n    self._resp: _RetType_co = await self._coro\n                              ^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 756, in request\n    return await world._http(method, URL(url), kwargs.get(\"data\"))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 792, in _http\n    raise aiohttp.ClientConnectionError(f\"nobody plays {url}\")\naiohttp.client_exceptions.ClientConnectionError: nobody plays https://github.com/panel-assistant/android/releases/download/v1.0.11/panel-assistant-v1.0.11-manual-setup-required.apk.bin\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 461, in async_download_build\n    body = await _async_fetch_bounded(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<7 lines>...\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/release.py\", line 524, in _async_fetch_bounded\n    raise ReleaseDownloadError from err\ncustom_components.panel_assistant.release.ReleaseDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 189, in async_deliver_build\n    apk = await async_download_build(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        async_get_clientsession(hass), artifact\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 471, in async_download_build\n    raise BuildDownloadError from err\ncustom_components.panel_assistant.build_feed.BuildDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update.py\", line 947, in _async_install_claimed\n    await self._delivery.async_deliver_build(self.hass, release)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 193, in async_deliver_build\n    raise _update_error(\n        \"release_download_failed\", \"The app release could not be downloaded\"\n    ) from err\nhomeassistant.exceptions.HomeAssistantError: The app release could not be downloaded\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The app release could not be downloaded",
+        "target_version": "1.0.11",
+        "translation_key": "release_download_failed"
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T16:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T16:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "Traceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/release.py\", line 478, in _async_fetch_bounded\n    async with session.get(\n               ~~~~~~~~~~~^\n        current_url,\n        ^^^^^^^^^^^^\n    ...<2 lines>...\n        timeout=_request_timeout(total_seconds, read_seconds),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ) as response:\n    ^\n  File \"/usr/local/lib/python3.14/site-packages/aiohttp/client.py\", line 1693, in __aenter__\n    self._resp: _RetType_co = await self._coro\n                              ^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 756, in request\n    return await world._http(method, URL(url), kwargs.get(\"data\"))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 792, in _http\n    raise aiohttp.ClientConnectionError(f\"nobody plays {url}\")\naiohttp.client_exceptions.ClientConnectionError: nobody plays https://github.com/panel-assistant/android/releases/download/v1.0.11/panel-assistant-v1.0.11-manual-setup-required.apk.bin\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 461, in async_download_build\n    body = await _async_fetch_bounded(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<7 lines>...\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/release.py\", line 524, in _async_fetch_bounded\n    raise ReleaseDownloadError from err\ncustom_components.panel_assistant.release.ReleaseDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 189, in async_deliver_build\n    apk = await async_download_build(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        async_get_clientsession(hass), artifact\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 471, in async_download_build\n    raise BuildDownloadError from err\ncustom_components.panel_assistant.build_feed.BuildDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update.py\", line 947, in _async_install_claimed\n    await self._delivery.async_deliver_build(self.hass, release)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 193, in async_deliver_build\n    raise _update_error(\n        \"release_download_failed\", \"The app release could not be downloaded\"\n    ) from err\nhomeassistant.exceptions.HomeAssistantError: The app release could not be downloaded\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The app release could not be downloaded",
+        "target_version": "1.0.11",
+        "translation_key": "release_download_failed"
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T17:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "RuntimeError: The combined app and WebView update is unfinished\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The combined app and WebView update is unfinished",
+        "target_version": "1.0.11",
+        "webview_pending": true
+       },
+       {
+        "address": "192.0.2.22",
+        "at": "2026-01-05T17:07:31+00:00",
+        "entry_id": "01MB2BT72B75ZSN76SY6NE1JPT",
+        "exception": "Traceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/release.py\", line 478, in _async_fetch_bounded\n    async with session.get(\n               ~~~~~~~~~~~^\n        current_url,\n        ^^^^^^^^^^^^\n    ...<2 lines>...\n        timeout=_request_timeout(total_seconds, read_seconds),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ) as response:\n    ^\n  File \"/usr/local/lib/python3.14/site-packages/aiohttp/client.py\", line 1693, in __aenter__\n    self._resp: _RetType_co = await self._coro\n                              ^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 756, in request\n    return await world._http(method, URL(url), kwargs.get(\"data\"))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/property/played_panel.py\", line 792, in _http\n    raise aiohttp.ClientConnectionError(f\"nobody plays {url}\")\naiohttp.client_exceptions.ClientConnectionError: nobody plays https://github.com/panel-assistant/android/releases/download/v1.0.11/panel-assistant-v1.0.11-manual-setup-required.apk.bin\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 461, in async_download_build\n    body = await _async_fetch_bounded(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<7 lines>...\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/release.py\", line 524, in _async_fetch_bounded\n    raise ReleaseDownloadError from err\ncustom_components.panel_assistant.release.ReleaseDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 189, in async_deliver_build\n    apk = await async_download_build(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        async_get_clientsession(hass), artifact\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/config/custom_components/panel_assistant/build_feed.py\", line 471, in async_download_build\n    raise BuildDownloadError from err\ncustom_components.panel_assistant.build_feed.BuildDownloadError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/config/custom_components/panel_assistant/update.py\", line 947, in _async_install_claimed\n    await self._delivery.async_deliver_build(self.hass, release)\n  File \"/config/custom_components/panel_assistant/update_staging.py\", line 193, in async_deliver_build\n    raise _update_error(\n        \"release_download_failed\", \"The app release could not be downloaded\"\n    ) from err\nhomeassistant.exceptions.HomeAssistantError: The app release could not be downloaded\n",
+        "kind": "update",
+        "panel": "porch",
+        "panel_logs": {
+         "reason": "No panel log lines could be taken.",
+         "status": "unavailable"
+        },
+        "reason": "The app release could not be downloaded",
+        "target_version": "1.0.11",
+        "translation_key": "release_download_failed"
+       }
+      ]
+     }
+    },
+    "key": "panel_assistant.failure_repairs",
+    "minor_version": 1,
+    "version": 1
+   }
+  },
+  ".storage/panel_assistant.lifecycle": {
+   "json": {
+    "data": {
+     "expected_entity_count": 50,
+     "history": {
+      "unknown": [
+       {
+        "at": 1767636531.96,
+        "duration_ms": 39
+       }
+      ]
+     },
+     "pending": {
+      "at": 1767637131.96,
+      "reason": "unknown"
+     }
+    },
+    "key": "panel_assistant.lifecycle",
+    "minor_version": 1,
+    "version": 1
+   }
+  },
+  ".storage/panel_assistant.panel_logs": {
+   "json": {
+    "data": {
+     "destination": {
+      "host": "192.0.2.50",
+      "port": 1514,
+      "protocol": "udp"
+     },
+     "sources": {
+      "app": 4,
+      "system": 6
+     }
+    },
+    "key": "panel_assistant.panel_logs",
+    "minor_version": 1,
+    "version": 1
+   }
+  },
+  ".storage/panel_assistant.removed_panels": {
+   "json": {
+    "data": {
+     "panels": [
+      {
+       "did": "51ab377e74860fd4a81251f35d43fd636f95cd48c4c799117ca44c45dc081123",
+       "removed_at": "2026-01-05T12:07:20.380000+00:00"
+      }
+     ]
+    },
+    "key": "panel_assistant.removed_panels",
+    "minor_version": 1,
+    "version": 1
+   }
+  },
+  ".storage/panel_assistant.voice_colors": {
+   "json": {
+    "data": {
+     "pipelines": {
+      "01mb2bt723kbnnkcjxhg8jcsz7": 0
+     }
+    },
+    "key": "panel_assistant.voice_colors",
+    "minor_version": 1,
+    "version": 1
+   }
+  },
+  ".storage/panel_assistant.wake_word_models/1c9f9e92bb3e2e1bb3ab0fc43cc63c2f732de68f0edf17ad88b84331888fcd4c.tflite": {
+   "text": "a wake word model that only a test reads"
+  },
+  ".storage/panel_assistant.wake_words": {
+   "json": {
+    "data": {
+     "words": [
+      {
+       "earlier": [],
+       "id": "hey_lighthouse",
+       "manifest": "{\"type\": \"micro\", \"wake_word\": \"Hey Lighthouse\", \"author\": \"Owner\", \"model\": \"hey_lighthouse.tflite\", \"version\": 2, \"trained_languages\": [\"en\"], \"micro\": {\"probability_cutoff\": 0.9, \"sliding_window_size\": 5, \"feature_step_size\": 10, \"tensor_arena_size\": 30000, \"minimum_esphome_version\": \"2024.7.0\"}}",
+       "phrase": "Hey Lighthouse",
+       "sha256": "1c9f9e92bb3e2e1bb3ab0fc43cc63c2f732de68f0edf17ad88b84331888fcd4c"
+      }
+     ]
+    },
+    "key": "panel_assistant.wake_words",
+    "minor_version": 1,
+    "version": 1
+   }
+  },
+  ".storage/repairs.issue_registry": {
+   "json": {
+    "data": {
+     "issues": [
+      {
+       "breaks_in_ha_version": null,
+       "created": "2026-01-05T12:05:00.330000+00:00",
+       "data": {
+        "entry_id": "01MB2BT72XVCW8BDC07SY0P9Z0"
+       },
+       "dismissed_version": null,
+       "domain": "panel_assistant",
+       "is_fixable": false,
+       "is_persistent": true,
+       "issue_domain": null,
+       "issue_id": "volume_number_removed_01MB2BT72XVCW8BDC07SY0P9Z0",
+       "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=volume_number_removed",
+       "severity": "warning",
+       "translation_key": "volume_number_removed",
+       "translation_placeholders": {
+        "automations_url": "/config/automation/dashboard",
+        "entity": "number.cellar_volume",
+        "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=volume_number_removed",
+        "panel": "cellar",
+        "scripts_url": "/config/script/dashboard",
+        "users": "automation.quiet_evenings"
+       }
+      },
+      {
+       "breaks_in_ha_version": null,
+       "created": "2026-01-05T12:07:30.600000+00:00",
+       "data": {
+        "key": "installer_failure_2a742e28535a4a6eafd9d6a4"
+       },
+       "dismissed_version": null,
+       "domain": "panel_assistant",
+       "is_fixable": true,
+       "is_persistent": true,
+       "issue_domain": null,
+       "issue_id": "installer_failure_2a742e28535a4a6eafd9d6a4",
+       "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update",
+       "severity": "error",
+       "translation_key": "installer_failure_update",
+       "translation_placeholders": {
+        "approval_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=adb_update_authorization",
+        "guide_url": "https://panel-assistant.io/go/support-report?v=1.0.5&build=1272",
+        "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update",
+        "panel": "Reading corner",
+        "repair_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update"
+       }
+      },
+      {
+       "breaks_in_ha_version": null,
+       "created": "2026-01-05T12:07:30.820000+00:00",
+       "data": {
+        "key": "installer_failure_a279475b634e5eb737014505"
+       },
+       "dismissed_version": "2026.8.3",
+       "domain": "panel_assistant",
+       "is_fixable": true,
+       "is_persistent": true,
+       "issue_domain": null,
+       "issue_id": "installer_failure_a279475b634e5eb737014505",
+       "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update",
+       "severity": "error",
+       "translation_key": "installer_failure_update",
+       "translation_placeholders": {
+        "approval_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=adb_update_authorization",
+        "guide_url": "https://panel-assistant.io/go/support-report?v=1.0.5&build=1272",
+        "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update",
+        "panel": "porch",
+        "repair_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update"
+       }
+      },
+      {
+       "breaks_in_ha_version": null,
+       "created": "2026-01-05T18:08:51.920000+00:00",
+       "data": {
+        "key": "installer_failure_7a51fa65165898ed8ae5644f"
+       },
+       "dismissed_version": null,
+       "domain": "panel_assistant",
+       "is_fixable": true,
+       "is_persistent": true,
+       "issue_domain": null,
+       "issue_id": "installer_failure_7a51fa65165898ed8ae5644f",
+       "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update",
+       "severity": "error",
+       "translation_key": "installer_failure_update",
+       "translation_placeholders": {
+        "approval_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=adb_update_authorization",
+        "guide_url": "https://panel-assistant.io/go/support-report?v=1.0.5&build=1272",
+        "learn_more_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update",
+        "panel": "cellar",
+        "repair_url": "https://panel-assistant.io/go/repair?v=1.0.5&build=1272&issue=installer_failure_update"
+       }
+      },
+      {
+       "created": "2026-01-05T18:08:51.960000+00:00",
+       "dismissed_version": null,
+       "domain": "panel_assistant",
+       "is_persistent": false,
+       "issue_id": "device_setup_unfinished_01MB2BT72XVCW8BDC07SY0P9Z0"
+      }
+     ]
+    },
+    "key": "repairs.issue_registry",
+    "minor_version": 2,
+    "version": 1
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T130730Z-vc2811.zip": {
+   "zip": {
+    "manifest.json": "{\"schema\": 1, \"app\": \"1.0.5\", \"panel\": \"Porch\", \"number\": 2}"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T130730Z-vc2811.zip.json": {
+   "json": {
+    "archive": "01MB2BT72B75ZSN76SY6NE1JPT-20260105T130730Z-vc2811.zip",
+    "entries": 1,
+    "sha256": "2292fa64202dbd1bc6a1883f170b0d220d06f56573c79563d81af0a443cecf3a",
+    "size": 184,
+    "taken_at": "2026-01-05T13:07:30Z"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T140731Z-vc2811.zip": {
+   "zip": {
+    "manifest.json": "{\"schema\": 1, \"app\": \"1.0.5\", \"panel\": \"Porch\", \"number\": 3}"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T140731Z-vc2811.zip.json": {
+   "json": {
+    "archive": "01MB2BT72B75ZSN76SY6NE1JPT-20260105T140731Z-vc2811.zip",
+    "entries": 1,
+    "sha256": "1e29b342fa5e1fc7d387a91ce201320e63017f907d89864b7f3cb3c6bddc756a",
+    "size": 184,
+    "taken_at": "2026-01-05T14:07:31Z"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T150731Z-vc2811.zip": {
+   "zip": {
+    "manifest.json": "{\"schema\": 1, \"app\": \"1.0.5\", \"panel\": \"Porch\", \"number\": 4}"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T150731Z-vc2811.zip.json": {
+   "json": {
+    "archive": "01MB2BT72B75ZSN76SY6NE1JPT-20260105T150731Z-vc2811.zip",
+    "entries": 1,
+    "sha256": "5a006531b761cccb6dc6a6c9a9d78e6140499edb8718e73791c1093b8d252bae",
+    "size": 184,
+    "taken_at": "2026-01-05T15:07:31Z"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T160731Z-vc2811.zip": {
+   "zip": {
+    "manifest.json": "{\"schema\": 1, \"app\": \"1.0.5\", \"panel\": \"Porch\", \"number\": 5}"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T160731Z-vc2811.zip.json": {
+   "json": {
+    "archive": "01MB2BT72B75ZSN76SY6NE1JPT-20260105T160731Z-vc2811.zip",
+    "entries": 1,
+    "sha256": "e6bcdd9d72e8d9c91f3ddc26e0686d3ff18005b852ce161e071782a1312ec90a",
+    "size": 184,
+    "taken_at": "2026-01-05T16:07:31Z"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T170731Z-vc2811.zip": {
+   "zip": {
+    "manifest.json": "{\"schema\": 1, \"app\": \"1.0.5\", \"panel\": \"Porch\", \"number\": 6}"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72B75ZSN76SY6NE1JPT-20260105T170731Z-vc2811.zip.json": {
+   "json": {
+    "archive": "01MB2BT72B75ZSN76SY6NE1JPT-20260105T170731Z-vc2811.zip",
+    "entries": 1,
+    "sha256": "1d787ab2aa77263ba681e328b202fa58c20a9caa012c69b1f0990152da786f4c",
+    "size": 184,
+    "taken_at": "2026-01-05T17:07:31Z"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72XVCW8BDC07SY0P9Z0-20260105T180832Z-vc2811.zip": {
+   "zip": {
+    "manifest.json": "{\"schema\": 1, \"app\": \"1.0.5\", \"panel\": \"Cellar\", \"number\": 1}"
+   }
+  },
+  "panel_assistant/backups/01MB2BT72XVCW8BDC07SY0P9Z0-20260105T180832Z-vc2811.zip.json": {
+   "json": {
+    "archive": "01MB2BT72XVCW8BDC07SY0P9Z0-20260105T180832Z-vc2811.zip",
+    "entries": 1,
+    "sha256": "dcfb2dfc2df1cb3877d640d459628385d71b7400db419fd1feaed198e769e62b",
+    "size": 185,
+    "taken_at": "2026-01-05T18:08:32Z"
+   }
+  }
+ },
+ "origin": {
+  "app": "1.0.5",
+  "home_assistant": "2026.8.3",
+  "left_out": [
+   ".storage/assist_pipeline.pipelines",
+   ".storage/auth",
+   ".storage/core.restore_state",
+   ".storage/core.uuid",
+   ".storage/homeassistant.exposed_entities",
+   ".storage/http",
+   ".storage/http.auth",
+   ".storage/onboarding",
+   ".storage/panel_assistant.voice_stream",
+   ".storage/trace.saved_traces",
+   "blueprints/automation/homeassistant/motion_light.yaml",
+   "blueprints/automation/homeassistant/notify_leaving_zone.yaml"
+  ],
+  "libraries": {
+   "adb-shell": "0.4.4",
+   "aiosendspin": "14.0.1"
+  },
+  "lived_seconds": 22731.960000001825,
+  "manifest_version": "1.0.5",
+  "note": "The voice stream file, like every file with a private key, is left out. It was written with the library above; 1.0.5 itself asks for aiosendspin[server]==10.3.0.",
+  "offered": "1.0.11",
+  "panel_assistant": "1.0.5",
+  "ran_from": "released-src/1.0.5/custom_components/panel_assistant/__init__.py"
+ },
+ "seen": {
+  "devices": {
+   "079d6e98148ff80b10d9b65ce16a2b37": {
+    "app": "1.0.5 (2811)",
+    "area": "Top floor",
+    "name": "Reading corner"
+   },
+   "dcda416d9d63246802374857fa03de4b": {
+    "app": "1.0.5 (2811)",
+    "area": "Porch",
+    "name": "porch"
+   },
+   "f5be09634720f176da3ce16c37c7bab0": {
+    "app": "1.0.5 (2811)",
+    "area": "Cellar",
+    "name": "cellar"
+   }
+  },
+  "entities": {
+   "assist_satellite.attic": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT6YJM3YYRXVD823A0451_assist_satellite"
+   },
+   "assist_satellite.cellar": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_assist_satellite"
+   },
+   "assist_satellite.porch": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_assist_satellite"
+   },
+   "binary_sensor.attic_auto_sleep_activity": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_auto_sleep_activity"
+   },
+   "binary_sensor.attic_proximity": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_proximity"
+   },
+   "binary_sensor.attic_usb_debugging": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_usb_debugging"
+   },
+   "binary_sensor.cellar_proximity": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_proximity"
+   },
+   "button.attic_android_settings": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_android_settings"
+   },
+   "button.attic_back": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_back"
+   },
+   "button.attic_launcher": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_launcher"
+   },
+   "button.attic_reboot": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_reboot"
+   },
+   "button.attic_recent_apps": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_recents"
+   },
+   "button.attic_reload_dashboard": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_reload"
+   },
+   "button.attic_remove_from_this_panel": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT6YJM3YYRXVD823A0451_remove_from_panel"
+   },
+   "button.attic_show_dashboard": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_dashboard"
+   },
+   "button.cellar_reload_dashboard": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_reload"
+   },
+   "button.cellar_remove_from_this_panel": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_remove_from_panel"
+   },
+   "button.porch_back": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_back"
+   },
+   "button.porch_reboot": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_reboot"
+   },
+   "button.porch_remove_from_this_panel": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_remove_from_panel"
+   },
+   "button.porch_show_dashboard": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_dashboard"
+   },
+   "camera.attic_camera": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_camera"
+   },
+   "event.attic_button": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_button"
+   },
+   "light.attic_button_backlight": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_buttons"
+   },
+   "light.attic_button_led_1": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_button_led1"
+   },
+   "light.attic_button_led_64": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_button_led64"
+   },
+   "light.attic_led": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_led"
+   },
+   "light.attic_screen": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_screen"
+   },
+   "light.cellar_screen": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_screen"
+   },
+   "light.porch_screen": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_screen"
+   },
+   "media_player.attic_media_player": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_media"
+   },
+   "media_player.cellar_media_player": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_media"
+   },
+   "media_player.porch_media_player": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_media"
+   },
+   "number.attic_idle_return_to_home": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_dashboard_idle_return"
+   },
+   "number.attic_screen_timeout": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_screen_off_timeout"
+   },
+   "select.attic_cpu_profile": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_cpu_governor"
+   },
+   "select.attic_dashboard_theme": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_dashboard_theme"
+   },
+   "select.attic_navbar": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_navbar"
+   },
+   "select.attic_presence": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_presence"
+   },
+   "select.porch_presence": {
+    "area": null,
+    "available": false,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_presence"
+   },
+   "sensor.attic_cpu_usage": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_cpu"
+   },
+   "sensor.attic_illuminance": {
+    "area": "Stairs",
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": "Daylight",
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_illuminance"
+   },
+   "sensor.attic_ip_address": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_ip"
+   },
+   "sensor.attic_last_boot_time": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_boot"
+   },
+   "sensor.attic_memory_usage": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_memory"
+   },
+   "sensor.attic_panel_assistant_version": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT6YJM3YYRXVD823A0451_panel_assistant_version"
+   },
+   "sensor.attic_proximity_level": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_proximity_level"
+   },
+   "sensor.attic_room_humidity": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_room_humidity"
+   },
+   "sensor.attic_room_temperature": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_room_temp"
+   },
+   "sensor.attic_soc_temperature": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_soc_temp"
+   },
+   "sensor.attic_status": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT6YJM3YYRXVD823A0451_status"
+   },
+   "sensor.attic_storage_health": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_storage_health"
+   },
+   "sensor.attic_wi_fi_network": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_wifi_ssid"
+   },
+   "sensor.attic_wi_fi_outages_24_h": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_wifi_outages_24h"
+   },
+   "sensor.attic_wi_fi_signal_strength": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_diag_wifi_rssi"
+   },
+   "sensor.attic_zigbee_gateway_health": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_zigbee_gateway_health"
+   },
+   "sensor.cellar_panel_assistant_version": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_panel_assistant_version"
+   },
+   "sensor.cellar_status": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_status"
+   },
+   "sensor.cellar_storage_health": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_storage_health"
+   },
+   "sensor.porch_illuminance": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_illuminance"
+   },
+   "sensor.porch_panel_assistant_version": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_panel_assistant_version"
+   },
+   "sensor.porch_status": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_status"
+   },
+   "switch.attic_android_dashboard_lock": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_kiosk_lock"
+   },
+   "switch.attic_auto_brightness": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_auto_brightness"
+   },
+   "switch.attic_auto_sleep": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_auto_sleep"
+   },
+   "switch.attic_network_adb": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_network_adb"
+   },
+   "switch.attic_prevent_idle_dimming": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_prevent_idle_dim"
+   },
+   "switch.attic_relay_1": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "user",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_relay1"
+   },
+   "switch.attic_relay_64": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_relay64"
+   },
+   "switch.attic_silence_boot_chime": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_silence_boot_chime"
+   },
+   "switch.attic_touch_sound": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_touch_sound"
+   },
+   "switch.attic_wake_on_wave": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_wake_on_wave"
+   },
+   "switch.attic_watchdog": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_watchdog"
+   },
+   "switch.attic_zigbee_router": {
+    "area": null,
+    "available": false,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": "integration",
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_zigbee_router"
+   },
+   "switch.porch_lantern": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_relay1"
+   },
+   "switch.porch_relay_64": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_relay64"
+   },
+   "text.attic_home_dashboard": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_home_dashboard"
+   },
+   "text.attic_navigate": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_navigate"
+   },
+   "text.cellar_navigate": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "856c34316792c32ae792505ed88b917cce2a5a7c6d68023d89baec4aebb8f4f6_navigate"
+   },
+   "update.attic_companion_app": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "893c51cdc098905c2bc4ced710836d102a95c7e9e8dc2058d0e44db0d721a898_ha_companion_update"
+   },
+   "update.attic_panel_assistant_update": {
+    "area": null,
+    "available": true,
+    "device": "079d6e98148ff80b10d9b65ce16a2b37",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT6YJM3YYRXVD823A0451_update"
+   },
+   "update.cellar_panel_assistant_update": {
+    "area": null,
+    "available": true,
+    "device": "f5be09634720f176da3ce16c37c7bab0",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72XVCW8BDC07SY0P9Z0_update"
+   },
+   "update.porch_companion_app": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "5037f2fbfea7b52853c77df90ba98da25bc656f3ddc75b10f30401deba09ec3a_ha_companion_update"
+   },
+   "update.porch_panel_assistant_update": {
+    "area": null,
+    "available": true,
+    "device": "dcda416d9d63246802374857fa03de4b",
+    "disabled": null,
+    "name": null,
+    "unique_id": "01MB2BT72B75ZSN76SY6NE1JPT_update"
+   }
+  },
+  "entries": {
+   "01MB2BT6YJM3YYRXVD823A0451": {
+    "options": {},
+    "source": "user",
+    "state": "loaded",
+    "title": "attic"
+   },
+   "01MB2BT72B75ZSN76SY6NE1JPT": {
+    "options": {},
+    "source": "user",
+    "state": "loaded",
+    "title": "porch"
+   },
+   "01MB2BT72XVCW8BDC07SY0P9Z0": {
+    "options": {
+     "prerelease_panel_builds": true
+    },
+    "source": "user",
+    "state": "loaded",
+    "title": "cellar"
+   },
+   "01MB2BT75S2PNC8DNGYCJXKZT2": {
+    "options": {},
+    "source": "ignore",
+    "state": "not_loaded",
+    "title": "Loft"
+   }
+  },
+  "repairs": {
+   "device_setup_unfinished_01MB2BT72XVCW8BDC07SY0P9Z0": {
+    "fixable": true,
+    "ignored": false,
+    "panel": "cellar",
+    "text": "device_setup_unfinished"
+   },
+   "installer_failure_2a742e28535a4a6eafd9d6a4": {
+    "fixable": true,
+    "ignored": false,
+    "panel": "Reading corner",
+    "text": "installer_failure_update"
+   },
+   "installer_failure_7a51fa65165898ed8ae5644f": {
+    "fixable": true,
+    "ignored": false,
+    "panel": "cellar",
+    "text": "installer_failure_update"
+   },
+   "installer_failure_a279475b634e5eb737014505": {
+    "fixable": true,
+    "ignored": true,
+    "panel": "porch",
+    "text": "installer_failure_update"
+   },
+   "volume_number_removed_01MB2BT72XVCW8BDC07SY0P9Z0": {
+    "fixable": false,
+    "ignored": false,
+    "panel": "cellar",
+    "text": "volume_number_removed"
+   }
+  },
+  "updates": {
+   "update.attic_companion_app": [
+    "unknown",
+    "2026.1.1",
+    null
+   ],
+   "update.attic_panel_assistant_update": [
+    "on",
+    "1.0.5",
+    "1.0.11"
+   ],
+   "update.cellar_panel_assistant_update": [
+    "on",
+    "1.0.5",
+    "1.0.11"
+   ],
+   "update.porch_companion_app": [
+    "unknown",
+    "2026.1.1",
+    null
+   ],
+   "update.porch_panel_assistant_update": [
+    "on",
+    "1.0.5",
+    "1.0.11"
+   ]
+  }
+ }
+}

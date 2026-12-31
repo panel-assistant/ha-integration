@@ -10,7 +10,6 @@ added. A panel without a speaker keeps its volume number.
 from typing import Any
 
 import pytest
-from homeassistant.components.media_player import ATTR_MEDIA_VOLUME_LEVEL
 from homeassistant.const import (
     ATTR_RESTORED,
     EVENT_HOMEASSISTANT_STARTED,
@@ -74,7 +73,7 @@ async def test_a_panel_with_a_speaker_has_no_volume_number(
     assert _volume_number(hass) is None
     assert _volume_states(hass) == []
     await _observe(hass, panel, "volume", 35)
-    assert hass.states.get(_player(hass)).attributes[ATTR_MEDIA_VOLUME_LEVEL] == 0.35
+    assert hass.states.get(_player(hass)).attributes["volume_level"] == 0.35
     command = await _sent(hass, panel, "volume_set", {"volume_level": 0.42})
     assert (command["channel"], command["value"]) == ("volume", 42)
 

@@ -7,7 +7,11 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.panel_assistant import entity_filter_delivery as delivery
-from custom_components.panel_assistant import transport_sessions, ui_relay
+from custom_components.panel_assistant import (
+    entity_filter_handover,
+    transport_sessions,
+    ui_relay,
+)
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
@@ -261,13 +265,21 @@ async def test_browser_close_during_release_prevents_settings_enqueue(
     )
     await _offer(peer, ("light.first", "light.second"))
     monkeypatch.setattr(delivery, "COMMAND_TIMEOUT", 10)
+    # The panel leaves the last read unanswered; its wait ends well before 20 s.
+    monkeypatch.setattr(entity_filter_handover, "COLLECTION_TIMEOUT", 0.5)
     changing = _settings(peer, browser, False)
     release = await _request(peer, "entity_filter.release")
     await browser.close()
     await asyncio.gather(changing, return_exceptions=True)
     await peer.panel.answer(release, "applied", result={"pending": False})
     await peer.hass.async_block_till_done()
-    await _quiet(peer.panel.client)
+    # Updates resume by reading the panel; the abandoned OFF is never sent.
+    await peer.panel.client.send_json_auto_id({"type": "ping"})
+    sent = []
+    async with asyncio.timeout(5):
+        while (message := await peer.panel.client.receive_json())["type"] != "pong":
+            sent.append(message["event"]["op"])
+    assert sent == ["config.values"]
 
 
 async def test_session_replacement_during_release_cannot_relay_old_settings(

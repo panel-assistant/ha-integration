@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Iterable
 from datetime import timedelta
@@ -28,14 +29,16 @@ from .release import (
     ReleaseArtifact,
     ReleaseResolutionError,
 )
+from .release_catalog import async_resolve_update_candidates
 from .update_policy import build_allowed, feed_build_key, prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
-DATA_BUILD_FEED = "build_feed"
 CONF_BUILD_FEED = "build_feed"
 FEED_REFRESH = timedelta(minutes=15)
 DATA_STABLE_RELEASE = "stable_release"
 STABLE_REFRESH = timedelta(hours=6)
+# After a failed read, for example when Home Assistant starts before the router.
+STABLE_RETRY = timedelta(minutes=15)
 # A requested re-read of GitHub's release catalogue (a check for updates, or a
 # script polling every panel) runs at once and then at most once per cooldown:
 # one read costs about seven of the network's 60 unauthenticated calls an hour.
@@ -55,6 +58,22 @@ def newest_feed_build(builds: Iterable[FeedBuild]) -> FeedBuild | None:
     )
 
 
+def _channel_head(
+    feed: BuildFeed, package_id: str | None, allow_prerelease: bool
+) -> FeedBuild | None:
+    return newest_feed_build(
+        candidate
+        for candidate in feed.builds
+        if candidate.package_id == package_id
+        and build_allowed(
+            candidate.version_name,
+            candidate.protocol_min,
+            candidate.protocol_max,
+            allow_prerelease=allow_prerelease,
+        )
+    )
+
+
 class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
     """One authenticated feed shared by every panel on this Home Assistant."""
 
@@ -68,6 +87,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
         )
         self.feed_url = feed_url
         self._verified_apks: dict[str, bytes] = {}
+        self._downloads: dict[str, asyncio.Task[bytes | None]] = {}
 
     def verified_newest(
         self, package_id: str | None, *, allow_prerelease: bool | None = None
@@ -78,17 +98,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             return None
         if allow_prerelease is None:
             allow_prerelease = prereleases_allowed()
-        build = newest_feed_build(
-            candidate
-            for candidate in feed.builds
-            if candidate.package_id == package_id
-            and build_allowed(
-                candidate.version_name,
-                candidate.protocol_min,
-                candidate.protocol_max,
-                allow_prerelease=allow_prerelease,
-            )
-        )
+        build = _channel_head(feed, package_id, allow_prerelease)
         return (
             build
             if build is not None and self.verified_apk(build) is not None
@@ -97,7 +107,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
 
     def verified_apk(self, build: FeedBuild) -> bytes | None:
         """Keep the verified offer's bytes available for its install attempt."""
-        if self.data is not None and build in self.data.builds:
+        if self.data is not None and self.data.contains(build):
             apk = self._verified_apks.get(build.apk_sha256)
             if apk is not None and len(apk) == build.apk_size:
                 return apk
@@ -105,11 +115,31 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
 
     async def async_verify_build(self, build: FeedBuild) -> bytes | None:
         """Verify a selected authenticated candidate before offering its APK."""
-        if self.data is None or build not in self.data.builds:
+        if self.data is None or not self.data.contains(build):
             return None
         apk = self.verified_apk(build)
         if apk is not None:
             return apk
+        digest = build.apk_sha256
+        task = self._downloads.get(digest)
+        if task is None:
+            task = self.hass.async_create_background_task(
+                self._async_download(build),
+                f"{DOMAIN} verify build {build.version_code}",
+                eager_start=False,
+            )
+            self._downloads[digest] = task
+            task.add_done_callback(lambda _: self._downloads.pop(digest))
+        # Unloading a panel must not cancel verification for the others.
+        apk = await asyncio.shield(task)
+        if apk is None or len(apk) != build.apk_size:
+            return None
+        if self.data is None or not self.data.contains(build):
+            return None
+        return apk
+
+    async def _async_download(self, build: FeedBuild) -> bytes | None:
+        """Fetch the bytes once for all panels waiting on this digest."""
         try:
             apk = await async_download_build(
                 self.hass,
@@ -123,38 +153,41 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
                 build.package_id,
             )
             return None
-        if self.data is None or build not in self.data.builds:
+        if self.data is None or not self.data.contains(build):
             return None
-        self._verified_apks[build.apk_sha256] = apk
+        # Downloads can finish after refresh supersedes an offer. Historical
+        # variants are usable by this caller but must not refill the cache.
+        if build.renderer == "webview" or any(
+            head is not None and build in head.variants
+            for head in (
+                _channel_head(self.data, build.package_id, False),
+                _channel_head(self.data, build.package_id, True),
+            )
+        ):
+            self._verified_apks[build.apk_sha256] = apk
         return apk
 
     async def _async_update_data(self) -> BuildFeed:
         try:
             session = async_get_clientsession(self.hass)
-            feed = await async_fetch_build_feed(session, self.feed_url)
+            feed = await async_fetch_build_feed(session, self.feed_url, renderers=True)
         except BuildFeedTooLargeError as err:
             raise UpdateFailed(str(err)) from err
         except BuildFeedError as err:
             raise UpdateFailed("The build feed could not be authenticated") from err
-        current_hashes = {build.apk_sha256 for build in feed.builds}
-        cached = {
-            sha256: apk
-            for sha256, apk in self._verified_apks.items()
-            if sha256 in current_hashes
-        }
+        # History is installable by version, but only the stable and preview
+        # offers merit keeping APKs in memory. Copy their verified bytes by
+        # digest, including either ABI already fetched on demand.
+        cached: dict[str, bytes] = {}
         for allow_prerelease in (False, True):
-            build = newest_feed_build(
-                candidate
-                for candidate in feed.builds
-                if build_allowed(
-                    candidate.version_name,
-                    candidate.protocol_min,
-                    candidate.protocol_max,
-                    allow_prerelease=allow_prerelease,
-                )
-            )
+            build = _channel_head(feed, PACKAGE_ID, allow_prerelease)
             if build is None:
                 continue
+            for candidate in (build, *build.variants):
+                digest = candidate.apk_sha256
+                previous = self._verified_apks.get(digest)
+                if previous is not None and len(previous) == candidate.apk_size:
+                    cached[digest] = previous
             apk = cached.get(build.apk_sha256)
             if apk is None or len(apk) != build.apk_size:
                 try:
@@ -170,12 +203,6 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
                 cached[build.apk_sha256] = apk
         self._verified_apks = cached
         return feed
-
-
-def async_get_feed_coordinator(hass: HomeAssistant) -> BuildFeedCoordinator | None:
-    """Return the feed coordinator, or None when no feed is configured."""
-    coordinator = hass.data.get(DOMAIN, {}).get(DATA_BUILD_FEED)
-    return coordinator if isinstance(coordinator, BuildFeedCoordinator) else None
 
 
 class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
@@ -244,12 +271,14 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
         )
 
     async def _async_update_data(self) -> ReleaseArtifact | None:
-        # The catalogue also uses this module to access a configured feed.
-        from .release_catalog import async_resolve_update_candidates
-
+        # Until this read succeeds, whatever stops it.
+        self.update_interval = STABLE_RETRY
+        unread: set[str] = set()
         try:
             candidates = await async_resolve_update_candidates(
-                async_get_clientsession(self.hass)
+                async_get_clientsession(self.hass),
+                repeated=not self.last_update_success,
+                unread=unread,
             )
         except ReleaseResolutionError as err:
             # GitHub's answer, when it refused the listing, says why: a rate
@@ -257,14 +286,25 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
             reason = "The recent releases could not be authenticated"
             if str(err):
                 reason = f"{reason}: {err}"
-            _LOGGER.warning(reason, exc_info=True)
+            if self.last_update_success:
+                # Once per outage: the reads after it repeat every few minutes.
+                _LOGGER.warning(reason, exc_info=True)
             raise UpdateFailed(reason) from err
-        authenticated: dict[tuple[str, str], ReleaseArtifact] = {}
+        self.update_interval = STABLE_REFRESH
+        # Still listed, but not downloadable just now: keep the verified copy.
+        authenticated = {
+            key: artifact
+            for key, artifact in self._candidates.items()
+            if key[0] in unread
+        }
         for bundle in candidates:
             artifact = bundle.artifact
             if artifact.descriptor is not None:
                 authenticated[artifact.tag, artifact.descriptor.package_id] = artifact
         self._candidates = authenticated
+        if unread - {tag for tag, _ in authenticated}:
+            # A listed release with no copy to keep would stay hidden until then.
+            self.update_interval = STABLE_RETRY
         return self.artifact_for(PACKAGE_ID)
 
 

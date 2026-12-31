@@ -35,7 +35,8 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
-from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
+from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_REST_API_FALLBACK,
@@ -359,9 +360,24 @@ async def test_session_connection_routes_respect_authenticated_user(
         else None
     )
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    with patch(
-        "custom_components.panel_assistant.ha_url.get_url",
-        return_value="https://ha.ui.nabu.casa",
+    adapter = {
+        "name": "eth0",
+        "default": True,
+        "ipv4": [
+            {"address": "192.0.2.50", "network_prefix": 24},
+            {"address": "8.8.4.4", "network_prefix": 24},
+        ],
+        "ipv6": [{"address": "fd00::50", "network_prefix": 64}],
+    }
+    with (
+        patch(
+            "custom_components.panel_assistant.ha_url.get_url",
+            return_value="https://ha.ui.nabu.casa",
+        ),
+        patch(
+            "custom_components.panel_assistant.ha_url.network.async_get_loaded_adapters",
+            return_value=[adapter],
+        ),
     ):
         response = await _send(client, _hello())
 
@@ -376,6 +392,13 @@ async def test_session_connection_routes_respect_authenticated_user(
         "instance_id": await instance_id.async_get(hass),
         "user_id": hass_read_only_user.id,
         "urls": expected,
+        "local_urls": [
+            "http://ha.internal:8123",
+            "http://192.0.2.50:8123",
+            "http://[fd00::50]:8123",
+        ]
+        if local_routes
+        else [],
     }
     session = async_get_sessions(hass).get(entry.entry_id)
     assert session is not None and session.user_id == hass_read_only_user.id
@@ -1390,7 +1413,7 @@ async def test_two_entries_with_one_identity_refuse_hello(
     assert async_get_sessions(hass).get(twin.entry_id) is None
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"merged_panel_identity_{DID}")
     assert issue is not None
-    # A failure Repair offers Send to the developer through its flow.
+    # A failure Repair offers Ask the developer through its flow.
     assert issue.is_fixable is True
     assert issue.severity is ir.IssueSeverity.ERROR
     assert issue.translation_key == "merged_panel_identity"
@@ -1670,7 +1693,7 @@ async def _start_fix_flow(client: Any, issue_id: str) -> tuple[int, dict[str, An
     if body.get("type") == "menu":
         # A failure Repair opens on a menu: its own action first, then Send
         # to the developer and the copy. Choose its own action.
-        assert body["menu_options"][1:] == ["send_report", "support_report"]
+        assert body["menu_options"][1:] == ["support"]
         response = await client.post(
             f"/api/repairs/issues/fix/{body['flow_id']}",
             json={"next_step_id": body["menu_options"][0]},
@@ -2420,7 +2443,7 @@ async def test_a_panel_that_never_signs_in_says_so_until_its_hello(
     assert hass.states.get(status).state == "not_signed_in"
     issue = registry.async_get_issue(DOMAIN, issue_id)
     assert issue is not None
-    # A failure Repair offers Send to the developer through its flow.
+    # A failure Repair offers Ask the developer through its flow.
     assert issue.is_fixable and not issue.is_persistent
     assert issue.translation_key == "not_signed_in"
     assert_repair_links(issue)

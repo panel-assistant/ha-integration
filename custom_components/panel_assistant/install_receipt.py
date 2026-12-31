@@ -25,7 +25,8 @@ from .app_identity import (
     LEGACY_PACKAGE_ID,
     is_launch_component,
 )
-from .client import InvalidAddressError, normalize_address
+from .client import normalize_address
+from .client_errors import InvalidAddressError
 from .install_network import (
     InstallNetworkError,
     _resolver_hostname,
@@ -34,12 +35,14 @@ from .install_network import (
 from .release import (
     _MAX_ANDROID_SDK,
     _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES,
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
     _SHA256_PATTERN,
     _SUPPORTED_ABIS,
     artifact_identity_matches,
     database_range_valid,
 )
+from .wire_values import is_package_name
 
 _MAX_ATTEMPTS = 32
 _MAX_EXECUTOR_GENERATION = 2**31 - 1
@@ -51,7 +54,7 @@ _HEX_32 = re.compile(r"^[0-9a-f]{32}\Z")
 _ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
 _ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z", flags=re.ASCII)
 _SUBCODE = re.compile(r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*\Z", flags=re.ASCII)
-_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z")
+_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:apk(?:\.bin)?|gecko\.bin)\Z")
 _PREFLIGHT_ROOT_MODES = frozenset({"root_adbd", "rootless", "root_su"})
 
 
@@ -138,6 +141,15 @@ class InstallResultCode(StrEnum):
 # The dialog and the Repair say so rather than asking for a verification
 # nothing can do.
 HEALTH_UNREACHABLE_SUBCODE = "health:cannot_connect"
+# The firmware refuses installs over ADB: its Files app could not be opened to
+# take over, or it was and nobody tapped the app there in time.
+ADB_INSTALL_BLOCKED_SUBCODE = "install:adb_blocked"
+PANEL_TAP_MISSING_SUBCODE = "install:panel_tap_missing"
+# What the owner reads for each, under ``config.abort``.
+PANEL_INSTALL_ENDINGS = {
+    ADB_INSTALL_BLOCKED_SUBCODE: "install_adb_blocked",
+    PANEL_TAP_MISSING_SUBCODE: "install_panel_tap_missing",
+}
 
 
 class InstallEndReason(StrEnum):
@@ -437,6 +449,12 @@ class InstallJobReceipt:
     #: The app's last launch found HOME's claim deferred until first setup, so
     #: its setup screen may stand in for owned HOME. Older receipts lack it.
     home_claim_deferred: bool = False
+    #: The app that was the panel's home screen when this one was launched, by
+    #: package. Absent where this app, or Android's chooser, answered HOME.
+    home_launcher: str | None = None
+    #: This install settled a Shelly display, so only the app in front proves it
+    #: when the panel is added. Kept while the install waits for its entry.
+    display_settled: bool = False
     #: The clean, non-replacing package install returned success for this job.
     installed_by_job: bool = False
 
@@ -584,7 +602,7 @@ def _parse_artifact(value: object) -> InstallArtifact:
         )
         or signer != _RELEASE_SIGNER_CERTIFICATE_SHA256
         or not isinstance(abis, (list, tuple))
-        or tuple(abis) != _SUPPORTED_ABIS
+        or tuple(abis) not in (_SUPPORTED_ABIS, *((abi,) for abi in _SUPPORTED_ABIS))
         or not artifact_identity_matches(
             release_tag,
             version_name,
@@ -592,6 +610,7 @@ def _parse_artifact(value: object) -> InstallArtifact:
             apk_name,
             apk_sha256,
             package_id,
+            tuple(abis),
         )
         or _APK_NAME.fullmatch(apk_name) is None
         or _SHA256_PATTERN.fullmatch(apk_sha256) is None
@@ -605,11 +624,15 @@ def _parse_artifact(value: object) -> InstallArtifact:
         version_code=_integer(value["version_code"], 1, 2**31 - 1),
         apk_name=apk_name,
         apk_sha256=apk_sha256,
-        apk_size=_integer(value["apk_size"], 1, _MAX_APK_BYTES),
+        apk_size=_integer(
+            value["apk_size"],
+            1,
+            _MAX_APK_BYTES if len(abis) > 1 else _MAX_RENDERER_APK_BYTES,
+        ),
         package_id=package_id,
         signer_certificate_sha256=signer,
         min_sdk=_integer(value["min_sdk"], 1, _MAX_ANDROID_SDK),
-        supported_abis=_SUPPORTED_ABIS,
+        supported_abis=tuple(abis),
         database_compatibility=database,
         launch_component=value["launch_component"],
         protocol_min=protocol_min,
@@ -696,13 +719,24 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
     }
     if (
         not isinstance(value, dict)
-        or value.keys() - {"home_claim_deferred", "installed_by_job"} != old_keys
+        or value.keys()
+        - {
+            "display_settled",
+            "home_claim_deferred",
+            "home_launcher",
+            "installed_by_job",
+        }
+        != old_keys
     ):
         raise InstallJobStoreError
     home_claim_deferred = value.get("home_claim_deferred", False)
+    home_launcher = value.get("home_launcher")
     installed_by_job = value.get("installed_by_job", False)
-    if not isinstance(home_claim_deferred, bool) or not isinstance(
-        installed_by_job, bool
+    if (
+        not isinstance(home_claim_deferred, bool)
+        or not isinstance(installed_by_job, bool)
+        or ("home_launcher" in value and not is_package_name(home_launcher))
+        or value.get("display_settled", True) is not True
     ):
         raise InstallJobStoreError
     job_id = _safe_text(value["job_id"], 32)
@@ -734,7 +768,7 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
         raise InstallJobStoreError
     actual = value["actual_apk_bytes"]
     if actual is not None:
-        actual = _integer(actual, 1, _MAX_APK_BYTES)
+        actual = _integer(actual, 1, _MAX_RENDERER_APK_BYTES)
     health = value["health_checked_at"]
     if health is not None:
         health = _timestamp(health)
@@ -764,6 +798,8 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
         result_code=result,
         consumed_entry_id=entry_id,
         home_claim_deferred=home_claim_deferred,
+        display_settled="display_settled" in value,
+        home_launcher=home_launcher,
         installed_by_job=installed_by_job,
     )
     _validate_receipt_invariants(receipt)
@@ -901,6 +937,10 @@ def _serialize_receipt(receipt: InstallJobReceipt) -> dict[str, Any]:
     # Written only when set, so every other receipt keeps its older shape.
     if not receipt.home_claim_deferred:
         data.pop("home_claim_deferred")
+    if receipt.home_launcher is None:
+        data.pop("home_launcher")
+    if not receipt.display_settled:
+        data.pop("display_settled")
     if not receipt.installed_by_job:
         data.pop("installed_by_job")
     data["phase"] = receipt.phase.value

@@ -83,7 +83,7 @@ cmd() {
     [ -f "$STATE/refuse.home" ] || echo "$3" > "$STATE/home"
   fi
 }
-getprop() { if [ -f "$STATE/prop.$1" ]; then cat "$STATE/prop.$1"; else echo generic; fi; }
+getprop() { if [ -f "$STATE/prop.fail.once.$1" ]; then rm -f "$STATE/prop.fail.once.$1"; echo ""; elif [ -f "$STATE/prop.$1" ]; then cat "$STATE/prop.$1"; else echo generic; fi; }
 sleep() { :; }
 input() {
   echo "input $*" >> "$STATE/calls"
@@ -113,7 +113,7 @@ function panel({portal = false, shelly = false, microphone = true, camera = fals
     writeFileSync(join(state, `appop.${SHELLY_LAUNCHER}.SYSTEM_ALERT_WINDOW`), 'allow\n');
   }
   if (portal) {
-    writeFileSync(join(state, 'prop.ro.product.device'), 'omni\n');
+    writeFileSync(join(state, 'prop.ro.product.device'), `${portal === true ? 'omni' : portal}\n`);
     writeFileSync(join(state, 'screensaver_components'), `${META_SCREENSAVER_COMPONENTS}\n`);
     writeFileSync(join(state, 'screensaver_default_component'), `${META_SCREENSAVER_DEFAULT_COMPONENT}\n`);
     writeFileSync(join(state, `package.${META_CONTROL_CENTER}`), '');
@@ -178,6 +178,19 @@ test('every USB install makes the app HOME and grants the microphone, with no Me
     assert.equal(p.read('home'), HOME);
     assert.ok(p.calls().includes('pm grant io.panelassistant.android android.permission.RECORD_AUDIO'));
     assert.ok(!p.calls().some(call => /screensaver|alohaapps|stargate/.test(call)));
+  } finally { p.cleanup(); }
+});
+
+test('a launcher that stays the home screen is named and left alone', async () => {
+  const p = panel();
+  const launcher = 'com.example.kiosk/.HomeActivity';
+  writeFileSync(join(p.state, 'refuse.home'), '');
+  writeFileSync(join(p.state, 'home'), `${launcher}\n`);
+  try {
+    const result = await p.commission();
+    assert.equal(result.homeChooser, 'other_home');
+    assert.equal(result.homeLauncher, 'com.example.kiosk');
+    assert.equal(p.read('home'), launcher);
   } finally { p.cleanup(); }
 });
 
@@ -253,31 +266,34 @@ test('a new-classes build replaces the successor service its own update retired,
   } finally { both.cleanup(); }
 });
 
-test('a Portal gets Meta setup read back and recorded, and a retry changes nothing more', async () => {
-  const p = panel({portal: true});
-  try {
-    const result = await p.commission();
-    assert.equal(result.home, true);
-    assert.equal(result.vendor.converged, true);
-    assert.deepEqual(result.vendor.record,
-      [META_SCREENSAVER_COMPONENTS, META_SCREENSAVER_DEFAULT_COMPONENT, 'default']);
-    assert.equal(p.read('screensaver_components'), '');
-    assert.equal(p.read('screensaver_default_component'), '');
-    assert.equal(p.read(`appop.${META_CONTROL_CENTER}.SYSTEM_ALERT_WINDOW`), 'deny');
-    assert.equal(result.vendor.verifierRecord, '1');
-    assert.equal(result.vendor.packageVerifierEnable, '0');
-    assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
-    const record = p.read('restore-record');
-    rmSync(join(p.state, 'calls'));
+for (const codename of ['omni', 'aloha', 'cipher', 'terry']) {
+  test(`a Portal (${codename}) gets Meta setup read back and recorded, and a retry changes nothing more`, async () => {
+    const p = panel({portal: codename});
+    try {
+      const result = await p.commission();
+      assert.equal(result.home, true);
+      assert.ok(result.vendor, `${codename} got no Meta setup`);
+      assert.equal(result.vendor.converged, true);
+      assert.deepEqual(result.vendor.record,
+        [META_SCREENSAVER_COMPONENTS, META_SCREENSAVER_DEFAULT_COMPONENT, 'default']);
+      assert.equal(p.read('screensaver_components'), '');
+      assert.equal(p.read('screensaver_default_component'), '');
+      assert.equal(p.read(`appop.${META_CONTROL_CENTER}.SYSTEM_ALERT_WINDOW`), 'deny');
+      assert.equal(result.vendor.verifierRecord, '1');
+      assert.equal(result.vendor.packageVerifierEnable, '0');
+      assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
+      const record = p.read('restore-record');
+      rmSync(join(p.state, 'calls'));
 
-    const again = await p.commission();
+      const again = await p.commission();
 
-    assert.equal(again.vendor.converged, true);
-    assert.equal(p.read('restore-record'), record);
-    assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
-    assert.ok(!p.calls().some(call => /set-home-activity|screensaver|alohaapps|verifier/.test(call)), p.calls().join('\n'));
-  } finally { p.cleanup(); }
-});
+      assert.equal(again.vendor.converged, true);
+      assert.equal(p.read('restore-record'), record);
+      assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
+      assert.ok(!p.calls().some(call => /set-home-activity|screensaver|alohaapps|verifier/.test(call)), p.calls().join('\n'));
+    } finally { p.cleanup(); }
+  });
+}
 
 // A panel that keeps HOME on Android's chooser after set-home-activity.
 function chooserPanel(chooser = CHOOSER) {
@@ -347,6 +363,41 @@ test('a Shelly Wall Display has its launcher overlay denied once, with the mode 
   } finally { p.cleanup(); }
 });
 
+test('deferred first USB setup on a Shelly Wall Display still denies its overlay and records the old mode without claiming HOME', async () => {
+  const shellyHome = `${SHELLY_LAUNCHER}/.activities.MainActivity`;
+  const p = panel({shelly: true});
+  try {
+    writeFileSync(join(p.state, 'home'), `${shellyHome}\n`);
+    writeFileSync(join(p.state, 'incomplete.setup'), '');
+    const result = await p.commission();
+    assert.equal(result.permissionsVerified, true);
+    assert.equal(result.homeChooser, 'deferred');
+    assert.equal(result.home, false);
+    assert.equal(p.read('home'), shellyHome);
+    assert.ok(!p.calls().some(call => call.startsWith('cmd package set-home-activity')));
+    assert.deepEqual(result.vendor,
+      {vendor: 'shelly', record: 'allow', launcherOverlay: 'deny', converged: true});
+    assert.equal(p.read(`appop.${SHELLY_LAUNCHER}.SYSTEM_ALERT_WINDOW`), 'deny');
+    assert.equal(p.read('shelly-record'), 'stargate_overlay=allow');
+  } finally { p.cleanup(); }
+});
+
+test('deferred first USB setup skips vendor setup when device codename is unreadable', async () => {
+  const p = panel({portal: true});
+  try {
+    writeFileSync(join(p.state, 'home'), 'com.vendor.launcher/.Home\n');
+    writeFileSync(join(p.state, 'incomplete.setup'), '');
+    writeFileSync(join(p.state, 'prop.fail.once.ro.product.device'), '');
+    const result = await p.commission();
+    assert.equal(result.permissionsVerified, true);
+    assert.equal(result.homeChooser, 'deferred');
+    assert.equal(result.device, null);
+    assert.equal(result.vendor, undefined);
+    assert.equal(p.read('screensaver_components'), META_SCREENSAVER_COMPONENTS);
+    assert.equal(p.read('restore-record'), null);
+  } finally { p.cleanup(); }
+});
+
 
 test('incomplete USB setup keeps the previous HOME and vendor settings until durable completion', async () => {
   for (const refusal of ['incomplete.setup', 'legacy.receiver', 'package.unreadable', 'receiver.query.error', 'receiver.disabled']) {
@@ -392,5 +443,22 @@ test('a readable old app without the eligibility receiver retains USB HOME and v
     const result = await p.commission();
     assert.equal(result.home, true);
     assert.notEqual(p.read('restore-record'), null);
+  } finally { p.cleanup(); }
+});
+
+test('deferred first USB setup on a Shelly panel under a third-party launcher leaves Shelly buttons untouched', async () => {
+  const otherHome = 'com.other.launcher/.Home';
+  const p = panel({shelly: true});
+  try {
+    writeFileSync(join(p.state, 'home'), `${otherHome}\n`);
+    writeFileSync(join(p.state, 'incomplete.setup'), '');
+    const result = await p.commission();
+    assert.equal(result.permissionsVerified, true);
+    assert.equal(result.homeChooser, 'deferred');
+    assert.equal(result.home, false);
+    assert.equal(result.homeLauncher, 'com.other.launcher');
+    assert.equal(result.vendor, undefined);
+    assert.equal(p.read(`appop.${SHELLY_LAUNCHER}.SYSTEM_ALERT_WINDOW`), 'allow');
+    assert.equal(p.read('shelly-record'), null);
   } finally { p.cleanup(); }
 });

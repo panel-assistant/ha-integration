@@ -19,7 +19,6 @@ from yarl import URL
 from .build_feed import BuildFeed, FeedBuild, FeedInstallBundle, feed_release_artifact
 from .client import _version_key
 from .const import ANDROID_RELEASES_API, DOMAIN
-from .feed_coordinator import async_get_feed_coordinator
 from .release import (
     _API_HEADERS,
     _LATEST_RELEASE_URL,
@@ -28,6 +27,7 @@ from .release import (
     InstallReleaseBundle,
     ReleaseArtifact,
     ReleaseDownloadError,
+    ReleaseNotFoundError,
     ReleaseResolutionError,
     _async_fetch_bounded,
     _async_resolve_release,
@@ -40,6 +40,7 @@ from .release import (
     release_descriptor_name,
     strict_json_hooks,
 )
+from .runtime import async_get_feed_coordinator
 from .update_policy import build_allowed, feed_build_key, prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
@@ -126,7 +127,7 @@ async def _async_site_release_documents(
 
 
 async def _async_release_documents(
-    session: ClientSession,
+    session: ClientSession, *, repeated: bool
 ) -> tuple[Any, list[Any], bool]:
     """Fall back only on transport or schema errors, never authentication failure."""
     try:
@@ -134,7 +135,8 @@ async def _async_release_documents(
         return latest, recent, True
     except ReleaseResolutionError as err:
         site_failure = str(err) or type(err.__cause__ or err).__name__
-        _LOGGER.warning(
+        _LOGGER.log(
+            logging.DEBUG if repeated else logging.WARNING,
             "Release list %s unavailable (%s); using GitHub",
             _SITE_RELEASES_URL,
             site_failure,
@@ -215,7 +217,7 @@ async def _async_release_choice(
 
 
 async def async_resolve_update_candidates(
-    session: ClientSession,
+    session: ClientSession, *, repeated: bool = False, unread: set[str] | None = None
 ) -> list[InstallReleaseBundle]:
     """Authenticate the bounded recent catalogue, including stable promotions.
 
@@ -223,8 +225,15 @@ async def async_resolve_update_candidates(
     No APK is downloaded here. A release that fails is ineligible, but when
     every release fails to download the check itself has failed, so raise
     rather than report that nothing is available.
+
+    A read repeated because the last one failed has already logged why.
+
+    unread collects the listed tags whose files could not be fetched this time.
+    A file that is gone (404) is a withdrawn release, not an unread one.
     """
-    latest, recent, site_snapshot = await _async_release_documents(session)
+    latest, recent, site_snapshot = await _async_release_documents(
+        session, repeated=repeated
+    )
     choices = _release_choices(latest, recent)
 
     async def resolve(tag: str, document: Any) -> InstallReleaseBundle | None:
@@ -236,6 +245,8 @@ async def async_resolve_update_candidates(
             )
         except ReleaseDownloadError as err:
             download_errors.append(err)
+            if unread is not None and not isinstance(err, ReleaseNotFoundError):
+                unread.add(tag)
             return None
         except ReleaseResolutionError:
             return None

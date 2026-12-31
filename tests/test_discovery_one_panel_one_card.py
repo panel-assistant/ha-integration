@@ -19,13 +19,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-    PanelHealth,
-)
+from custom_components.panel_assistant.client import HaPaneldClient, PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
+from .patch_bindings import patch_everywhere
 from .test_migration_targets import APP_HEALTH, HEALTH_CHECK, _ignore_card, _offers
 from .test_migration_targets import adb_open as adb_open
 
@@ -240,7 +238,7 @@ async def test_the_app_restarting_during_an_install_raises_no_second_flow(
     for _restart in range(2):
         with (
             patch(HEALTH_CHECK, health),
-            patch(
+            patch_everywhere(
                 "custom_components.panel_assistant.install_jobs."
                 "async_get_install_job_manager",
                 AsyncMock(return_value=jobs),

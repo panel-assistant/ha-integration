@@ -1,7 +1,7 @@
 import { displaySizing } from './display-provisioning.mjs';
 import { frontendLocale } from './frontend-localization.mjs';
-import { MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
-import { exactKeys, fullMatch, newNonce } from './shared.mjs';
+import { MAX_RENDERER_BYTES, MAX_GECKO_APK, isRendererAbi, MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
+import { exactKeys, fullMatch, newNonce, parseSavedWifi } from './shared.mjs';
 
 const API = '/api/panel_assistant/usb/release';
 // The installer page reads the panel's address over USB but holds no Home
@@ -10,6 +10,8 @@ const API = '/api/panel_assistant/usb/release';
 const HANDOVER_API = '/api/panel_assistant/usb/handover';
 const ADB_KEY_API = '/api/panel_assistant/usb/adb_key';
 const WEBVIEW_ADMIT_API = '/api/panel_assistant/usb/webview_admit';
+const WEBVIEW_MIRROR_API = '/api/panel_assistant/usb/webview_mirror';
+const WIFI_API = '/api/panel_assistant/usb/wifi';
 const HANDOVER_MS = 35000;
 const IPV4 = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/;
 const OUTCOME = /[a-z_]{1,48}/;
@@ -73,10 +75,29 @@ export async function readBoundedResponse(response, limit, signal, exactSize = n
   }
 }
 
+// Tell the installer window why this one stopped: now, and again whenever that
+// window, still loading or reloaded, announces itself. An older installer copy
+// ignores it. Separate from the handoff so nothing of it stays in memory.
+function reportStop(windowObject, child, targetOrigin, nonce, code) {
+  const post = () => {
+    try { child.postMessage({ type: 'ha-paneld/usb-stopped', nonce, code }, targetOrigin); } catch { /* window gone */ }
+  };
+  windowObject.addEventListener('message', event => {
+    if (event.source === child && event.origin === targetOrigin &&
+        event.data?.type === 'ha-paneld/usb-ready' && event.data.nonce === nonce) post();
+  });
+  post();
+}
+
+// A hidden tab can get a new panel element. Starting over in that same window
+// ends the previous install, even if its element is no longer on the page.
+const servedByOpener = new WeakMap();
+
 /** Call directly from a user click with an application-approved installer URL. */
 export function startReleaseHandoff(hass, installerUrl, {
   rcTag = null, language = hass?.language, onState = () => {}, windowObject = window, timeoutMs = 300000,
 } = {}) {
+  servedByOpener.get(windowObject)?.();
   let resolveCompletion;
   let rejectCompletion;
   const completion = new Promise((resolve, reject) => {
@@ -91,15 +112,21 @@ export function startReleaseHandoff(hass, installerUrl, {
   let acceptedReady = false;
   let sent = false;
   let delivered;
-  let deliveredSha256;
+  let deliveredSha256, defaultDigest;
   let sweep;
   let serveTimer;
   let handingOver = false;
-  const stopServing = () => {
+  let reported = false;
+  const stopServing = code => {
+    if (servedByOpener.get(windowObject) === cancel) servedByOpener.delete(windowObject);
     clearInterval(sweep);
     clearTimeout(serveTimer);
     delivered = undefined;
     windowObject.removeEventListener('message', receive);
+    windowObject.removeEventListener('pagehide', cancel);
+    if (reported || !child || child.closed) return;
+    reported = true;
+    reportStop(windowObject, child, targetOrigin, nonce, code);
   };
   const state = (status) => { try { onState(status); } catch { /* UI callbacks do not own delivery. */ } };
   const finish = (code = null) => {
@@ -108,11 +135,13 @@ export function startReleaseHandoff(hass, installerUrl, {
     controller.abort();
     clearTimeout(timer);
     state(code ?? 'verified');
-    if (code) { stopServing(); rejectCompletion(new HandoffError(code)); return; }
-    sweep = setInterval(() => { if (child.closed) stopServing(); }, 2000);
-    serveTimer = setTimeout(stopServing, SERVE_MS);
+    if (code) { stopServing(code); rejectCompletion(new HandoffError(code)); return; }
+    servedByOpener.set(windowObject, cancel);
+    sweep = setInterval(() => { if (child.closed) stopServing('window_closed'); }, 2000);
+    serveTimer = setTimeout(() => stopServing('expired'), SERVE_MS);
     resolveCompletion();
   };
+  const cancel = () => { finish('cancelled'); stopServing('cancelled'); };
   async function deliver() {
     try {
       state('preparing');
@@ -154,13 +183,80 @@ export function startReleaseHandoff(hass, installerUrl, {
       const apk = await readBoundedResponse(apkResponse, MAX_APK, controller.signal, metadata.apk_size);
       requireValid(!finished && !child.closed, 'window_closed');
       sent = true;
-      deliveredSha256 = metadata.apk_sha256;
+      defaultDigest = deliveredSha256 = metadata.apk_sha256;
       delivered = { type: 'ha-paneld/usb-bundle', nonce, bundle, apk };
       child.postMessage(delivered, targetOrigin);
       state('verifying');
     } catch (error) {
       finish(error instanceof HandoffError ? error.code : 'delivery_failed');
     }
+  }
+  // The device is unknown when the installer first opens. Once USB identifies
+  // it, keep the original signed default and transfer only a selected variant.
+  let selectedPanel;
+  let selectedSize;
+  let choosing = false;
+  let nextChoice;
+  async function choose(data) {
+    if (!finished || !delivered || child.closed ||
+        !exactKeys(data, ['type', 'nonce', 'requestId', 'panel']) ||
+        !fullMatch(/[0-9a-f]{32}/, data.requestId) ||
+        !exactKeys(data.panel, ['model', 'device', 'abis', 'sdk', 'available_bytes', 'discovery_id', 'legacy_discovery_id'])) return;
+    // A reloaded installer window asks again and ignores the earlier answer.
+    if (choosing) { nextChoice = data; return; }
+    choosing = true;
+    selectedPanel = undefined;
+    const reply = { type: 'ha-paneld/usb-renderer-result', nonce, requestId: data.requestId };
+    try {
+      const signal = AbortSignal.timeout(timeoutMs);
+      const metadata = await currentMetadata(data.panel, signal);
+      const variant = Object.hasOwn(metadata, 'renderer_manifest');
+      requireValid((variant ? metadata.default_sha256 : metadata.apk_sha256) === defaultDigest);
+      if (variant) {
+        requireValid(isRendererAbi(metadata.renderer_abi) && metadata.renderer_abi === data.panel.abis[0] &&
+          fullMatch(/[0-9a-f]{64}/, metadata.apk_sha256) && Number.isSafeInteger(metadata.apk_size) &&
+          metadata.apk_size > 0 && metadata.apk_size <= MAX_GECKO_APK);
+        const rendererManifest = decode(metadata.renderer_manifest, MAX_RENDERER_BYTES);
+        const rendererSignature = decode(metadata.renderer_signature, 256, true);
+        const response = await hass.fetchWithAuth(`${API}/${metadata.id}/apk`, {
+          method: 'GET', redirect: 'error', signal,
+        });
+        const apk = await readBoundedResponse(response, MAX_GECKO_APK, signal, metadata.apk_size);
+        reply.variant = { rendererManifest, rendererSignature, rendererAbi: metadata.renderer_abi, apk };
+      } else {
+        requireValid(metadata.apk_size === delivered.apk.size);
+        reply.variant = null;
+      }
+      selectedPanel = data.panel;
+      selectedSize = metadata.apk_size;
+      deliveredSha256 = metadata.apk_sha256;
+    } catch { reply.variant = false; }
+    finally { choosing = false; }
+    if (nextChoice) {
+      const next = nextChoice;
+      nextChoice = undefined;
+      return choose(next);
+    }
+    if (delivered && !child.closed) child.postMessage(reply, targetOrigin);
+  }
+  async function currentMetadata(panel, signal) {
+    const response = await hass.fetchWithAuth(API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...(rcTag === null ? {} : { release_candidate: rcTag }), panel }),
+      redirect: 'error', signal,
+    });
+    requireValid(response.headers.get('content-type')?.split(';')[0].trim() === 'application/json');
+    const feed = isBuildTag(delivered.bundle.tag);
+    const maximum = feed ? MAX_FEED_METADATA : MAX_METADATA;
+    const bytes = await readBoundedResponse(response,
+      panel ? maximum + Math.ceil(MAX_RENDERER_BYTES / 3) * 4 : maximum, signal);
+    const metadata = JSON.parse(await bytes.text());
+    const fields = feed ? FEED_FIELDS : FIELDS;
+    const variant = panel && Object.hasOwn(metadata, 'renderer_manifest');
+    requireValid(exactKeys(metadata, variant
+      ? [...fields, 'renderer_manifest', 'renderer_signature', 'renderer_abi', 'default_sha256'] : fields) &&
+      fullMatch(/[0-9a-f]{32}/, metadata.id) && metadata.tag === delivered.bundle.tag);
+    return metadata;
   }
   // Historical signed bytes cannot prove that PA still admits this artifact.
   // Keep the original selection: a default RC must not become explicit consent.
@@ -170,19 +266,12 @@ export function startReleaseHandoff(hass, installerUrl, {
         !fullMatch(/[0-9a-f]{32}/, data.requestId)) return;
     let admitted = false;
     try {
-      requireValid(data.tag === delivered.bundle.tag && data.apkSha256 === deliveredSha256);
+      requireValid(selectedPanel && !choosing && data.tag === delivered.bundle.tag && data.apkSha256 === deliveredSha256);
       const signal = AbortSignal.timeout(Math.min(timeoutMs, 10000));
-      const response = await hass.fetchWithAuth(API, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(rcTag === null ? {} : { release_candidate: rcTag }),
-        redirect: 'error', signal,
-      });
-      requireValid(response.headers.get('content-type')?.split(';')[0].trim() === 'application/json');
-      const metadata = JSON.parse(await (await readBoundedResponse(response,
-        isBuildTag(data.tag) ? MAX_FEED_METADATA : MAX_METADATA, signal)).text());
-      requireValid(exactKeys(metadata, isBuildTag(data.tag) ? FEED_FIELDS : FIELDS) &&
-        fullMatch(/[0-9a-f]{32}/, metadata.id) && metadata.tag === data.tag &&
-        metadata.apk_sha256 === data.apkSha256 && metadata.apk_size === delivered.apk.size);
+      const metadata = await currentMetadata(selectedPanel, signal);
+      requireValid(!choosing && metadata.apk_sha256 === data.apkSha256 &&
+        metadata.apk_size === (selectedSize ?? delivered.apk.size) &&
+        (metadata.default_sha256 ?? metadata.apk_sha256) === defaultDigest);
       admitted = true;
     } catch { /* Offline PA or changed admission closes the mutation path. */ }
     if (!delivered || child.closed) return;
@@ -280,6 +369,74 @@ export function startReleaseHandoff(hass, installerUrl, {
         requestId: data.requestId, admitted, reason }, targetOrigin);
     } catch { /* The installer has gone. */ }
   }
+  // Durably mirror a USB-installed panel's WebView rollback ownership record
+  // into Home Assistant so Remove from this panel can undo PA's own update.
+  async function mirrorWebView(data) {
+    const validDid = value => value === null || fullMatch(/[0-9a-f]{64}/, value);
+    if (!finished || !delivered || child.closed ||
+        !exactKeys(data, ['type', 'nonce', 'requestId', 'observation', 'identity']) ||
+        !fullMatch(/[0-9a-f]{32}/, data.requestId) ||
+        !data.observation || typeof data.observation !== 'object' || Array.isArray(data.observation) ||
+        !data.identity || typeof data.identity !== 'object' || Array.isArray(data.identity) ||
+        !exactKeys(data.identity, ['discovery_id', 'legacy_discovery_id']) ||
+        !validDid(data.identity.discovery_id) || !validDid(data.identity.legacy_discovery_id)) return;
+    let mirrored = false;
+    let revision = 0;
+    let panelId = null;
+    try {
+      const response = await hass.fetchWithAuth(WEBVIEW_MIRROR_API, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ observation: data.observation, identity: data.identity }),
+        redirect: 'error', signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)),
+      });
+      const body = response.status === 200 ? await response.json().catch(() => null) : null;
+      if (body && body.mirrored === true &&
+          Number.isSafeInteger(body.revision) && body.revision >= 1 &&
+          typeof body.panel_id === 'string' && fullMatch(/[0-9a-f]{64}/, body.panel_id)) {
+        mirrored = true;
+        revision = body.revision;
+        panelId = body.panel_id;
+      }
+    } catch { /* Best-effort mirror; HA reconciles when the panel connects. */ }
+    if (!delivered || child.closed) return;
+    try {
+      child.postMessage({ type: 'ha-paneld/usb-webview-mirror-result', nonce,
+        requestId: data.requestId, mirrored, revision, panel_id: panelId }, targetOrigin);
+    } catch { /* The installer has gone. */ }
+  }
+  // Remembered Wi-Fi credentials for USB onboarding (admin-only private HA
+  // storage). Forwarded only to the verified installer window on matching nonce.
+  async function relayWifi(data) {
+    const isSave = data.type === 'ha-paneld/usb-wifi-save';
+    const expectedKeys = isSave
+      ? ['type', 'nonce', 'requestId', 'ssid', 'security', 'password']
+      : ['type', 'nonce', 'requestId'];
+    if (!finished || !delivered || child.closed ||
+        !exactKeys(data, expectedKeys) || !fullMatch(/[0-9a-f]{32}/, data.requestId)) return;
+    const method = data.type === 'ha-paneld/usb-wifi-get' ? 'GET' : isSave ? 'POST' : 'DELETE';
+    let replyPayload = method === 'GET' ? { supported: false, saved: null } : { ok: false };
+    try {
+      const init = { method, redirect: 'error', signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)) };
+      if (isSave) {
+        const wifi = parseSavedWifi({ ssid: data.ssid, security: data.security, password: data.password });
+        if (!wifi) throw new Error('invalid_wifi');
+        init.headers = { 'Content-Type': 'application/json' };
+        init.body = JSON.stringify(wifi);
+      }
+      const response = await hass.fetchWithAuth(WIFI_API, init);
+      if (method === 'GET' && response.status === 200) {
+        const body = await response.json().catch(() => null);
+        replyPayload = { supported: true, saved: body?.saved ? parseSavedWifi(body.saved) : null };
+      } else if (method !== 'GET') {
+        replyPayload = { ok: response.status === 200 };
+      }
+    } catch { /* Older or unavailable Home Assistant falls back cleanly. */ }
+    if (!delivered || child.closed) return;
+    try {
+      child.postMessage({ type: `${data.type}-result`, nonce,
+        requestId: data.requestId, ...replyPayload }, targetOrigin);
+    } catch { /* The installer has gone. */ }
+  }
   function receive(event) {
     if (event.source !== child || event.origin !== targetOrigin) return;
     if (event.data?.type === 'ha-paneld/usb-adb-key' && event.data.nonce === nonce &&
@@ -287,8 +444,22 @@ export function startReleaseHandoff(hass, installerUrl, {
       if (finished) void sendAdbKey();
       return;
     }
+    if ((event.data?.type === 'ha-paneld/usb-wifi-get' ||
+         event.data?.type === 'ha-paneld/usb-wifi-save' ||
+         event.data?.type === 'ha-paneld/usb-wifi-clear') && event.data.nonce === nonce) {
+      void relayWifi(event.data);
+      return;
+    }
     if (event.data?.type === 'ha-paneld/usb-webview-admit' && event.data.nonce === nonce) {
       void admitWebView(event.data);
+      return;
+    }
+    if (event.data?.type === 'ha-paneld/usb-webview-mirror' && event.data.nonce === nonce) {
+      void mirrorWebView(event.data);
+      return;
+    }
+    if (event.data?.type === 'ha-paneld/usb-renderer' && event.data.nonce === nonce) {
+      void choose(event.data);
       return;
     }
     if (event.data?.type === 'ha-paneld/usb-admission' && event.data.nonce === nonce) {
@@ -300,13 +471,22 @@ export function startReleaseHandoff(hass, installerUrl, {
       return;
     }
     if (event.data?.type === 'ha-paneld/usb-ready' && event.data.nonce === nonce) {
-      if (exactKeys(event.data, ['type', 'nonce', 'webviewAdmit']) && event.data.webviewAdmit === 1) {
+      if (exactKeys(event.data, ['type', 'nonce', 'webviewAdmit', 'rendererAdmit']) &&
+          event.data.webviewAdmit === 1 && event.data.rendererAdmit === 1) {
+        // Answer at once: silence tells that window this page has gone, whenever it went.
+        child.postMessage({ type: 'ha-paneld/usb-answer', nonce }, targetOrigin);
         if (!acceptedReady && !finished) { acceptedReady = true; void deliver(); }
         // The same window reloaded: hand it the same verified bytes again.
-        else if (delivered && !child.closed) child.postMessage(delivered, targetOrigin);
-      } else if (exactKeys(event.data, ['type', 'nonce']) && !finished) {
-        // An older installer copy without WebView policy admission must never receive a bundle.
+        else if (delivered && !child.closed) {
+          selectedPanel = undefined;
+          child.postMessage(delivered, targetOrigin);
+        }
+      } else if (!finished && (exactKeys(event.data, ['type', 'nonce']) ||
+          exactKeys(event.data, ['type', 'nonce', 'webviewAdmit']))) {
+        // An older installer copy without both policy checks must never receive a bundle.
+        // It cannot show why either, and has done nothing yet, so close it: this page says what to do.
         finish('unavailable');
+        child.close();
       }
       return;
     }
@@ -323,11 +503,14 @@ export function startReleaseHandoff(hass, installerUrl, {
     requireValid(!url.username && !url.password && !url.hash &&
       (url.protocol === 'https:' || (url.protocol === 'http:' &&
         ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))), 'invalid_destination');
+    url.searchParams.set('renderer', '1');
+    url.searchParams.set('answers', '1');
     url.searchParams.set('lang', frontendLocale(language));
     targetOrigin = url.origin;
     nonce = newNonce(windowObject.crypto);
     url.hash = new URLSearchParams({ ha_origin: windowObject.location.origin, nonce, rc: rcTag ?? '' }).toString();
     windowObject.addEventListener('message', receive);
+    windowObject.addEventListener('pagehide', cancel);
     child = windowObject.open(url.href, '_blank');
     requireValid(child, 'popup_blocked');
     timer = setTimeout(() => finish('timeout'), timeoutMs);
@@ -335,5 +518,5 @@ export function startReleaseHandoff(hass, installerUrl, {
   } catch (error) {
     finish(error instanceof HandoffError ? error.code : 'invalid_request');
   }
-  return { completion, cancel: () => { finish('cancelled'); stopServing(); } };
+  return { completion, cancel };
 }

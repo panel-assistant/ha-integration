@@ -6,28 +6,21 @@ import asyncio
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from aiohttp import ClientConnectionError, web
 from aiohttp.test_utils import TestServer
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
-    InvalidAddressError,
-    InvalidResponseError,
     PanelHealth,
-    PanelSessionRequiredError,
-    RequestRefusedError,
     StagedApk,
-    StagingUnavailableError,
-    UpdateApprovalRequiredError,
-    UpdateBusyError,
-    UpdateRejectedError,
-    UploadDisabledError,
     async_panel_clientsession,
     is_newer_stable_version,
     normalize_address,
@@ -35,7 +28,22 @@ from custom_components.panel_assistant.client import (
     parse_panel_install_status,
     parse_staged_apk,
 )
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    InvalidAddressError,
+    InvalidResponseError,
+    PanelSessionRequiredError,
+    RequestRefusedError,
+    StagingUnavailableError,
+    UpdateApprovalRequiredError,
+    UpdateBusyError,
+    UpdateRejectedError,
+    UploadDisabledError,
+)
 from custom_components.panel_assistant.const import (
+    CONF_REST_API_FALLBACK,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
     MAX_HEALTH_RESPONSE_BYTES,
     MAX_STATUS_CAPABILITIES,
     MAX_STATUS_RESPONSE_BYTES,
@@ -45,6 +53,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.status import parse_status_response
 
 from .http_fakes import FakeResponse, FakeSession
+from .test_native import DID, panel_patches
 
 FIXTURE_DIRECTORY = Path(__file__).parent / "fixtures"
 HEALTH_FIXTURE = FIXTURE_DIRECTORY / "health.txt"
@@ -75,12 +84,34 @@ def test_normalize_address() -> None:
         "panel local",
         "panel.local:",
         "panel.local:0",
+        "wall^panel",
+        "wall^panel:9999",
+        "panel<1>.local",
+        "panel\u200b.local",
     ],
 )
 def test_reject_invalid_address(value: str) -> None:
     """URLs, paths, credentials and whitespace are not panel addresses."""
     with pytest.raises(InvalidAddressError):
         normalize_address(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "stored"),
+    [
+        ("192.168.1.20", "192.168.1.20"),
+        ("fd00::1", "[fd00::1]"),
+        ("[fe80::1%eth0]", "[fe80::1%eth0]"),
+        ("wall_panel.local", "wall_panel.local"),
+        ("KÜCHE.local", "küche.local"),
+        ("küche.local:9999", "küche.local:9999"),
+    ],
+)
+def test_usable_addresses_stay_accepted(value: str, stored: str) -> None:
+    """Every kind of name a panel can have keeps working."""
+    address = normalize_address(value)
+    assert address.stored_value == stored
+    assert address.base_url.scheme == "http"
 
 
 def test_parse_health_fixture() -> None:
@@ -1273,6 +1304,58 @@ async def test_paired_diagnostic_reads_use_only_the_current_panels_challenge(
             f"rest-api-v1\n{challenge}\nGET\n{target}".encode(),
             ec.ECDSA(hashes.SHA256()),
         )
+
+
+async def test_removed_entry_aborts_pending_status_read_without_signing(
+    hass: HomeAssistant,
+) -> None:
+    """A set-up entry's client does not sign a read once its entry is removed."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=DID,
+        data={
+            CONF_ADDRESS: "192.0.2.1",
+            CONF_TRANSPORT_USER_ID: "owner",
+            CONF_REST_API_FALLBACK: {
+                "did": DID,
+                "user_id": "owner",
+                "private_key": f"{1:064x}",
+            },
+        },
+    )
+    entry.add_to_hass(hass)
+
+    class ChallengeResponse(FakeResponse):
+        async def __aenter__(self) -> FakeResponse:
+            await hass.config_entries.async_remove(entry.entry_id)
+            return self
+
+    health = (
+        "ha-paneld 1.1.0 panel=test build=1234 cfg=0123abcd"
+        f" did={DID} rest_api_challenge={'a' * 64}\n"
+    )
+    session = FakeSession(
+        [
+            ChallengeResponse(body=health.encode()),
+            FakeResponse(body=STATUS_FIXTURE.read_bytes()),
+        ],
+        allow_post=False,
+    )
+    with (
+        panel_patches(),
+        patch(
+            "custom_components.panel_assistant.async_panel_clientsession",
+            return_value=session,
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    with pytest.raises(CannotConnectError):
+        await entry.runtime_data.coordinator.client.async_get_status()
+    assert [url.raw_path_qs for url, _ in session.requests] == [
+        "/api/v1/health?rest_api_challenge=1"
+    ]
 
 
 @pytest.mark.parametrize(

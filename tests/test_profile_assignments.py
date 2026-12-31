@@ -108,6 +108,17 @@ async def test_type_and_panel_assignments_persist_without_panel_mutations(
     assert desired["profile"]["ref"] == stock["ref"]
 
 
+async def test_view_marks_supplied_profiles_only_their_own_board_may_use(
+    hass: HomeAssistant,
+) -> None:
+    """The panel app refuses these on other hardware, so no menu may offer them."""
+    library = ProfileLibrary(hass)
+    await library.async_load()
+    marked = {p["ref"]["id"] for p in library.view()["profiles"] if p["own_board_only"]}
+    assert {"nspanel-pro-gen2", "s9e", "zx-smt156"} <= marked
+    assert not {"nspanel-pro", "generic"} & marked
+
+
 async def test_assigned_stock_bytes_survive_supplied_catalogue_replacement(
     hass: HomeAssistant, admin: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -15,23 +15,33 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from aiohttp import ClientConnectorCertificateError, ClientSession, web
 from homeassistant.components.http.config import DATA_STORE
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.file import WriteError
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.panel_assistant import core_http_bindings, local_https
 from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import (
+    DOMAIN,
+    SETTING_HA_TRUSTED_CERTIFICATES,
+)
 from custom_components.panel_assistant.ha_certificate import async_get_ha_certificates
 from custom_components.panel_assistant.ha_url import async_offer_ha_url
 from custom_components.panel_assistant.transport_protocol import (
     FEATURE_HA_TRUSTED_CERTIFICATES,
-    SETTING_HA_TRUSTED_CERTIFICATES,
 )
+
+from .config_flow_helpers import CURRENT_FORMAT
 
 _READ_SETUP = HaPaneldClient.async_get_setup_state
 
@@ -220,8 +230,8 @@ async def test_opt_in_serves_core_tls_and_hands_over_only_the_public_authority(
         hass, primary, secondary, monkeypatch, bind_host=bind_host, detected=detected
     )
     monkeypatch.setattr(
-        "custom_components.panel_assistant.ha_url.network.async_get_adapters",
-        AsyncMock(
+        "custom_components.panel_assistant.ha_url.network.async_get_loaded_adapters",
+        Mock(
             return_value=[
                 {
                     "default": True,
@@ -374,3 +384,416 @@ async def test_a_raised_authority_write_is_judged_by_what_the_disk_holds(
     )
 
     assert (local_https.async_local_https(hass) is not None) is landed
+
+
+def _panel_entry(
+    hass: HomeAssistant, *, options: dict[str, Any] | None = None
+) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_ADDRESS: "192.168.1.50"},
+        options=options or {},
+        **CURRENT_FORMAT,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _open_local_https_option(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> dict[str, Any]:
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    assert menu["type"] is FlowResultType.MENU
+    assert "local_https" in menu["menu_options"]
+    return await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "local_https"}
+    )
+
+
+async def test_options_flow_enables_disables_and_reuses_ca_without_changing_core(
+    hass: HomeAssistant,
+    hass_access_token: str,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The options switch starts and stops port 8124 live and keeps Core intact."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+    entry = _panel_entry(hass, options={"duck_players": False})
+    headers = {"Authorization": f"Bearer {hass_access_token}"}
+    http_url = f"http://127.0.0.1:{primary}" + ConnectionView.url
+
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert local_https.async_local_https(hass) is None
+
+    form = await _open_local_https_option(hass, entry)
+    assert form["type"] is FlowResultType.FORM
+    assert form["step_id"] == "local_https"
+    schema_defaults = {key.schema: key.default() for key in form["data_schema"].schema}
+    assert schema_defaults == {local_https.CONF_LOCAL_HTTPS: False}
+
+    enabled = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+    )
+    assert enabled["type"] is FlowResultType.CREATE_ENTRY
+    assert dict(entry.options) == {"duck_players": False}
+    assert hass.config.api is not None
+    assert hass.config.api.use_ssl is False
+    assert hass.config.api.port == primary
+    assert await local_https.async_local_https_enabled(hass) is True
+    handover = await _handover(hass)
+    first_ca = handover[SETTING_HA_TRUSTED_CERTIFICATES]
+    tls_url = f"https://127.0.0.1:{secondary}" + ConnectionView.url
+    assert handover["ha_url_handover"] == f"https://127.0.0.1:{secondary}"
+
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    stored = json.loads(await asyncio.to_thread(settings_path.read_text))
+    assert stored["data"] == {"enabled": True}
+
+    trust = ssl.create_default_context(cadata=first_ca)
+    async with (
+        ClientSession() as client,
+        client.get(tls_url, ssl=trust, headers=headers) as response,
+    ):
+        assert await response.json() == {"client": "127.0.0.1", "secure": True}
+        async with client.get(http_url, headers=headers) as response:
+            assert await response.json() == {"client": "127.0.0.1", "secure": False}
+
+    # Turning the switch off stops port 8124 immediately and keeps Core HTTP up.
+    form_on = await _open_local_https_option(hass, entry)
+    assert form_on["type"] is FlowResultType.FORM
+    assert {key.schema: key.default() for key in form_on["data_schema"].schema} == {
+        local_https.CONF_LOCAL_HTTPS: True
+    }
+    disabled = await hass.config_entries.options.async_configure(
+        form_on["flow_id"], {local_https.CONF_LOCAL_HTTPS: False}
+    )
+    assert disabled["type"] is FlowResultType.CREATE_ENTRY
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert local_https.async_local_https(hass) is None
+    assert await _handover(hass) == {
+        "ha_setup_handover": "true",
+        "ha_url_handover": f"http://127.0.0.1:{primary}",
+    }
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+    async with (
+        ClientSession() as client,
+        client.get(http_url, headers=headers) as response,
+    ):
+        assert await response.json() == {"client": "127.0.0.1", "secure": False}
+    stored = json.loads(await asyncio.to_thread(settings_path.read_text))
+    assert stored["data"] == {"enabled": False}
+
+    # Turning it back on reuses the existing CA so no certificate step repeats.
+    form_again = await _open_local_https_option(hass, entry)
+    reenabled = await hass.config_entries.options.async_configure(
+        form_again["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+    )
+    assert reenabled["type"] is FlowResultType.CREATE_ENTRY
+    assert (await _handover(hass))[SETTING_HA_TRUSTED_CERTIFICATES] == first_ca
+    async with (
+        ClientSession() as client,
+        client.get(tls_url, ssl=trust, headers=headers) as response,
+    ):
+        assert await response.json() == {"client": "127.0.0.1", "secure": True}
+
+
+async def test_yaml_local_https_is_imported_once_and_ui_choice_wins_on_restart(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Existing YAML imports once, keeps working without YAML, and respects UI off."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=True)
+    entry = _panel_entry(hass)
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    assert json.loads(await asyncio.to_thread(settings_path.read_text))["data"] == {
+        "enabled": True
+    }
+    assert local_https.async_local_https(hass) is not None
+
+    # Turn off in the UI while YAML still says true on disk.
+    form = await _open_local_https_option(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert local_https.async_local_https(hass) is None
+
+    # Simulate a restart with YAML still set to true: the UI off choice stays.
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert local_https.async_local_https(hass) is None
+
+    # Turn on in the UI, then simulate a restart after YAML has been removed.
+    form_on = await _open_local_https_option(hass, entry)
+    result_on = await hass.config_entries.options.async_configure(
+        form_on["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+    )
+    assert result_on["type"] is FlowResultType.CREATE_ENTRY
+    assert local_https.async_local_https(hass) is not None
+
+    # Stop the active site to simulate a fresh start with no YAML key at all.
+    state = hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE)
+    await local_https._async_stop_locked(hass, state)
+    assert local_https.async_local_https(hass) is None
+
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=None)
+    assert await local_https.async_local_https_enabled(hass) is True
+    assert local_https.async_local_https(hass) is not None
+
+
+async def test_options_flow_aborts_when_core_already_uses_ssl(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When Core already serves HTTPS, options explains why no listener is added."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+    entry = _panel_entry(hass)
+    assert hass.config.api is not None
+    monkeypatch.setattr(hass.config.api, "use_ssl", True)
+
+    result = await _open_local_https_option(hass, entry)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "local_https_core_ssl"
+    assert local_https.async_local_https(hass) is None
+
+
+async def test_options_flow_reports_busy_port_and_keeps_setting_off(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A busy port reports an error on the form and does not save enabled=True."""
+
+    def close_connection(
+        _reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        writer.close()
+
+    async with await asyncio.start_server(close_connection, "127.0.0.1", 0) as occupied:
+        primary = reserved_tcp_port_factory()
+        secondary = occupied.sockets[0].getsockname()[1]
+        await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+        entry = _panel_entry(hass)
+
+        form = await _open_local_https_option(hass, entry)
+        result = await hass.config_entries.options.async_configure(
+            form["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+        )
+        assert result["type"] is FlowResultType.FORM
+        assert result["errors"] == {"base": "local_https_port_in_use"}
+        assert await local_https.async_local_https_enabled(hass) is False
+        assert local_https.async_local_https(hass) is None
+
+
+async def test_options_flow_reports_missing_private_address_and_keeps_setting_off(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without a private address in bind scope, the form reports it and stays off."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(
+        hass, primary, secondary, monkeypatch, opt_in=False, allow_loopback=False
+    )
+    entry = _panel_entry(hass)
+
+    form = await _open_local_https_option(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "local_https_no_address"}
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert local_https.async_local_https(hass) is None
+
+
+async def test_options_flow_rolls_back_listener_when_settings_save_fails(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed settings write stops the just-started listener and reports failure."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+    entry = _panel_entry(hass)
+    write = Store.async_save
+
+    async def fail_settings_save(self: Store[Any], data: Any) -> None:
+        if self.key == f"{DOMAIN}.local_https_settings":
+            raise WriteError("controlled settings save failure")
+        await write(self, data)
+
+    monkeypatch.setattr(Store, "async_save", fail_settings_save)
+    form = await _open_local_https_option(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "local_https_failed"}
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert local_https.async_local_https(hass) is None
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+
+async def test_storage_read_error_does_not_overwrite_stored_off_with_yaml(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A read error is not absence: YAML true must neither overwrite off nor bind."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=True)
+    entry = _panel_entry(hass)
+    form = await _open_local_https_option(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    assert json.loads(await asyncio.to_thread(settings_path.read_text))["data"] == {
+        "enabled": False
+    }
+
+    # Simulate a restart where reading the settings store raises HomeAssistantError
+    # while YAML still has local_https: true.
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    real_load = Store.async_load
+
+    async def failing_load(self: Store[Any]) -> Any:
+        if self.key == f"{DOMAIN}.local_https_settings":
+            raise HomeAssistantError("transient settings read failure")
+        return await real_load(self)
+
+    monkeypatch.setattr(Store, "async_load", failing_load)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+    assert json.loads(await asyncio.to_thread(settings_path.read_text))["data"] == {
+        "enabled": False
+    }
+
+    # Once storage recovers, reading the setting still sees the stored False.
+    monkeypatch.setattr(Store, "async_load", real_load)
+    assert await local_https.async_local_https_enabled(hass) is False
+
+
+async def test_cancelling_enable_during_save_does_not_advertise_or_leave_port_open(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A paused enable save must not advertise 8124 and must stop it if cancelled."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    real_save = Store.async_save
+
+    async def paused_save(self: Store[Any], data: Any) -> None:
+        if self.key == f"{DOMAIN}.local_https_settings":
+            entered.set()
+            await release.wait()
+        await real_save(self, data)
+
+    monkeypatch.setattr(Store, "async_save", paused_save)
+    task = asyncio.create_task(local_https.async_set_local_https_enabled(hass, True))
+    await asyncio.wait_for(entered.wait(), timeout=5)
+
+    # Bound but not saved yet: must not be advertised to handovers.
+    assert local_https.async_local_https(hass) is None
+
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+
+async def test_truncated_settings_file_does_not_reimport_yaml_across_restarts(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Truncated settings renamed to .corrupt by Core never re-import YAML."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=True)
+    entry = _panel_entry(hass)
+    form = await _open_local_https_option(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    await asyncio.to_thread(
+        settings_path.write_text, '{"version": 1, "data":', encoding="utf-8"
+    )
+
+    # First restart after truncation: Core renames to .corrupt.* and returns None.
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert not await asyncio.to_thread(settings_path.exists)
+    assert await asyncio.to_thread(
+        lambda: list(settings_path.parent.glob(f"{settings_path.name}.corrupt.*"))
+    )
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+    # Second restart: main file is absent, .corrupt.* remains, still no YAML import.
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert not await asyncio.to_thread(settings_path.exists)
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+    # Explicit UI choice still recovers cleanly despite the earlier .corrupt.* file.
+    form_on = await _open_local_https_option(hass, entry)
+    enabled = await hass.config_entries.options.async_configure(
+        form_on["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+    )
+    assert enabled["type"] is FlowResultType.CREATE_ENTRY
+    assert local_https.async_local_https(hass) is not None
+
+    state = hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE)
+    await local_https._async_stop_locked(hass, state)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=None)
+    assert await local_https.async_local_https_enabled(hass) is True
+    assert local_https.async_local_https(hass) is not None
+
+
+async def test_missing_envelope_version_does_not_crash_setup_or_import_yaml(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A settings file missing Core's version envelope stays off without crashing."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    await asyncio.to_thread(settings_path.parent.mkdir, parents=True, exist_ok=True)
+    damaged = '{"data": {"enabled": false}}'
+    await asyncio.to_thread(settings_path.write_text, damaged, encoding="utf-8")
+
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert await asyncio.to_thread(settings_path.read_text, encoding="utf-8") == damaged
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)

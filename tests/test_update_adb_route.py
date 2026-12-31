@@ -51,13 +51,15 @@ from custom_components.panel_assistant.app_identity import (
 )
 from custom_components.panel_assistant.build_feed import BuildFeed, FeedBuild
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldError,
     PanelHealth,
     PanelInstallStatus,
+    normalize_address,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    HaPaneldError,
     UpdateApprovalRequiredError,
     UpdateBusyError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_AWAITS,
@@ -65,14 +67,19 @@ from custom_components.panel_assistant.const import (
     CONF_SESSION_WRITES,
     DOMAIN,
 )
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.failure_issues import (
+    async_clear_adb_authorization,
 )
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 from custom_components.panel_assistant.install_network import (
     PinnedPanelTarget,
     async_pin_install_target,
+)
+from custom_components.panel_assistant.issue_ids import (
+    adb_authorization_issue_id,
+    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
@@ -80,13 +87,10 @@ from custom_components.panel_assistant.provisioning import (
 )
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
-    adb_authorization_issue_id,
-    async_clear_adb_authorization,
     async_failure_events,
     async_record_apk_submission,
-    async_setup_update_pending,
-    panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.session_carrier import SessionCarrier
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import (
@@ -102,6 +106,9 @@ from tests.loop_io_guard import LoopIoGuard
 from tests.test_device_setup_repair import _open_repair
 from tests.test_failure_repair_flow import repairs_ready  # noqa: F401
 from tests.test_repair_links import assert_repair_links
+
+from .config_flow_helpers import CURRENT_FORMAT
+from .patch_bindings import set_everywhere
 
 
 def _backup() -> bytes:
@@ -181,6 +188,7 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
         entry_id="entry-id",
         title="Test panel",
         data={CONF_ADDRESS: address.stored_value},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entity = HaPaneldUpdateEntity(entry.entry_id, coordinator, updates, feed)
@@ -221,7 +229,7 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         update_staging, "async_get_durable_adb_credential", get_credential
     )
-    monkeypatch.setattr(install_network, "async_pin_install_target", pin)
+    set_everywhere(monkeypatch, install_network, "async_pin_install_target", pin)
     monkeypatch.setattr(update_route, "async_revalidate_install_target", revalidate)
     monkeypatch.setattr(update_route, "async_probe_install_target", probe_target)
     monkeypatch.setattr(update_route, "async_preflight_install", preflight)
@@ -330,8 +338,8 @@ async def test_adb_update_result_fences_only_unresolved_builds_in_finish_setup(
             hass, entry.entry_id, f"{health.version} build {prior_build}", prior
         )
 
-    async def complete_adb_attempt(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def complete_adb_attempt(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         assert await async_setup_update_pending(hass, entry.entry_id, health)
         if refused:
@@ -391,8 +399,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
     entry = route.entry
     health = _adb_update_with_owed_setup(hass, route)
 
-    async def lost_result(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def lost_result(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
 
@@ -404,8 +412,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
 
     admitted, resume = asyncio.Event(), asyncio.Event()
 
-    async def refused_attempt(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def refused_attempt(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         admitted.set()
         await resume.wait()
@@ -557,7 +565,7 @@ async def test_panel_added_outside_install_range_is_never_an_adb_target(
     )
     route.pinned_health.return_value = _health(discovery_id="a" * 64)
     # The installer's own address rule, not the fixture's stand-in, decides.
-    monkeypatch.setattr(install_network, "async_pin_install_target", route.pin)
+    set_everywhere(monkeypatch, install_network, "async_pin_install_target", route.pin)
     route.pin.side_effect = async_pin_install_target
 
     await route.entity._async_refresh_route()
@@ -730,7 +738,7 @@ async def test_existing_protected_panel_requires_explicit_authorization(
     assert_repair_links(issue)
     assert issue.data == {"entry_id": entry.entry_id}
     # A missing ADB authorization is a problem for the owner, never a bridge waiting.
-    assert "ADB authorization" in (
+    assert "Allow updates on Kitchen display" in (
         route.entity.extra_state_attributes.get("update_unavailable_reason") or ""
     )
     with pytest.raises(HomeAssistantError) as caught:
@@ -867,7 +875,7 @@ async def test_adb_package_manager_refusal_reports_panel_action(
 
     assert caught.value.translation_domain == DOMAIN
     assert caught.value.translation_key == "update_rejected"
-    assert "Install tab" in str(caught.value)
+    assert "Ask the developer" in str(caught.value)
     route.client.async_backup_panel.assert_awaited_once()
     route.adb_install.assert_awaited_once()
     route.launch.assert_not_awaited()
@@ -1221,7 +1229,9 @@ async def test_adb_update_defers_on_explicit_backup_busy(
     with pytest.raises(HomeAssistantError) as caught:
         await route.entity.async_install(None, False)
 
-    assert caught.value.translation_key == "update_busy"
+    assert caught.value.translation_key == (
+        "update_busy" if retry == "busy" else "panel_backup_failed"
+    )
     assert route.client.async_backup_panel.await_count == 2
     status.assert_not_awaited()
     route.client.async_stage_apk.assert_not_awaited()
@@ -1308,7 +1318,7 @@ async def test_busy_backup_retains_target_until_adb_filesync(
     from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 
     from custom_components.panel_assistant import install_adb
-    from custom_components.panel_assistant.panel_backup import async_get_panel_backups
+    from custom_components.panel_assistant.runtime import async_get_panel_backups
 
     from .install_adb_fakes import (
         NONCES,
@@ -1363,7 +1373,7 @@ async def test_busy_backup_retains_target_until_adb_filesync(
     outputs = [
         _preflight_output(NONCES[0], **identity, **installed),
         _installed_package_output(NONCES[1]),
-        _single_output("PATH", NONCES[2], ["absent"], 0),
+        _cleanup_output(NONCES[2]),
         _remote_output(NONCES[3], **remote),
         _preflight_output(NONCES[4], **identity, **installed),
         _installed_package_output(NONCES[5]),
@@ -1374,10 +1384,10 @@ async def test_busy_backup_retains_target_until_adb_filesync(
         _cleanup_output(NONCES[8]),
     ]
 
-    class RetargetOnPathCheck(FakeDevice):
+    class RetargetBeforePush(FakeDevice):
         async def streaming_shell(self, command, **kwargs):
             async for body in super().streaming_shell(command, **kwargs):
-                if f"HAPANELD_PATH_BEGIN:{NONCES[2]}" in command:
+                if f"HAPANELD_CLEANUP_BEGIN:{NONCES[2]}" in command:
                     store = async_get_panel_backups(hass)
                     assert store is not None
                     assert len(store.snapshots(route.entry.entry_id)) == 1
@@ -1392,7 +1402,7 @@ async def test_busy_backup_retains_target_until_adb_filesync(
                         route.client.address_revision += 1
                 yield body
 
-    device = RetargetOnPathCheck(outputs)
+    device = RetargetBeforePush(outputs)
     _install_update_fake(monkeypatch, device)
 
     if retarget:
@@ -1418,6 +1428,39 @@ async def test_busy_backup_retains_target_until_adb_filesync(
         route.client.async_stage_apk.assert_not_awaited()
     assert route.client.async_backup_panel.await_count == 2
     assert device.closed
+
+
+async def test_offering_the_adb_route_clears_what_a_cut_off_update_left(
+    hass: HomeAssistant, route: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The update entity makes this connection by itself, without a new update."""
+    from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+
+    from custom_components.panel_assistant import install_adb
+
+    from .install_adb_fakes import FakePanel
+
+    panel = FakePanel(runs_app=True)
+    panel.install(monkeypatch)
+    panel.files[install_adb._remote_path(install_adb._UPDATE_SLOT_ID)] = b"left"
+    route.credential.signer = object.__new__(PythonRSASigner)
+    route.probe_target.return_value = replace(
+        route.probe, serial="SERIAL-1", model="Test Panel", android_sdk=34
+    )
+    monkeypatch.setattr(
+        update_route, "async_preflight_install", install_adb.async_preflight_install
+    )
+
+    chosen, _target, _credential = await update_route.async_install_route(
+        hass,
+        route.entry.entry_id,
+        route.entity.coordinator,
+        route.entity._offer,
+        lambda: "Test panel",
+    )
+
+    assert chosen == update_route.ROUTE_ADB
+    assert panel.files == {}
 
 
 def _update_files(directory: Path) -> list[Path]:
@@ -1563,7 +1606,7 @@ async def test_adb_transaction_rechecks_policy_until_command_submission(
     outputs = [
         _preflight_output(NONCES[0], **identity, **installed),
         _installed_package_output(NONCES[1]),
-        _single_output("PATH", NONCES[2], ["absent"], 0),
+        _cleanup_output(NONCES[2]),
         _remote_output(NONCES[3], **remote),
         _preflight_output(NONCES[4], **identity, **installed),
         _installed_package_output(NONCES[5]),

@@ -15,7 +15,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import update_panel_install
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     PanelSessionRequiredError,
 )

@@ -84,7 +84,7 @@ TRANSLATION_SAMPLES = {
     ),
     "pl": (
         "Skonfiguruj panel",
-        "Status",
+        "Stan",
         "Online",
         "Aktualizacja Panel Assistant",
         "Nie można odczytać stanu panelu",
