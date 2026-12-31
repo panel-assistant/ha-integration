@@ -606,7 +606,7 @@ async def test_refused_handoff_keeps_setup_sign_in(
         ),
     )
     assert reply["success"]
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     http = await hass_client_no_auth()
     assert await _exchange(http, previous.token) is not None
     if candidate is not None:
@@ -684,7 +684,7 @@ async def test_setup_sign_in_again_retires_pending_offer(
             ),
         )
         assert reply["success"]
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert entry.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
         assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in entry.data
 

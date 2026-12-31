@@ -341,17 +341,30 @@ class Home:
         if not managed:
             assert await self.call(panel) == "accepted"
             return None
+        client = await self.probed(panel)
+        grant = await self.take(client, await self.offer(client))
+        assert await self.call(panel, grant) == "accepted"
+        return grant
+
+    async def probed(self, panel: Panel) -> Any:
+        """An added panel says it can take a sign-in of its own."""
         client, answer = await self.connect(panel, self.owner, states=False)
         assert answer == "accepted", answer
         probe = await _asked(client, "local_account.probe")
         await client.send_json_auto_id(
             _result(probe["session"], probe["command_id"], "applied")
         )
-        offer = await _asked(client, "local_account.offer")
+        return client
+
+    async def offer(self, client: Any) -> dict[str, Any]:
+        """Home Assistant offers the panel a sign-in of its own."""
+        return await _asked(client, "local_account.offer")
+
+    async def take(self, client: Any, offer: dict[str, Any]) -> str:
+        """The panel takes the sign-in it was offered, and hangs up."""
         grant = _open(offer, self.owner)["refresh_token"]
         await client.close()
         await self.hass.async_block_till_done()
-        assert await self.call(panel, grant) == "accepted"
         return grant
 
     async def add(self, panel: Panel, managed: bool = False) -> tuple[str, str | None]:

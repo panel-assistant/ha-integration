@@ -544,6 +544,63 @@ async def test_a_stop_between_two_saves_loses_nothing(
             assert changes(was, home.place(entry_id)) == {}, landed
 
 
+@pytest.mark.parametrize("full", [False, True], ids=["slow", "full"])
+async def test_a_panel_gets_its_own_sign_in_once_its_entry_is_saved(
+    home: Home, monkeypatch: pytest.MonkeyPatch, full: bool
+) -> None:
+    """A panel that uses its own sign-in is let in, however soon Core is killed.
+
+    Until the entry can be saved, the panel stays connected as it was added.
+    """
+    disk = CoreFile(monkeypatch)
+    home.switch_on(FRESH)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="alpha",
+        unique_id=FRESH.did,
+        data=added_data(FRESH, managed=True),
+        minor_version=4,
+    )
+    await home.hass.config_entries.async_add(entry)
+    await home.flush()
+
+    def saved_account() -> str | None:
+        (row,) = json.loads(home.files()[ENTRIES])["data"]["entries"]
+        return row["data"].get(CONF_TRANSPORT_USER_ID)
+
+    disk.full = full
+    disk.writable.clear()
+    client = await home.probed(FRESH)
+    offer = asyncio.create_task(home.offer(client))
+    if full:
+        disk.writable.set()
+    await asyncio.sleep(2)
+    if full:
+        # Core's start waits for this, and must not wait for the disk.
+        async with asyncio.timeout(5):
+            await home.hass.async_block_till_done()
+    assert not offer.done()
+    assert saved_account() is None
+    # Nothing was prepared either, which a restart would have to clear away.
+    assert "panel_assistant.local_account" not in home.files()
+
+    disk.full = False
+    disk.writable.set()
+    if full:
+        # Core tries a failed save again with the next change to any entry.
+        home.hass.config_entries.async_update_entry(entry, title="beta")
+    grant = await home.take(client, await offer)
+    # The panel starts to use it, which the entry on the disk does not say yet.
+    disk.writable.clear()
+    assert await home.call(FRESH, grant) == "accepted"
+    killed, account = home.files(), saved_account()
+    assert account not in (None, entry.data[CONF_TRANSPORT_USER_ID])
+    disk.writable.set()
+    await home.start(killed)
+    await _loaded(home, entry.entry_id)
+    assert await home.call(FRESH, grant) == "accepted"
+
+
 @REPLACE_OR_UNDO
 @LISTED_OR_DELETED
 async def test_nothing_else_is_written_before_the_entry(
