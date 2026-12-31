@@ -34,7 +34,9 @@ def _webview(
     renderer: dict[str, Any] | None = None,
     transaction: dict[str, Any] | None = None,
     profile_id: str | None = None,
+    engine_version: str = "83.0.4103.120",
 ) -> Any:
+    """A panel's WebView, too old for the dashboard unless a newer one is named."""
     return parse_webview(
         {
             "renderer": renderer,
@@ -43,7 +45,10 @@ def _webview(
             "eligible": False,
             "reason": reason,
             "profile_id": profile_id,
-            "provider": {"package": "com.android.webview"},
+            "provider": {
+                "package": "com.android.webview",
+                "engine_version": engine_version,
+            },
             "candidate": None,
             "transaction": transaction,
         }

@@ -100,6 +100,9 @@ class WebViewPolicy:
 
 
 EMPTY_WEBVIEW_POLICY = WebViewPolicy()
+# The panel app's own floor (PanelHealth.MIN_CHROMIUM): the dashboard can stay
+# blank in an older WebView.
+_MIN_DASHBOARD_CHROMIUM = 110
 
 
 def parse_chromium_major(version: str | None) -> int | None:
@@ -254,6 +257,22 @@ class WebViewStatus:
         if self.renderer_engine is not None:
             return self.renderer_engine, self.renderer_version
         return "chromium", self.provider_engine_version
+
+    @property
+    def too_old(self) -> bool:
+        """The WebView cannot show the dashboard, judged as the panel's app does.
+
+        By its engine's own version, since a replaced WebView can carry the
+        package version of the one before. The package's stands in until the
+        engine has answered, as in the seconds after the app's first start.
+        Neither known is not too old.
+        """
+        version = self.provider_engine_version
+        if version is None:
+            package = re.search(r"\d+(?:\.\d+){3}", self.provider_version or "")
+            version = package and package[0]
+        major = parse_chromium_major(version)
+        return major is not None and major < _MIN_DASHBOARD_CHROMIUM
 
     @property
     def refused(self) -> bool:

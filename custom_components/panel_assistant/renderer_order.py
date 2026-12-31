@@ -83,12 +83,17 @@ def resolve_renderers(
 
 
 def webview_unachievable(status: WebViewStatus | None) -> bool:
-    """The panel finally refused the WebView update it needs.
+    """The panel finally refused the update its WebView needs for the dashboard.
 
-    An update still to run, or one a Retry can finish, does not count.
+    An update still to run, or one a Retry can finish, does not count, and
+    neither does a WebView that shows the dashboard without it. A panel that
+    already runs its own engine stays on it, however good its WebView.
     """
     return (
-        status is not None and status.refused and status.reason not in _WEBVIEW_ACHIEVED
+        status is not None
+        and status.refused
+        and status.reason not in _WEBVIEW_ACHIEVED
+        and (status.too_old or status.renderer_engine == GECKO)
     )
 
 
@@ -115,6 +120,12 @@ def choose_renderer(
     """
     if preference != AUTOMATIC and preference not in order:
         return RendererChoice(order, preference, (), "outside_profile")
+    if preference == WEBVIEW and not (
+        status and status.renderer_engine == GECKO and status.too_old
+    ):
+        # The panel has its WebView, whatever update of it was refused. Only one
+        # that would lose the engine showing its dashboard waits for the owner.
+        return RendererChoice(order, WEBVIEW)
     if not installing and status and status.renderer_engine == GECKO:
         gecko_reason = None
     passed_over: list[tuple[str, str]] = []
