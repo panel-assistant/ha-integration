@@ -1897,12 +1897,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_finalize_healthy_install(
         self, receipt: InstallJobReceipt
     ) -> ConfigFlowResult:
-        """Create the entry a healthy receipt proves, under the executor's lease.
-
-        The executor re-proves the panel and owns the lease. This flow owns only
-        what Home Assistant asks of it: the duplicate checks, the entry, and what
-        the person is shown.
-        """
+        """Verify identity and finish entry setup under the executor's lease."""
         if self._flow_removed:
             return self.async_abort(reason="install_worker_stopped")
         retained = next(
@@ -1966,6 +1961,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._pending_reinstall_entry = retained
                 # Owed from here: closing the setup form leaves the Repair.
                 async_mark_owed(self.hass, retained, OWED_INSTALL)
+                if self.source == "repair_finalize":
+                    # No setup dialog will advance this flow. Closing it
+                    # exposes the owed setup Repair through async_remove.
+                    return self.async_abort(reason="reinstall_successful")
                 self._pending_address = normalize_address(receipt.target.address)
                 self._pending_health = result.health
                 return await self.async_step_panel_setup()
