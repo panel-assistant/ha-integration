@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncIterator
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
@@ -82,7 +82,7 @@ class Network:
 
 
 @pytest.fixture
-async def network() -> AsyncGenerator[Network]:
+def network(monkeypatch: pytest.MonkeyPatch) -> Network:
     lan = Network()
     get_status = HaPaneldClient.async_get_status
 
@@ -96,19 +96,17 @@ async def network() -> AsyncGenerator[Network]:
         with patch.object(client, "_session", FakeSession(answer)):
             return await get_status(client, **kwargs)
 
-    with (
-        patch.object(HaPaneldClient, "async_get_health", health),
-        patch.object(HaPaneldClient, "async_get_status", status),
-        patch(
-            "custom_components.panel_assistant.async_resume_loaded_install_jobs",
-            AsyncMock(return_value=()),
-        ),
-        patch(
-            "custom_components.panel_assistant.async_get_install_executor",
-            AsyncMock(return_value=SimpleNamespace(async_reconcile_entry=AsyncMock())),
-        ),
-    ):
-        yield lan
+    monkeypatch.setattr(HaPaneldClient, "async_get_health", health)
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.async_resume_loaded_install_jobs",
+        AsyncMock(return_value=()),
+    )
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.async_get_install_executor",
+        AsyncMock(return_value=SimpleNamespace(async_reconcile_entry=AsyncMock())),
+    )
+    return lan
 
 
 def _entry(

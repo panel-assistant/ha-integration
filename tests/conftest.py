@@ -1,6 +1,9 @@
 """Shared pytest fixtures for ha-paneld."""
 
 import asyncio.constants
+import importlib
+import pkgutil
+import sys
 import threading
 import traceback
 from collections.abc import Callable, Generator, Sequence
@@ -9,7 +12,7 @@ from functools import cache
 from pathlib import Path
 from shutil import copytree, ignore_patterns
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, NonCallableMock, patch
 
 import pytest
 from aiosendspin.server import push_stream
@@ -26,6 +29,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
+from custom_components import panel_assistant
 from custom_components.panel_assistant import (
     browser_panel,
     config_flow,
@@ -44,6 +48,11 @@ from custom_components.panel_assistant.client import (
 
 from . import CORE_DEPRECATIONS, connection_messages
 
+# Before any test: a module first loaded while a test has replaced a function
+# would keep that stand-in for every later test.
+for _module in pkgutil.iter_modules(panel_assistant.__path__):
+    importlib.import_module(f"{panel_assistant.__name__}.{_module.name}")
+
 # Every real reply has these; Home Assistant's mocked one lacks them on some of
 # the tested versions, and the integration's bounded reader checks both.
 for _name, _value in (("history", ()), ("content_length", None)):
@@ -59,7 +68,9 @@ traceback.extract_stack.__defaults__ = (None, 6)
 
 
 @pytest.fixture(autouse=True)
-def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
+def _no_multicast_sockets(
+    mock_async_zeroconf: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Keep HA's zeroconf dependency at the declared test network boundary.
 
     Discovery tests supply service announcements explicitly. Loading a panel
@@ -67,11 +78,11 @@ def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
     """
     browser = MagicMock()
     browser.async_cancel = AsyncMock()
-    with patch(
-        "custom_components.panel_assistant.profile_discovery_runtime.AsyncServiceBrowser",
-        return_value=browser,
-    ):
-        yield
+    monkeypatch.setattr(
+        profile_discovery_runtime,
+        "AsyncServiceBrowser",
+        MagicMock(return_value=browser),
+    )
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -379,6 +390,42 @@ def _panel_messages_are_the_shared_ones(
     found = connection_messages.watch(monkeypatch)
     yield
     assert found == [], "not in tests/fixtures/connection_messages_v5.json"
+
+
+def _stand_ins() -> set[str]:
+    """What tests have put in the place of Panel Assistant's own code."""
+
+    def ours(value: Any) -> bool:
+        module = getattr(getattr(value, "__func__", value), "__module__", None)
+        return isinstance(value, NonCallableMock) or str(module).startswith("tests.")
+
+    return {
+        f"{holder.__name__}.{name}"
+        for key, module in list(sys.modules.items())
+        if key.startswith("custom_components.panel_assistant")
+        for holder in (
+            module,
+            *(
+                held
+                for held in vars(module).values()
+                if isinstance(held, type) and held.__module__ == key
+            ),
+        )
+        for name, value in list(vars(holder).items())
+        if ours(value)
+    }
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _panel_assistant_is_itself_again() -> Generator[None]:
+    """Fail a file that leaves a stand-in behind, which later files would meet.
+
+    A fixture that uses patch() where its tests use monkeypatch does that: pytest
+    undoes monkeypatch last, which puts the fixture's stand-in back.
+    """
+    before = _stand_ins()
+    yield
+    assert _stand_ins() <= before
 
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)
