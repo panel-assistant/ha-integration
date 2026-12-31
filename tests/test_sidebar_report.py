@@ -363,6 +363,10 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
                 context={"source": config_entries.SOURCE_ZEROCONF},
                 data=_zeroconf_info(discovery_id=OTHER_DID, host=_NEW),
             )
+            assert adoption["step_id"] == "confirm_discovery"
+            adoption = await hass.config_entries.flow.async_configure(
+                adoption["flow_id"], {}
+            )
             assert adoption["type"] is FlowResultType.ABORT
             assert adoption["reason"] == "already_configured"
             assert entry.unique_id == OTHER_DID
