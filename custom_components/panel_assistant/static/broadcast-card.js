@@ -1121,11 +1121,11 @@ function b(e, t, n, r, { connected: i, ended: a }) {
 		}, y(o.addTransceiver(n.getAudioTracks()[0], {
 			direction: "sendrecv",
 			streams: [n]
-		})), await o.setLocalDescription(), d || (s = e.subscribeMessage(S, {
+		})), await o.setLocalDescription(), d || await (s = e.subscribeMessage(S, {
 			type: "camera/webrtc/offer",
 			entity_id: t,
 			offer: o.localDescription.sdp
-		}, { resubscribe: !1 }), await s));
+		}, { resubscribe: !1 })));
 	})().catch(m), p;
 }
 // src/broadcast-audio.mjs
@@ -1136,7 +1136,7 @@ function S(e, t) {
 	return (a) => {
 		let o = [];
 		for (let s of a) {
-			if (n += s, r += 1, i += t, i < e) continue;
+			if (n += s, r += 1, (i += t) < e) continue;
 			let a = Math.max(-32768, Math.min(32767, Math.round(n / r * 32768)));
 			for (; i >= e; i -= e) o.push(a);
 			n = 0, r = 0;
@@ -1174,14 +1174,15 @@ Object.freeze({
 		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
 	}
 });
-var T = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", E = "panel-assistant-broadcast", D = [
+// src/broadcast-card.mjs
+var T = "panel-assistant-broadcast", E = [
 	"__panelAssistantWebView",
 	"__panelMicrophone",
 	"__panelMicrophoneState",
 	"__panelNotifications",
 	"__panelNotificationAdmission",
 	"haPaneldV2"
-], O = 3 * x / 640, k = 15e3, A = {
+], D = 3 * x / 640, O = 15e3, k = {
 	heard: "resultPlayed",
 	played: "resultSent",
 	muted: "resultMuted",
@@ -1194,16 +1195,16 @@ var T = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
 	no_answer: "resultNoAnswer",
 	busy: "resultBusy",
 	unsupported: "resultUnsupported"
-}, j = 1e4, M = {
+}, A = 1e4, j = {
 	busy: "panelBusy",
 	muted: "panelMuted",
 	touch: "nothingSent"
-}, N = /* @__PURE__ */ new Set([
+}, M = /* @__PURE__ */ new Set([
 	"heard",
 	"played",
 	"ringing",
 	"answered"
-]), P = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, F = P("<path d=\"M12 8H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-4h3l5 4V4l-5 4m9.500 4c0 1.710-.96 3.260-2.500 4V8c1.530.75 2.500 2.300 2.500 4z\"/>"), I = P("<path d=\"M6.620 10.790c1.440 2.830 3.760 5.150 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020z\"/>"), L = P("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), R = `<style>
+]), N = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, P = N("<path d=\"M12 8H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-4h3l5 4V4l-5 4m9.500 4c0 1.710-.96 3.260-2.500 4V8c1.530.75 2.500 2.300 2.500 4z\"/>"), F = N("<path d=\"M6.620 10.790c1.440 2.830 3.760 5.150 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020z\"/>"), I = N("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), L = `<style>
   :host{--line:var(--divider-color,rgba(127,127,127,.4));--fill:var(--primary-color);--live:var(--error-color)}
   @supports (color:color-mix(in srgb,red 10%,blue)){:host{--fill:color-mix(in srgb,var(--primary-color) 80%,#000);--live:color-mix(in srgb,var(--error-color) 88%,#000)}}
   #layout{display:grid;grid-template:"head" "areas" "buttons" "status"/minmax(0,1fr);padding:8px 10px 10px;color:var(--primary-text-color)}
@@ -1223,7 +1224,7 @@ var T = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
   #areas button[aria-pressed=false]:disabled{border-style:dashed;opacity:.7}
   .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border:2px solid var(--line);border-radius:50%}
   [aria-pressed=true] .tick{background:var(--fill);border-color:var(--fill)}
-  [aria-pressed=true] .tick::before{content:"";width:13px;height:13px;background:var(--text-primary-color,#fff);-webkit-mask:${L} center/contain no-repeat;mask:${L} center/contain no-repeat}
+  [aria-pressed=true] .tick::before{content:"";width:13px;height:13px;background:var(--text-primary-color,#fff);-webkit-mask:${I} center/contain no-repeat;mask:${I} center/contain no-repeat}
   .words{min-width:0;overflow-wrap:anywhere}
   .words span,.words small{display:block}
   .words small{font-size:12px;color:var(--secondary-text-color)}
@@ -1234,8 +1235,8 @@ var T = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
   #buttons button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500}
   #buttons button::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat}
   #buttons button[hidden]{display:none}
-  #talk{--glyph:${F};flex:1;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #buttons #call{--glyph:${I};border:1px solid var(--primary-color);background:none;color:var(--primary-text-color)}
+  #talk{--glyph:${P};flex:1;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #buttons #call{--glyph:${F};border:1px solid var(--primary-color);background:none;color:var(--primary-text-color)}
   #buttons #call[class]{flex:1;border:0;background:var(--live);color:var(--text-primary-color,#fff)}
   #call[class]::before{transform:rotate(135deg)}
   #talk.starting,#talk.finishing{opacity:.7}
@@ -1260,22 +1261,30 @@ var T = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
 </style>
 <ha-card id="card">
   <div id="layout">
-    <div class="head"><span class="mark" aria-hidden="true">${T}</span><span id="title"></span></div>
+    <div class="head"><span class="mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="24 32 60 45">
+<path d="M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z" fill="#607D8B"/>
+<path d="M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z" fill="#10284A" stroke="#CFD8DC" stroke-width="1"/>
+<g transform="translate(42.00,42.50) scale(0.1000)">
+<path fill="#F2F4F9" d="M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z"/>
+<path fill="#18BCF2" d="M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z"/>
+</g>
+</svg>
+</span><span id="title"></span></div>
     <div id="areas" role="group"></div>
     <div id="picture"></div>
     <div id="buttons"><button id="talk" type="button"></button><button id="call" type="button"></button></div>
     <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
-</ha-card>`, z = () => D.some((e) => e in window), B = (e, t) => window.haPaneldV2?.postMessage(JSON.stringify({
+</ha-card>`, R = () => E.some((e) => e in window), z = (e, t) => window.haPaneldV2?.postMessage(JSON.stringify({
 	type: e,
 	payload: t
-})), V = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, H = null;
-function U(e) {
-	H === e && (H = null, e.asked && B("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
+})), B = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, V = null;
+function H(e) {
+	V === e && (V = null, e.asked && z("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
 	for (let t of e.stream?.getTracks() ?? []) t.stop();
 	e.context?.close().catch(() => {}), e.processor = e.stream = e.context = null;
 }
-var W = class extends HTMLElement {
+var U = class extends HTMLElement {
 	#e;
 	#t;
 	#n = [];
@@ -1335,7 +1344,7 @@ var W = class extends HTMLElement {
 		};
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = R;
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = L;
 		let e = this.#v("talk");
 		e.addEventListener("pointerdown", (t) => {
 			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#j(t.pointerId));
@@ -1372,14 +1381,14 @@ var W = class extends HTMLElement {
 		this.#K(), this.#R(), this.#_ && this.#b("removeEventListener"), this.#_ = !1, clearTimeout(this.#u);
 	}
 	#y() {
-		this.#_ || !this.#e || !this.isConnected || (this.#_ = !0, this.#b("addEventListener"), this.#C(), B("broadcastQuery"));
+		this.#_ || !this.#e || !this.isConnected || (this.#_ = !0, this.#b("addEventListener"), this.#C(), z("broadcastQuery"));
 	}
 	#b(e) {
 		window.haPaneldV2?.[e]("message", this.#z), this.#e.connection[e]("ready", this.#C), this.#e.connection[e]("disconnected", this.#S), document[e]("visibilitychange", this.#x);
 		for (let t of ["pagehide", "blur"]) window[e](t, this.#K);
 	}
 	#x = () => {
-		document.visibilityState === "hidden" ? this.#K() : (B("broadcastQuery"), !this.#f && !this.#p && this.#C());
+		document.visibilityState === "hidden" ? this.#K() : (z("broadcastQuery"), !this.#f && !this.#p && this.#C());
 	};
 	#S = () => {
 		this.#f && this.#q(["connectionLost"]), this.#R(["connectionLost"]);
@@ -1414,7 +1423,7 @@ var W = class extends HTMLElement {
 		let n = this.#o, r = this.#g.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
 			room: e,
 			result: i ? r.get(e.id) : e.available ? null : "offline"
-		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !N.has(e)), s = (e) => n[A[e]];
+		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !M.has(e)), s = (e) => n[k[e]];
 		return {
 			ended: i,
 			text: o.length ? o.length === t.length && o.every(({ result: e }) => e === o[0].result) ? s(o[0].result) : o.map(({ room: e, result: t }) => u(n.result, {
@@ -1430,7 +1439,7 @@ var W = class extends HTMLElement {
 		};
 	}
 	#O() {
-		return z() ? !!this.#l : V();
+		return R() ? !!this.#l : B();
 	}
 	#k() {
 		return this.#r && this.#E().length < 2;
@@ -1439,7 +1448,7 @@ var W = class extends HTMLElement {
 		return e.available && (this.#k() || !this.#d.has(this.#T(e)));
 	}
 	#j(e = null) {
-		if (this.#f || this.#p || H || !this.#e || !this.#O()) return;
+		if (this.#f || this.#p || V || !this.#e || !this.#O()) return;
 		let t = this.#M();
 		if (t) {
 			let { connection: n } = this.#e;
@@ -1453,7 +1462,7 @@ var W = class extends HTMLElement {
 				framer: C(),
 				frames: 0,
 				maxSeconds: 60
-			}, this.#f.source ? (H = this.#f, this.#H(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#V(this.#f));
+			}, this.#f.source ? (V = this.#f, this.#H(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#V(this.#f));
 		}
 		this.#Y();
 	}
@@ -1467,19 +1476,19 @@ var W = class extends HTMLElement {
 		};
 	}
 	#N() {
-		return z() ? !!this.#l && this.#m : V();
+		return R() ? !!this.#l && this.#m : B();
 	}
 	async #P() {
-		if (this.#f || H || !this.#e || !this.#N()) return;
+		if (this.#f || V || !this.#e || !this.#N()) return;
 		let e = this.#M();
 		if (e) {
-			let t = H = this.#p = {
+			let t = V = this.#p = {
 				phase: "calling",
 				...e,
 				connection: this.#e.connection,
 				source: this.#l
 			};
-			if (t.source) B("callStart");
+			if (t.source) z("callStart");
 			else {
 				t.player = new Audio();
 				try {
@@ -1515,7 +1524,7 @@ var W = class extends HTMLElement {
 			if (t.kind === "answered") Object.assign(e, {
 				phase: "connecting",
 				name: t.name
-			}), this.#g.clear(), t.camera && this.#L(e, t.camera), e.source ? B("callTalk", { camera: t.intercom }) : e.close = b(e.connection, t.intercom, e.stream, e.player, {
+			}), this.#g.clear(), t.camera && this.#L(e, t.camera), e.source ? z("callTalk", { camera: t.intercom }) : e.close = b(e.connection, t.intercom, e.stream, e.player, {
 				connected: () => {
 					e.phase = "talking", this.#Y();
 				},
@@ -1552,27 +1561,28 @@ var W = class extends HTMLElement {
 	#R(e = null) {
 		let t = this.#p;
 		if (t) {
-			this.#p = null, H = null, this.#h = e, t.source && B("callStop"), t.close?.();
+			this.#p = null, V = null, this.#h = e, t.source && z("callStop"), t.close?.();
 			for (let e of t.stream?.getTracks() ?? []) e.stop();
 			t.subscription?.then((e) => e()).catch(() => {}), this.#v("picture").replaceChildren(), this.isConnected && (this.#Y(), this.#C());
 		}
 	}
 	#z = ({ data: e }) => {
 		let t = JSON.parse(e), n = this.#f;
-		if (t.type === "broadcastState") this.#l = t.room, this.#m = t.calls === !0, clearTimeout(this.#u), !t.room && this.#_ && (this.#u = setTimeout(() => B("broadcastQuery"), j)), this.#Y();
+		if (t.type === "broadcastState") this.#l = t.room, this.#m = t.calls === !0, clearTimeout(this.#u), !t.room && this.#_ && (this.#u = setTimeout(() => z("broadcastQuery"), A)), this.#Y();
 		else if (t.type.startsWith("call")) this.#B(t);
-		else if (!n?.asked) return;
-		else if (t.type === "broadcastTalk" && n.phase === "starting") {
-			if (t.ok) {
-				n.phase = "live", this.#Y();
-				return;
-			}
-			H = null, this.#q([M[t.reason] ?? "startFailed"]);
-		} else t.type === "broadcastEnded" && n.phase === "live" && (H = null, this.#K());
+		else if (n?.asked) {
+			if (t.type === "broadcastTalk" && n.phase === "starting") {
+				if (t.ok) {
+					n.phase = "live", this.#Y();
+					return;
+				}
+				V = null, this.#q([j[t.reason] ?? "startFailed"]);
+			} else t.type === "broadcastEnded" && n.phase === "live" && (V = null, this.#K());
+		}
 	};
 	#B(e) {
 		let t = this.#p;
-		t?.source && (e.type === "callStart" && e.ok ? t.subscription || this.#F(t) : e.type === "callConnected" ? (t.phase = "talking", this.#Y()) : this.#R(e.reason === "hung_up" ? null : [M[e.reason] ?? (t.phase === "talking" ? "callLost" : "callFailed")]));
+		t?.source && (e.type === "callStart" && e.ok ? t.subscription || this.#F(t) : e.type === "callConnected" ? (t.phase = "talking", this.#Y()) : this.#R(e.reason === "hung_up" ? null : [j[e.reason] ?? (t.phase === "talking" ? "callLost" : "callFailed")]));
 	}
 	async #V(e) {
 		try {
@@ -1582,7 +1592,7 @@ var W = class extends HTMLElement {
 				noiseSuppression: !0,
 				autoGainControl: !0
 			} }), this.#f !== e) {
-				U(e);
+				H(e);
 				return;
 			}
 			let { context: t } = e, n = S(t.sampleRate, x), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
@@ -1597,13 +1607,13 @@ var W = class extends HTMLElement {
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#f === e && this.#q([M[t?.code] ?? "startFailed"]);
+			this.#f === e && this.#q([j[t?.code] ?? "startFailed"]);
 		});
 	}
 	#U(e, t) {
 		e.phase === "starting" && (e.phase = "live", this.#H(e), this.#Y());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#W(e), e.pending.length > O && e.pending.splice(0, e.pending.length - O), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#h = ["limitReached", { seconds: e.maxSeconds }], this.#K());
+		e.frames += n.length, e.pending.push(...n), this.#W(e), e.pending.length > D && e.pending.splice(0, e.pending.length - D), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#h = ["limitReached", { seconds: e.maxSeconds }], this.#K());
 	}
 	#W(e) {
 		if (e.handler === void 0) return;
@@ -1613,10 +1623,10 @@ var W = class extends HTMLElement {
 	}
 	#G(e, t) {
 		if (this.#f === e) {
-			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, B("broadcastTalk")), this.#W(e);
+			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, z("broadcastTalk")), this.#W(e);
 			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#q([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
 			else if (t.kind === "end") {
-				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : A[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
+				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : k[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
 				for (let { key: t, rooms: r } of e.groups) this.#g.set(t, new Map(r.map((e) => [e.id, n(e)])));
 				this.#q(this.#h);
 			}
@@ -1624,16 +1634,16 @@ var W = class extends HTMLElement {
 	}
 	#K = () => {
 		let e = this.#f;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#q(["nothingSent"]) : (e.phase = "finishing", U(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#q(["noResult"]), k), this.#W(e), this.#Y()));
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#q(["nothingSent"]) : (e.phase = "finishing", H(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#q(["noResult"]), O), this.#W(e), this.#Y()));
 	};
 	#q(e) {
 		let t = this.#f;
-		this.#f = null, this.#h = e, clearTimeout(t.timer), U(t), t.subscription?.then((e) => e()).catch(() => {}), this.#Y(), this.#C();
+		this.#f = null, this.#h = e, clearTimeout(t.timer), H(t), t.subscription?.then((e) => e()).catch(() => {}), this.#Y(), this.#C();
 	}
 	#J() {
 		let e = this.#o;
 		if (!this.#f && !this.#p) {
-			if (!this.#O()) return z() ? e.panelApp : e.needsHttps;
+			if (!this.#O()) return R() ? e.panelApp : e.needsHttps;
 			if (!this.#h && !this.#s && this.#c) return e.roomsFailed;
 			let t = this.#w(), n = this.#h?.[0] === "pickRoom";
 			if ((!this.#h || n) && t?.length === 0) return this.#n.length && this.#s.length ? e.noneShown : e.noRooms;
@@ -1663,7 +1673,7 @@ var W = class extends HTMLElement {
 		let s = this.#v("talk"), c = (this.#f ?? r)?.phase;
 		d(this.#v("title"), (r?.phase === "talking" ? r.name : (this.#i || i) && e[c]) || (this.#t ?? e.heading)), d(s, e[this.#f?.phase ?? "idle"]), f(s, "title", this.#i ? e.idle : null), f(s, "class", this.#f?.phase), s.hidden = !!r, this.#v("areas").hidden = i;
 		let l = this.#v("call"), m = e[r ? i ? "hangUp" : "cancelCall" : "call"];
-		d(l, m), f(l, "title", this.#i ? m : null), f(l, "class", r ? "live" : null), p(l, !r && (!this.#N() || !!this.#f)), l.hidden = z() && !this.#m, p(s, !this.#O());
+		d(l, m), f(l, "title", this.#i ? m : null), f(l, "class", r ? "live" : null), p(l, !r && (!this.#N() || !!this.#f)), l.hidden = R() && !this.#m, p(s, !this.#O());
 		let _ = this.#J();
 		d(this.#v("status"), _ || e[c]), f(this.#v("status"), "class", !_ && c ? "spoken" : null);
 		let v = t.map((e) => ({
@@ -1678,14 +1688,14 @@ var W = class extends HTMLElement {
 	}
 };
 if (customElements.whenDefined("home-assistant").then(() => {
-	customElements.get(E) || customElements.define(E, W);
-}), window.customCards ??= [], !window.customCards.some((e) => e.type === E)) {
+	customElements.get(T) || customElements.define(T, U);
+}), window.customCards ??= [], !window.customCards.some((e) => e.type === T)) {
 	let { heading: e, description: t } = c("broadcast", document.documentElement?.lang);
 	window.customCards.push({
-		type: E,
+		type: T,
 		name: e,
 		description: t,
 		preview: !0
 	});
 }
-export { D as PANEL_APP_GLOBALS };
+export { E as PANEL_APP_GLOBALS };
