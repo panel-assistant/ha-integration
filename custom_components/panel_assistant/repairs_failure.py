@@ -815,19 +815,23 @@ async def async_clear_judged_failure(
     """Clear the report a retry judged; False when a newer failure joined it."""
     unchanged = True
 
-    def updates(events: Any) -> list[Any]:
+    def retry_keys(events: Any) -> list[Any]:
         if not isinstance(events, list):
             return []
         return [
-            event
+            event if event["kind"] == "update" else event.get("job_id")
             for event in events
-            if isinstance(event, dict) and event.get("kind") == "update"
+            if isinstance(event, dict) and event.get("kind") in ("install", "update")
         ]
 
     def same(record: dict[str, Any]) -> bool:
         nonlocal unchanged
-        seen = updates(judged)
-        unchanged = all(event in seen for event in updates(record.get("events")))
+        issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        if issue is not None and (issue.data or {}).get("unreported"):
+            unchanged = False
+            return False
+        seen = retry_keys(judged)
+        unchanged = all(event in seen for event in retry_keys(record.get("events")))
         return unchanged
 
     await _failure_store(hass).clear(issue_id, when=same, dismiss_report=True)

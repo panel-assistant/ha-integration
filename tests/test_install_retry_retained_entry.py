@@ -37,12 +37,15 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
+from custom_components.panel_assistant.repairs import InstallerFailureFlow
+from custom_components.panel_assistant.repairs_failure import async_failure_events
 
 from . import install_executor_harness
 from .config_flow_helpers import DESCRIPTOR, DISCOVERY_HEALTH, DISCOVERY_ID, RELEASE
 from .install_executor_harness import Harness, artifact, create_job, target
 from .patch_bindings import patch_everywhere
 from .test_failure_repair_flow import repairs_ready  # noqa: F401
+from .test_install_failure_repairs import _authorization_failure
 
 emulate_home_assistant_store_file = (
     install_executor_harness.emulate_home_assistant_store_file
@@ -52,17 +55,25 @@ PACKAGE = "custom_components.panel_assistant"
 
 
 @pytest.mark.parametrize(
-    ("retained", "reloaded"),
-    [(False, False), (True, False), (True, True)],
-    ids=["new-panel", "reinstall", "reinstall-its-entry-reloaded-meanwhile"],
+    ("retained", "reloaded", "later_failure"),
+    [
+        pytest.param(False, False, None, id="new-panel"),
+        pytest.param(True, False, None, id="reinstall"),
+        pytest.param(True, True, None, id="reinstall-its-entry-reloaded-meanwhile"),
+        pytest.param(True, False, "saved", id="later-failure"),
+        pytest.param(True, False, "queued", id="later-failure-queued"),
+        pytest.param(True, False, "unreported", id="later-failure-unreported"),
+    ],
 )
 async def test_try_again_that_reinstalls_a_known_panel_ends_as_done(
     hass: HomeAssistant,
     repairs_ready: None,  # noqa: F811
     hass_client: Any,
+    fill_disk: Any,
     monkeypatch: pytest.MonkeyPatch,
     retained: bool,
     reloaded: bool,
+    later_failure: str | None,
 ) -> None:
     """The dialog must not report a failure after the retry has worked."""
     harness = Harness(monkeypatch)
@@ -165,6 +176,31 @@ async def test_try_again_that_reinstalls_a_known_panel_ends_as_done(
         primary_abi=panel.primary_abi,
         android_sdk=panel.android_sdk,
     )
+    newer_id = None
+    if later_failure:
+        collect = InstallerFailureFlow.async_step_retry_result
+
+        async def delayed(flow: InstallerFailureFlow, user_input: Any = None) -> Any:
+            nonlocal newer_id
+            if later_failure == "unreported":
+                await hass.async_block_till_done()
+                fill_disk(f"{DOMAIN}.failure_repairs")
+            newer = await _authorization_failure(
+                manager,
+                address=panel.address,
+                serial=panel.adb_serial,
+                pinned=panel.pinned_address,
+            )
+            newer_id = newer.job_id
+            if later_failure != "queued":
+                await hass.async_block_till_done()
+            if later_failure == "unreported":
+                issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+                assert issue and issue.data and issue.data.get("unreported")
+            return await collect(flow, user_input)
+
+        monkeypatch.setattr(InstallerFailureFlow, "async_step_retry_result", delayed)
+
     admin = await hass_client()
     with (
         patch_everywhere(
@@ -198,17 +234,35 @@ async def test_try_again_that_reinstalls_a_known_panel_ends_as_done(
             await hass.async_block_till_done()
             dialog = await (await admin.post(fix, json={})).json()
 
-    # The retry worked: the app is installed, the panel has its one entry, no
-    # setup is left waiting, and the Repair is gone.
-    [fresh] = [r for r in await manager.async_list() if r.job_id != failed.job_id]
+    # The retry worked and the panel has its one entry.
+    [fresh] = [
+        r
+        for r in await manager.async_list()
+        if r.job_id not in (failed.job_id, newer_id)
+    ]
     assert fresh.phase is InstallPhase.CONSUMED
     [added] = hass.config_entries.async_entries(DOMAIN)
     assert entries in ([], [added])
     assert fresh.consumed_entry_id == added.entry_id
     assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
-    if retained and not reloaded and CONF_DEVICE_SETUP_OWED in added.data:
+    if retained and not reloaded:
+        assert CONF_DEVICE_SETUP_OWED in added.data
         setup = device_setup_issue_id(added.entry_id)
         assert ir.async_get(hass).async_get_issue(DOMAIN, setup) is not None
+    if later_failure:
+        await hass.async_block_till_done()
+        assert newer_id is not None
+        issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        assert issue is not None
+        assert issue.translation_key == "installer_failure_authorization_failed"
+        events = await async_failure_events(hass, issue_id)
+        if later_failure == "unreported":
+            assert issue.data and issue.data.get("unreported")
+            # Receipt timestamps can tie, so the fallback may list either job last.
+            assert newer_id in {event["job_id"] for event in events}
+        else:
+            assert events[-1]["job_id"] == newer_id
+        return
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
     # So the dialog says so, instead of "Home Assistant could not finish adding
