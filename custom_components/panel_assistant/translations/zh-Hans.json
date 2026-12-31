@@ -1,8 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
-    "call_ring_title": "{caller} is calling",
-    "call_ring_message": "Answer to talk.",
+    "call_ring_title": "{caller} 正在呼叫你",
+    "call_ring_message": "接听即可通话。",
     "remove_from_panel_notification_title": "从 {panel} 移除 Panel Assistant",
     "remove_from_panel_notification_message": "要从 {panel} 移除 Panel Assistant，请打开[修复]({repairs_url})并在那里确认。面板目前尚未发生任何更改。",
     "update_backup_failed_notification_title": "更新前备份失败",
@@ -1910,7 +1910,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -1971,7 +1971,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2032,7 +2032,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2093,7 +2093,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2154,7 +2154,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2215,7 +2215,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2276,7 +2276,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2337,7 +2337,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2398,7 +2398,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -2480,7 +2480,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n关闭此对话框后，更新仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -2582,7 +2582,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n关闭此对话框后，更新仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -2684,7 +2684,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n关闭此对话框后，更新仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -2786,7 +2786,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n关闭此对话框后，更新仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -2877,7 +2877,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n如果 {panel} 打开“文件”应用，请依次点按 **☰**、面板名称（如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最后点按**安装**。如果菜单中没有面板名称，请点按 **⋮**，然后点按**显示内部存储设备**。\n\n关闭此对话框后，重试仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
@@ -3232,7 +3232,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n关闭此对话框后，更新仍会继续。再次尝试前，请先在“修复”中查看结果。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -3370,7 +3370,7 @@
           },
           "confirm": {
             "title": "从 {panel} 移除 Panel Assistant",
-            "description": "移除请求可以稍后处理。确认前，面板将保持原状。\n\n如果移除 Panel Assistant，它会交还主屏幕控制权，恢复它更改过的厂商应用和设置，移除它安装的所有 WebView 更新（不影响其他已安装的 WebView），然后卸载自身。它在面板上的设置将被删除，其仪表盘将不再显示，面板也将从 Home Assistant 中删除。在 Android 设置中卸载 Panel Assistant 或在 Home Assistant 中删除此面板，都不会移除 WebView 更新。\n\n1. 阅读[移除操作可能对此面板造成的影响]({risks_url})。部分面板在移除后将无法访问 Android 设置或使用网络调试，这可能导致必须拆开面板才能重新安装应用。\n2. 提交此表单以确认移除。\n\n如果想保留应用，请关闭此对话框并取消移除请求。\n\n[了解更多]({learn_more_url})",
+            "description": "移除请求可以稍后处理。确认前，面板将保持原状。\n\n如果移除 Panel Assistant，它会交还主屏幕控制权，恢复它更改过的厂商应用和设置。只有在能确认 WebView 更新是由 Panel Assistant 1.1.0-rc2 或更高版本安装的情况下，它才会移除该更新。随后，它会卸载自身。它在面板上的设置将被删除，其仪表盘将不再显示，面板也将从 Home Assistant 中删除。在 Android 设置中卸载 Panel Assistant 或在 Home Assistant 中删除此面板，都不会移除 WebView 更新。\n\n1. 阅读[移除操作可能对此面板造成的影响]({risks_url})。部分面板在移除后将无法访问 Android 设置或使用网络调试，这可能导致必须拆开面板才能重新安装应用。\n2. 提交此表单以确认移除。\n\n如果想保留应用，请关闭此对话框并取消移除请求。\n\n[了解更多]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -3562,7 +3562,7 @@
           },
           "browser_engine": {
             "title": "面板的浏览器引擎版本过旧",
-            "description": "{panel} 的内置浏览器引擎（{webview}）版本过旧，无法打开你的仪表盘，因此无法完成设置。Panel Assistant 未能更新该引擎。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 如果 **设置** > **更新** 中有适用于 {panel} 的更新，请安装。在许多面板上，更新会自带浏览器引擎。\n3. 当 {panel} 上显示仪表盘时，如果此修复项仍处于打开状态，请选择“立即完成设置”。\n4. 如果没有可用的更新，或者仪表盘仍未显示，请选择“咨询开发者”。\n\n[了解更多]({learn_more_url})",
+            "description": "{panel} 的内置浏览器引擎（{webview}）版本过旧，无法打开你的仪表盘，因此无法完成设置。Panel Assistant 未能更新该引擎。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 如果 **设置** > **系统** > **更新** 中有适用于 {panel} 的更新，请安装。许多面板的更新都自带浏览器引擎。\n3. 当 {panel} 上显示仪表盘时，如果此修复项仍处于打开状态，请选择“立即完成设置”。\n4. 如果没有可用的更新，或者仪表盘仍未显示，请选择“咨询开发者”。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成设置",
               "stop_asking": "不再询问",
@@ -3616,7 +3616,7 @@
           "panel_not_loaded": "Home Assistant 尚未加载 {panel}。请前往“设置 → 设备与服务”，确认此面板的 Panel Assistant 集成已启用且加载完毕，然后再次选择“提交”。",
           "panel_unreachable": "Home Assistant 无法访问 {panel}。请确认面板已开机并连接到网络，然后再次选择“提交”。",
           "panel_setup_incomplete": "{panel} 仍在进行设置。请在面板上完成设置。如果此修复项仍未关闭，请再次选择“提交”。",
-          "panel_browser_engine": "{panel} 的内置浏览器引擎（WebView）版本过旧，无法打开你的仪表盘，因此无法完成设置。如果“设置 > 更新”中有适用于 {panel} 的更新，请安装。在许多面板上，更新会自带浏览器引擎。如果没有可用的更新，或者仪表盘仍未显示，请选择下方的“咨询开发者”。",
+          "panel_browser_engine": "{panel} 的内置浏览器引擎（WebView）版本过旧，无法打开你的仪表盘，因此无法完成设置。如果“设置 > 系统 > 更新”中有适用于 {panel} 的更新，请安装。许多面板的更新都自带浏览器引擎。如果没有可用的更新，或者仪表盘仍未显示，请选择下方的“咨询开发者”。",
           "panel_identity_changed": "Home Assistant 无法确认连接的是 {panel}。请先在 Panel Assistant 中检查面板地址，再次选择“提交”。",
           "panel_build_changed": "设置期间，{panel} 上的应用发生了变化。请等待更新完成。如果此修复项仍未关闭，请再次选择“提交”。",
           "panel_app_unmanaged": "Home Assistant 无法使用 {panel} 上当前运行的应用完成设置。如果“修复”页面还提示 {panel} 仍在运行旧版应用，请先按该修复项的说明操作。否则，请选择下方的“咨询开发者”。",
@@ -3680,7 +3680,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "{panel} 的控件和侧边栏页面在 Home Assistant 中不可用，请在需要这些功能之前登录。\n\n面板在网络上有响应，正在等待连接到这套 Home Assistant。\n\n1. 使用希望面板采用的 Home Assistant 账户登录面板。请按照面板自身屏幕上的提示操作，或在浏览器中[打开面板的设置页面]({panel_page})。\n2. 等待面板连接。连接后，此修复项会自动消失。\n\n[了解更多]({learn_more_url})",
+            "description": "{panel} 的控件和侧边栏页面在 Home Assistant 中不可用，请在需要这些功能之前登录。\n\n面板在网络上有响应，正在等待连接到当前的 Home Assistant。\n\n1. 请在面板自身的屏幕上，使用你希望面板使用的 Home Assistant 账户登录。无法在其他设备上通过 `{panel_page}` 登录。\n2. 等待面板连接。连接后，此修复项会自动消失。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "support": "咨询开发者",
               "ignore": "忽略"
@@ -3766,7 +3766,7 @@
     },
     "ha_certificate_untrusted": {
       "title": "{panel} 不信任 Home Assistant 的证书",
-      "description": "Panel Assistant 正在尝试修复连接。在此期间，{panel} 的控件和侧边栏页面在 Home Assistant 中不可用，可以等待修复完成。\n\n面板已登录，但无法验证 Home Assistant 安全连接的证书。Panel Assistant 正在尝试通过 Android 调试桥 (ADB) 将证书提供给面板。重新登录无法解决此问题。\n\n1. 等待面板重新连接。连接后，此修复项会自动消失。\n2. 如果面板仍未连接，请检查[面板上设置的 Home Assistant 地址]({panel_connection})。"
+      "description": "Panel Assistant 正在尝试修复连接。在此期间，{panel} 的控件和侧边栏页面在 Home Assistant 中不可用，可以等待修复完成。\n\n面板已登录，但无法验证 Home Assistant 安全连接的证书。Panel Assistant 正在尝试通过 Android Debug Bridge (ADB) 将证书提供给面板。重新登录无法解决此问题。\n\n1. 等待面板重新连接。连接后，此修复项会自动消失。\n2. 如果面板仍未连接，请在面板自身的屏幕上打开 **设置** > **Home Assistant 连接**，必要时更正 Home Assistant 地址。关闭 REST API 后，在其他设备上打开的[连接页面]({panel_connection})为只读状态。"
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} 不信任 Home Assistant 的证书",
@@ -3787,10 +3787,10 @@
         },
         "abort": {
           "entry_removed": "Home Assistant 中已不再配置此面板。\n\n解决方法：\n1. 如果希望重新添加，请[打开 Panel Assistant 设备页面](/config/integrations/integration/panel_assistant)。\n2. 否则，请关闭此对话框。\n\n[了解更多]({learn_more_url})",
-          "update_unavailable": "Panel Assistant 目前无法在 {panel} 上安装 WebView 更新。面板可能已断开连接，更新也可能已在进行中或已不再提供。\n\n解决方法：\n1. 确认 {panel} 已开机并连接到 Home Assistant。\n2. 如果**设置** > **更新**中有适用于 {panel} 的更新，请安装。\n3. 如果没有，可以暂时不处理。再次提供更新时，此修复项可能会重新出现。\n\n[了解更多]({learn_more_url})",
+          "update_unavailable": "Panel Assistant 目前无法在 {panel} 上安装 WebView 更新。面板可能已断开连接，更新也可能已在进行中或已不再提供。\n\n解决方法：\n1. 确认 {panel} 已开机并连接到 Home Assistant。\n2. 如果 **设置** > **系统** > **更新** 中有适用于 {panel} 的更新，请安装。\n3. 如果没有，可以暂时不处理。再次提供更新时，此修复项可能会重新出现。\n\n[了解更多]({learn_more_url})",
           "panel_busy": "另一项操作正在使用 {panel}。\n\n解决方法：\n1. 等待该操作完成。\n2. 重新打开此修复项，然后选择 **提交**。\n\n[了解更多]({learn_more_url})",
           "update_failed": "更新未完成。\n\n解决方法：\n1. 打开此面板的更新修复项，查看更新中断的原因及后续操作。\n\n[了解更多]({learn_more_url})",
-          "update_not_confirmed": "Home Assistant 无法确认 {panel} 是否已安装新版 WebView，因此面板可能仍会加载旧版仪表盘。如果面板已关机或断开连接，更新可能尚未开始。\n\n解决方法：\n1. 确认 {panel} 已开机并连接到 Home Assistant。\n2. 如果**设置** > **更新**中有适用于 {panel} 的更新，请安装。\n3. 如果没有，目前无需进一步操作。此修复项可能会暂时关闭，并在有合适的更新时重新出现。\n\n[了解更多]({learn_more_url})"
+          "update_not_confirmed": "Home Assistant 无法确认 {panel} 是否已安装新版 WebView，因此面板可能仍会加载旧版仪表盘。如果面板已关机或断开连接，更新可能尚未开始。\n\n解决方法：\n1. 确认 {panel} 已开机并连接到 Home Assistant。\n2. 如果 **设置** > **系统** > **更新** 中有适用于 {panel} 的更新，请安装。\n3. 如果没有，目前无需进一步操作。此修复项可能会暂时关闭，并在有合适的更新时重新出现。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -3928,7 +3928,7 @@
       },
       "remove_app": {
         "title": "从 {panel} 移除 Panel Assistant",
-        "description": "Panel Assistant 会恢复面板的主屏幕以及它更改过的厂商应用和设置，并移除它安装的所有 WebView 更新（不影响其他已安装的 WebView），然后卸载自身并从 Home Assistant 中删除此面板。它在面板上的设置也会被删除。从 Android 设置中卸载 Panel Assistant 或在 Home Assistant 中删除此面板，都不会移除 WebView 更新。\n\n在某些面板和固件版本上，卸载后将无法再进入 Android 设置或使用网络调试，因此必须拆开面板才能重新安装应用。选择“提交”前，请阅读[卸载可能对此面板造成的影响]({risks_url})。"
+        "description": "Panel Assistant 会恢复面板的主屏幕以及它更改过的厂商应用和设置。只有在能确认 WebView 更新是由 Panel Assistant 1.1.0-rc2 或更高版本安装的情况下，它才会移除该更新。随后，它会卸载自身并从 Home Assistant 中删除此面板。它在面板上的设置也会被删除。在 Android 设置中卸载 Panel Assistant 或在 Home Assistant 中删除此面板，都不会移除 WebView 更新。\n\n在某些面板和固件版本上，移除后将无法再进入 Android 设置或使用网络调试，因此必须拆开面板才能重新安装应用。选择“提交”前，请阅读[移除操作可能对此面板造成的影响]({risks_url})。"
       },
       "owner_report": {
         "title": "分享硬件详细信息",
