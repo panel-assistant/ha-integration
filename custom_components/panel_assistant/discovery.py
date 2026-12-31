@@ -827,11 +827,11 @@ async def _async_discovered_app(
     if serial is not None:
         close_offers(flow.hass, address.stored_value, flow.flow_id, serial=serial)
     for existing in flow.hass.config_entries.async_entries(DOMAIN):
-        if reinstalled(flow.hass, existing, health) and not _entry_holds_its_address(
-            flow, existing
-        ):
-            return await flow._async_create_panel_entry(address, health)
         if existing.data.get(CONF_ADDRESS) == address.stored_value:
+            if reinstalled(flow.hass, existing, health):
+                # Unauthenticated mDNS never silently rekeys or unbinds an entry;
+                # offer a discovery card so an administrator confirms adoption.
+                continue
             if not accept_health(
                 flow.hass, existing, health
             ) and await flow.async_is_silent(existing, health):

@@ -25,6 +25,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -953,6 +954,34 @@ async def test_undo_closes_the_old_panels_discovery_card(home: Home) -> None:
     await home.undo(entry_id)
 
     assert flows.async_progress_by_handler(DOMAIN) == []
+
+
+async def test_undo_replacement_blocks_silent_zeroconf_legacy_did_hijack(
+    home: Home,
+) -> None:
+    """After undo, zeroconf with legacy_did never silently rekeys or moves the entry."""
+    entry_id, _, _ = await _broken(home, managed=True)
+    await home.give(entry_id, SMALLER, managed=True)
+    await home.sign_in(SMALLER, managed=True)
+    await home.saved(entry_id)
+    await home.undo(entry_id)
+
+    entry = home.entry(entry_id)
+    assert (entry.unique_id, entry.data[CONF_ADDRESS]) == (BROKEN.did, BROKEN.address)
+
+    impostor = replace(BROKEN, did="e" * 64, address="192.0.2.99")
+    home.switch_on(impostor)
+    result = await home.hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_ZEROCONF},
+        data=_zeroconf_info(discovery_id=impostor.did, host=impostor.address),
+    )
+    await home.hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.FORM
+    assert entry.unique_id == BROKEN.did
+    assert entry.data[CONF_ADDRESS] == BROKEN.address
+    assert await home.call(impostor) == "unknown_panel"
 
 
 @LISTED_OR_DELETED

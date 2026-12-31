@@ -41,6 +41,7 @@ from .entry_issues import async_delete_entry_issues
 from .identity import reconcile_identity
 from .identity_records import (
     CONF_INSTALL_IDENTITY,
+    CONF_LEGACY_DID,
     CONF_MOVE,
     CONF_PREVIOUS_IDENTITY,
     CONF_REPLACED,
@@ -177,7 +178,13 @@ async def async_undo(hass: HomeAssistant, entry: ConfigEntry, did: str) -> None:
     undo = undoable(entry)
     if undo is None or entry.unique_id != did:
         raise ReplaceRefusedError(REASON_CHANGED)
-    old, data = undo["did"], undo["data"]
+    # Do not carry the old public legacy_did across an undo: while the restored
+    # panel is offline (with sign-in/custody keys stripped), nothing should
+    # auto-match it via legacy_did until the panel itself answers again.
+    old, data = (
+        undo["did"],
+        {key: value for key, value in undo["data"].items() if key != CONF_LEGACY_DID},
+    )
 
     async def close_its_cards(_entry: ConfigEntry) -> None:
         close_offers(hass, data[CONF_ADDRESS], "", pressed=True, discovery_id=old)
