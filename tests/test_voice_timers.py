@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
+from homeassistant.components.assist_satellite import AssistSatelliteAnnouncement
 from homeassistant.components.assist_satellite.const import DATA_COMPONENT
 from homeassistant.components.intent.timers import (
     TimerEventType,
@@ -91,6 +92,16 @@ async def _announcement(panel: Panel, seconds: float = 5) -> dict[str, Any]:
     return event
 
 
+async def _next_ring(panel: Panel) -> dict[str, Any]:
+    """The next announcement, past anything else the panel is sent."""
+    async with asyncio.timeout(5):
+        while (event := (await panel.receive()).get("event") or {}).get(
+            "kind"
+        ) != "voice_announce":
+            pass
+    return event
+
+
 async def _nothing_announced(panel: Panel) -> list[dict[str, Any]]:
     """Return the events sent so far, asserting none rings the panel.
 
@@ -121,7 +132,11 @@ async def _played(
 
 @pytest.fixture(autouse=True)
 def _no_ring_pause() -> Any:
-    with patch("custom_components.panel_assistant.assist_satellite.RING_PAUSE", 0.1):
+    satellite = "custom_components.panel_assistant.assist_satellite"
+    with (
+        patch(f"{satellite}.RING_PAUSE", 0.1),
+        patch(f"{satellite}.FOLLOW_UP_LIMIT", 0),
+    ):
         yield
 
 
@@ -244,6 +259,7 @@ async def test_a_ring_waiting_on_a_turn_is_dropped_when_voice_turns_off(
     hass_read_only_access_token: str,
     entry: MockConfigEntry,  # noqa: F811
     pipeline: FakePipeline,  # noqa: F811
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A ring first cancels the turn in progress; voice can go off meanwhile."""
     panel, entity_id = await _ready(
@@ -286,6 +302,7 @@ async def test_a_ring_waiting_on_a_turn_is_dropped_when_voice_turns_off(
 
     events.extend(await _nothing_announced(panel))
     assert all(event.get("kind") != "voice_announce" for event in events), events
+    assert "The panel could not ring for timer" in caplog.text  # it gave up
 
 
 async def test_a_finished_timer_rings_again_until_the_panel_stops_it(
@@ -853,11 +870,7 @@ async def test_a_timer_nobody_has_heard_yet_rings_once_the_turn_is_over(
     assert not pipeline.cancelled
 
     await _end_turn(panel, run)
-    async with asyncio.timeout(5):
-        while (event := (await panel.receive()).get("event") or {}).get(
-            "kind"
-        ) != "voice_announce":
-            pass
+    event = await _next_ring(panel)
     await _played(panel, event, outcome="stopped")
     await asyncio.sleep(0.3)
     await _nothing_announced(panel)
@@ -1099,11 +1112,7 @@ async def test_a_ring_taken_over_while_it_ends_a_turn_leaves_the_next_command(
     assert not pipeline.cancelled
 
     await _end_turn(panel, run)
-    async with asyncio.timeout(5):
-        while (event := (await panel.receive()).get("event") or {}).get(
-            "kind"
-        ) != "voice_announce":
-            pass
+    event = await _next_ring(panel)
     await _played(panel, event, outcome="stopped")
 
 
@@ -1138,6 +1147,62 @@ async def test_a_timer_first_rings_once_the_reply_is_over(
     await _played(panel, await _announcement(panel), outcome="stopped")
 
 
+@pytest.mark.parametrize("answered", [False, True])
+@pytest.mark.parametrize("opening", [False, True])
+async def test_a_ring_waits_for_the_answer_to_a_question(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    opening: bool,
+    answered: bool,
+) -> None:
+    """A reply asks something, or an automation does; the timer has not rung yet."""
+    monkeypatch.setattr(assist_satellite, "FOLLOW_UP_LIMIT", 3.0)
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    device_id = _device(hass, entity_id)
+    if opening:
+        satellite = hass.data[DATA_COMPONENT].get_entity(entity_id)
+        assert satellite is not None
+        sound = "/local/question.mp3"
+        question = hass.async_create_task(
+            satellite.async_start_conversation(
+                AssistSatelliteAnnouncement("", sound, sound, None, "url")
+            )
+        )
+        await _played(panel, await _announcement(panel))
+        await question
+    else:
+        run, handler = await _run(panel, "hey_jarvis")
+        await panel.client.send_bytes(bytes([handler]))
+        assert (await _turn_events(panel, run))[-2]["continue_conversation"]
+        played = {"type": "panel_assistant/voice_played", "session": panel.token}
+        assert (await panel.send(played))["success"]
+    asked = hass.loop.time()
+    await _timer(hass, device_id)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2))
+    await asyncio.sleep(0.4)
+    await _nothing_announced(panel)
+    if answered:
+        run, _ = await _run(panel, None, continued=True)
+        await asyncio.sleep(0.4)
+        await _nothing_announced(panel)
+        assert not pipeline.cancelled
+        await panel.client.send_json_auto_id(
+            {"type": "unsubscribe_events", "subscription": run}
+        )
+    event = await _next_ring(panel)
+    # The answer ends the wait, however soon that turn is over.
+    assert (hass.loop.time() - asked < 3.0) is answered
+    await _played(panel, event, outcome="stopped")
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+
 async def test_a_timer_that_waited_for_a_turn_still_sounds_once_in_a_call(
     hass: HomeAssistant,
     entry: MockConfigEntry,  # noqa: F811
@@ -1154,11 +1219,7 @@ async def test_a_timer_that_waited_for_a_turn_still_sounds_once_in_a_call(
     await asyncio.sleep(0.4)
     held = await line.call()
     await _end_turn(panel, run)
-    async with asyncio.timeout(5):
-        while (event := (await panel.receive()).get("event") or {}).get(
-            "kind"
-        ) != "voice_announce":
-            pass
+    event = await _next_ring(panel)
     await _played(panel, event)
     await asyncio.sleep(0.3)
     await _nothing_announced(panel)
@@ -1218,6 +1279,40 @@ async def test_a_streamed_reply_is_heard_whole_before_a_timer_first_rings(
     assert speaker.seconds(0) == _whole(_pcm("spoken"))
     await _played(panel, ringing, outcome="stopped")
     await _until(lambda: len(wire.ends) == 2)
+
+
+@LINGERING
+@pytest.mark.parametrize("spoken_to", [False, True])
+async def test_a_timer_rings_again_after_a_ring_that_failed(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    ringtone: asyncio.Event,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    spoken_to: bool,
+) -> None:
+    """Nobody heard it, so what is said to the panel next does not answer it."""
+    monkeypatch.setattr(assist_satellite, "RING_PAUSE", 1.0)
+    panel, _, _ = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    ringtone.set()
+    await _timer(hass, _device(hass, _satellite(hass, entry)))
+    await _announcement(panel)
+    reset = {"type": "panel_assistant/voice_stream_reset", "session": panel.token}
+    await panel.client.send_json_auto_id(reset)
+    if spoken_to:
+        await asyncio.sleep(0.2)
+        await _nothing_announced(panel)
+        run, _ = await _run(panel, "hey_jarvis")
+        await panel.client.send_json_auto_id(
+            {"type": "unsubscribe_events", "subscription": run}
+        )
+    event = await _next_ring(panel)
+    await _played(panel, event, outcome="stopped")
 
 
 @LINGERING
