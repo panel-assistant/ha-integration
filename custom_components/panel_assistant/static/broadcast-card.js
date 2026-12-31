@@ -1296,14 +1296,15 @@ var U = class extends HTMLElement {
 	#c = !1;
 	#l = null;
 	#u = null;
-	#d = /* @__PURE__ */ new Set();
-	#f = null;
+	#d = null;
+	#f = /* @__PURE__ */ new Set();
 	#p = null;
-	#m = !1;
-	#h = null;
-	#g = /* @__PURE__ */ new Map();
-	#_ = !1;
-	#v = (e) => this.shadowRoot.querySelector(`#${e}`);
+	#m = null;
+	#h = !1;
+	#g = null;
+	#_ = /* @__PURE__ */ new Map();
+	#v = !1;
+	#y = (e) => this.shadowRoot.querySelector(`#${e}`);
 	static getStubConfig() {
 		return {};
 	}
@@ -1345,72 +1346,91 @@ var U = class extends HTMLElement {
 	}
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = L;
-		let e = this.#v("talk");
+		let e = this.#y("talk");
 		e.addEventListener("pointerdown", (t) => {
-			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#j(t.pointerId));
+			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#N(t.pointerId));
 		});
 		for (let t of [
 			"pointerup",
 			"pointercancel",
 			"lostpointercapture",
 			"blur"
-		]) e.addEventListener(t, this.#K);
+		]) e.addEventListener(t, this.#J);
 		e.addEventListener("keydown", (e) => {
-			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#j());
+			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#N());
 		}), e.addEventListener("pointermove", (e) => {
-			e.pointerType !== "touch" && !(e.buttons & 1) && this.#f && e.pointerId === this.#f.pointer && this.#K();
-		}), e.addEventListener("keyup", this.#K), e.addEventListener("contextmenu", (e) => e.preventDefault()), this.#v("call").addEventListener("click", () => {
-			this.#p ? this.#R() : this.#P();
+			e.pointerType !== "touch" && !(e.buttons & 1) && this.#p && e.pointerId === this.#p.pointer && this.#J();
+		}), e.addEventListener("keyup", this.#J), e.addEventListener("contextmenu", (e) => e.preventDefault()), this.#y("call").addEventListener("click", () => {
+			this.#m ? this.#B() : this.#I();
 		});
 	}
 	setConfig(e) {
-		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#n = Array.isArray(e?.areas) ? e.areas : [], this.#r = e?.compact === !0, this.#i = e?.icons_only === !0, this.#Y();
+		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#n = Array.isArray(e?.areas) ? e.areas : [], this.#r = e?.compact === !0, this.#i = e?.icons_only === !0, this.#Z();
 	}
 	getCardSize() {
-		return this.#k() ? 2 : 5;
+		return this.#j() ? 2 : 5;
 	}
 	set hass(e) {
 		this.#e = e;
 		let t = e.locale?.language ?? e.language;
-		t !== this.#a && (this.#a = t, this.#o = c("broadcast", t), this.#Y()), this.#y();
+		t !== this.#a && (this.#a = t, this.#o = c("broadcast", t), this.#Z()), this.#b();
 	}
 	connectedCallback() {
-		this.#y();
+		this.#b();
 	}
 	disconnectedCallback() {
-		this.#K(), this.#R(), this.#_ && this.#b("removeEventListener"), this.#_ = !1, clearTimeout(this.#u);
+		this.#J(), this.#B(), this.#v && this.#x("removeEventListener"), this.#v = !1, this.#l?.subscription.then((e) => e()).catch(() => {}), this.#l = null, clearTimeout(this.#d);
 	}
-	#y() {
-		this.#_ || !this.#e || !this.isConnected || (this.#_ = !0, this.#b("addEventListener"), this.#C(), z("broadcastQuery"));
+	#b() {
+		this.#v || !this.#e || !this.isConnected || (this.#v = !0, this.#x("addEventListener"), this.#w(), z("broadcastQuery"));
 	}
-	#b(e) {
-		window.haPaneldV2?.[e]("message", this.#z), this.#e.connection[e]("ready", this.#C), this.#e.connection[e]("disconnected", this.#S), document[e]("visibilitychange", this.#x);
-		for (let t of ["pagehide", "blur"]) window[e](t, this.#K);
+	#x(e) {
+		window.haPaneldV2?.[e]("message", this.#V), this.#e.connection[e]("ready", this.#w), this.#e.connection[e]("disconnected", this.#C), document[e]("visibilitychange", this.#S);
+		for (let t of ["pagehide", "blur"]) window[e](t, this.#J);
 	}
-	#x = () => {
-		document.visibilityState === "hidden" ? this.#K() : (z("broadcastQuery"), !this.#f && !this.#p && this.#C());
-	};
 	#S = () => {
-		this.#f && this.#q(["connectionLost"]), this.#R(["connectionLost"]);
+		document.visibilityState === "hidden" ? this.#J() : z("broadcastQuery");
 	};
-	#C = async () => {
-		try {
-			this.#s = await this.#e.callWS({ type: "panel_assistant/broadcast/rooms" }), this.#c = !1;
-		} catch {
-			this.#c = !0;
-		}
-		this.#h?.[0] === "pickRoom" && this.#w()?.some((e) => this.#A(e)) && (this.#h = null), this.#Y();
+	#C = () => {
+		this.#l = null, this.#p && this.#Y(["connectionLost"]), this.#B(["connectionLost"]);
 	};
-	#w() {
-		return this.#s?.filter((e) => e.id !== this.#l && (!this.#n.length || this.#n.includes(e.area?.id)));
-	}
+	#w = () => {
+		let { connection: e } = this.#e;
+		if (this.#l || e.connected === !1) return;
+		let t = this.#l = {}, n = "panel_assistant/broadcast/rooms", r = (e) => {
+			if (this.#l !== t) return;
+			if (e?.kind === "ended") {
+				this.#l = null, this.#w();
+				return;
+			}
+			let n = this.#p ?? this.#m;
+			n ? n.nextRooms = e : this.#T(e);
+		};
+		t.subscription = e.subscribeMessage(r, {
+			type: n,
+			subscribe: !0
+		}, { resubscribe: !1 }), t.subscription.catch((e) => {
+			if (this.#l === t) {
+				if (e?.code === "invalid_format") return this.#e.callWS({ type: n }).then(r);
+				throw e;
+			}
+		}).catch(() => {
+			this.#l === t && (r(null), this.#l = null);
+		});
+	};
 	#T(e) {
-		return e.area ? `area:${e.area.id}` : e.id;
+		e !== void 0 && (this.#s = e, this.#c = e === null), this.#g?.[0] === "pickRoom" && (this.#c || this.#E()?.some((e) => this.#M(e))) && (this.#g = null), this.#Z();
 	}
 	#E() {
+		return this.#s?.filter((e) => e.id !== this.#u && (!this.#n.length || this.#n.includes(e.area?.id)));
+	}
+	#D(e) {
+		return e.area ? `area:${e.area.id}` : e.id;
+	}
+	#O() {
 		let e = /* @__PURE__ */ new Map();
-		for (let t of this.#w() ?? []) {
-			let n = this.#T(t);
+		for (let t of this.#E() ?? []) {
+			let n = this.#D(t);
 			e.has(n) || e.set(n, {
 				key: n,
 				name: t.area?.name ?? t.name,
@@ -1419,8 +1439,8 @@ var U = class extends HTMLElement {
 		}
 		return [...e.values()].sort((e, t) => e.name.localeCompare(t.name));
 	}
-	#D({ key: e, rooms: t }) {
-		let n = this.#o, r = this.#g.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
+	#k({ key: e, rooms: t }) {
+		let n = this.#o, r = this.#_.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
 			room: e,
 			result: i ? r.get(e.id) : e.available ? null : "offline"
 		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !M.has(e)), s = (e) => n[k[e]];
@@ -1438,55 +1458,55 @@ var U = class extends HTMLElement {
 			look: i ? `result${o.length ? " dot" : ""}${o.some(({ result: e }) => e !== "muted") ? " lost" : ""}` : null
 		};
 	}
-	#O() {
-		return R() ? !!this.#l : B();
+	#A() {
+		return R() ? !!this.#u : B();
 	}
-	#k() {
-		return this.#r && this.#E().length < 2;
+	#j() {
+		return this.#r && this.#O().length < 2;
 	}
-	#A(e) {
-		return e.available && (this.#k() || !this.#d.has(this.#T(e)));
+	#M(e) {
+		return e.available && (this.#j() || !this.#f.has(this.#D(e)));
 	}
-	#j(e = null) {
-		if (this.#f || this.#p || V || !this.#e || !this.#O()) return;
-		let t = this.#M();
+	#N(e = null) {
+		if (this.#p || this.#m || V || !this.#e || !this.#A()) return;
+		let t = this.#P();
 		if (t) {
 			let { connection: n } = this.#e;
-			this.#f = {
+			this.#p = {
 				phase: "starting",
 				pointer: e,
 				...t,
 				connection: n,
-				source: this.#l,
+				source: this.#u,
 				pending: [],
 				framer: C(),
 				frames: 0,
 				maxSeconds: 60
-			}, this.#f.source ? (V = this.#f, this.#H(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#V(this.#f));
+			}, this.#p.source ? (V = this.#p, this.#W(this.#p)) : (this.#p.context = new AudioContext(), this.#p.context.resume().catch(() => {}), this.#U(this.#p));
 		}
-		this.#Y();
+		this.#Z();
 	}
-	#M() {
-		let e = this.#w();
-		if (!e?.length) return this.#C(), null;
-		let t = e.filter((e) => this.#A(e));
-		return this.#g.clear(), this.#h = t.length ? this.#e.connection.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], t.length || this.#C(), this.#h ? null : {
+	#P() {
+		let e = this.#E();
+		if (!e?.length) return this.#c && this.#w(), null;
+		let t = e.filter((e) => this.#M(e));
+		return this.#_.clear(), this.#g = t.length ? this.#e.connection.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#g ? null : {
 			rooms: t,
-			groups: this.#E().filter((e) => e.rooms.some((e) => t.includes(e)))
+			groups: this.#O().filter((e) => e.rooms.some((e) => t.includes(e)))
 		};
 	}
-	#N() {
-		return R() ? !!this.#l && this.#m : B();
+	#F() {
+		return R() ? !!this.#u && this.#h : B();
 	}
-	async #P() {
-		if (this.#f || V || !this.#e || !this.#N()) return;
-		let e = this.#M();
+	async #I() {
+		if (this.#p || V || !this.#e || !this.#F()) return;
+		let e = this.#P();
 		if (e) {
-			let t = V = this.#p = {
+			let t = V = this.#m = {
 				phase: "calling",
 				...e,
 				connection: this.#e.connection,
-				source: this.#l
+				source: this.#u
 			};
 			if (t.source) z("callStart");
 			else {
@@ -1498,50 +1518,50 @@ var U = class extends HTMLElement {
 						autoGainControl: !0
 					} });
 				} catch {
-					this.#p === t && this.#R(["microphoneFailed"]);
+					this.#m === t && this.#B(["microphoneFailed"]);
 					return;
 				}
-				if (this.#p !== t) {
+				if (this.#m !== t) {
 					for (let e of t.stream.getTracks()) e.stop();
 					return;
 				}
-				this.#F(t);
+				this.#L(t);
 			}
 		}
-		this.#Y();
+		this.#Z();
 	}
-	#F(e) {
-		e.subscription = e.connection.subscribeMessage((t) => this.#I(e, t), {
+	#L(e) {
+		e.subscription = e.connection.subscribeMessage((t) => this.#R(e, t), {
 			type: "panel_assistant/call/start",
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#p === e && this.#R([t?.code === "busy" ? "callBusy" : "callFailed"]);
+			this.#m === e && this.#B([t?.code === "busy" ? "callBusy" : "callFailed"]);
 		});
 	}
-	#I(e, t) {
-		if (this.#p === e) {
+	#R(e, t) {
+		if (this.#m === e) {
 			if (t.kind === "answered") Object.assign(e, {
 				phase: "connecting",
 				name: t.name
-			}), this.#g.clear(), t.camera && this.#L(e, t.camera), e.source ? z("callTalk", { camera: t.intercom }) : e.close = b(e.connection, t.intercom, e.stream, e.player, {
+			}), this.#_.clear(), t.camera && this.#z(e, t.camera), e.source ? z("callTalk", { camera: t.intercom }) : e.close = b(e.connection, t.intercom, e.stream, e.player, {
 				connected: () => {
-					e.phase = "talking", this.#Y();
+					e.phase = "talking", this.#Z();
 				},
-				ended: () => this.#R([e.phase === "talking" ? "callLost" : "callFailed"])
+				ended: () => this.#B([e.phase === "talking" ? "callLost" : "callFailed"])
 			});
 			else {
 				let n = Object.values(t.rooms).includes("answered");
 				for (let { key: r, rooms: i } of e.groups) {
 					let e = i.map((e) => [e.id, t.rooms[e.id] ?? "offline"]);
-					n ? e.some(([, e]) => e === "answered") && this.#g.set(r, new Map(e.map(([e]) => [e, "answered"]))) : this.#g.set(r, new Map(e));
+					n ? e.some(([, e]) => e === "answered") && this.#_.set(r, new Map(e.map(([e]) => [e, "answered"]))) : this.#_.set(r, new Map(e));
 				}
-				t.kind === "end" && this.#R();
+				t.kind === "end" && this.#B();
 			}
-			this.#Y();
+			this.#Z();
 		}
 	}
-	async #L(e, t) {
+	async #z(e, t) {
 		try {
 			let n = this.#e, [r, i] = await Promise.all([window.loadCardHelpers(), n.callApi("GET", `states/${t}`)]), a = await r.createCardElement({
 				type: "picture-entity",
@@ -1555,133 +1575,133 @@ var U = class extends HTMLElement {
 			a.hass = Object.create(n, { states: { value: {
 				...n.states,
 				[t]: i
-			} } }), this.#p === e && this.#v("picture").replaceChildren(a);
+			} } }), this.#m === e && this.#y("picture").replaceChildren(a);
 		} catch {}
 	}
-	#R(e = null) {
-		let t = this.#p;
+	#B(e = null) {
+		let t = this.#m;
 		if (t) {
-			this.#p = null, V = null, this.#h = e, t.source && z("callStop"), t.close?.();
+			this.#m = null, V = null, this.#g = e, t.source && z("callStop"), t.close?.();
 			for (let e of t.stream?.getTracks() ?? []) e.stop();
-			t.subscription?.then((e) => e()).catch(() => {}), this.#v("picture").replaceChildren(), this.isConnected && (this.#Y(), this.#C());
+			t.subscription?.then((e) => e()).catch(() => {}), this.#y("picture").replaceChildren(), this.isConnected && this.#T(t.nextRooms);
 		}
 	}
-	#z = ({ data: e }) => {
-		let t = JSON.parse(e), n = this.#f;
-		if (t.type === "broadcastState") this.#l = t.room, this.#m = t.calls === !0, clearTimeout(this.#u), !t.room && this.#_ && (this.#u = setTimeout(() => z("broadcastQuery"), A)), this.#Y();
-		else if (t.type.startsWith("call")) this.#B(t);
+	#V = ({ data: e }) => {
+		let t = JSON.parse(e), n = this.#p;
+		if (t.type === "broadcastState") this.#u = t.room, this.#h = t.calls === !0, clearTimeout(this.#d), !t.room && this.#v && (this.#d = setTimeout(() => z("broadcastQuery"), A)), this.#Z();
+		else if (t.type.startsWith("call")) this.#H(t);
 		else if (n?.asked) {
 			if (t.type === "broadcastTalk" && n.phase === "starting") {
 				if (t.ok) {
-					n.phase = "live", this.#Y();
+					n.phase = "live", this.#Z();
 					return;
 				}
-				V = null, this.#q([j[t.reason] ?? "startFailed"]);
-			} else t.type === "broadcastEnded" && n.phase === "live" && (V = null, this.#K());
+				V = null, this.#Y([j[t.reason] ?? "startFailed"]);
+			} else t.type === "broadcastEnded" && n.phase === "live" && (V = null, this.#J());
 		}
 	};
-	#B(e) {
-		let t = this.#p;
-		t?.source && (e.type === "callStart" && e.ok ? t.subscription || this.#F(t) : e.type === "callConnected" ? (t.phase = "talking", this.#Y()) : this.#R(e.reason === "hung_up" ? null : [j[e.reason] ?? (t.phase === "talking" ? "callLost" : "callFailed")]));
+	#H(e) {
+		let t = this.#m;
+		t?.source && (e.type === "callStart" && e.ok ? t.subscription || this.#L(t) : e.type === "callConnected" ? (t.phase = "talking", this.#Z()) : this.#B(e.reason === "hung_up" ? null : [j[e.reason] ?? (t.phase === "talking" ? "callLost" : "callFailed")]));
 	}
-	async #V(e) {
+	async #U(e) {
 		try {
 			if (e.stream = await navigator.mediaDevices.getUserMedia({ audio: {
 				channelCount: 1,
 				echoCancellation: !0,
 				noiseSuppression: !0,
 				autoGainControl: !0
-			} }), this.#f !== e) {
+			} }), this.#p !== e) {
 				H(e);
 				return;
 			}
 			let { context: t } = e, n = S(t.sampleRate, x), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
-			i.gain.value = 0, r.onaudioprocess = (t) => this.#U(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
+			i.gain.value = 0, r.onaudioprocess = (t) => this.#G(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
 		} catch {
-			this.#f === e && this.#q(["microphoneFailed"]);
+			this.#p === e && this.#Y(["microphoneFailed"]);
 		}
 	}
-	#H(e) {
-		e.subscription = e.connection.subscribeMessage((t) => this.#G(e, t), {
+	#W(e) {
+		e.subscription = e.connection.subscribeMessage((t) => this.#q(e, t), {
 			type: "panel_assistant/broadcast/start",
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#f === e && this.#q([j[t?.code] ?? "startFailed"]);
+			this.#p === e && this.#Y([j[t?.code] ?? "startFailed"]);
 		});
 	}
-	#U(e, t) {
-		e.phase === "starting" && (e.phase = "live", this.#H(e), this.#Y());
+	#G(e, t) {
+		e.phase === "starting" && (e.phase = "live", this.#W(e), this.#Z());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#W(e), e.pending.length > D && e.pending.splice(0, e.pending.length - D), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#h = ["limitReached", { seconds: e.maxSeconds }], this.#K());
+		e.frames += n.length, e.pending.push(...n), this.#K(e), e.pending.length > D && e.pending.splice(0, e.pending.length - D), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#g = ["limitReached", { seconds: e.maxSeconds }], this.#J());
 	}
-	#W(e) {
+	#K(e) {
 		if (e.handler === void 0) return;
 		let { socket: t } = e.connection;
 		for (let n of e.pending.splice(0)) t.send(w(e.handler, n));
 		e.phase === "finishing" && t.send(w(e.handler));
 	}
-	#G(e, t) {
-		if (this.#f === e) {
-			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, z("broadcastTalk")), this.#W(e);
-			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#q([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
+	#q(e, t) {
+		if (this.#p === e) {
+			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, z("broadcastTalk")), this.#K(e);
+			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#Y([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
 			else if (t.kind === "end") {
 				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : k[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
-				for (let { key: t, rooms: r } of e.groups) this.#g.set(t, new Map(r.map((e) => [e.id, n(e)])));
-				this.#q(this.#h);
+				for (let { key: t, rooms: r } of e.groups) this.#_.set(t, new Map(r.map((e) => [e.id, n(e)])));
+				this.#Y(this.#g);
 			}
 		}
 	}
-	#K = () => {
-		let e = this.#f;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#q(["nothingSent"]) : (e.phase = "finishing", H(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#q(["noResult"]), O), this.#W(e), this.#Y()));
+	#J = () => {
+		let e = this.#p;
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#Y(["nothingSent"]) : (e.phase = "finishing", H(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#Y(["noResult"]), O), this.#K(e), this.#Z()));
 	};
-	#q(e) {
-		let t = this.#f;
-		this.#f = null, this.#h = e, clearTimeout(t.timer), H(t), t.subscription?.then((e) => e()).catch(() => {}), this.#Y(), this.#C();
+	#Y(e) {
+		let t = this.#p;
+		this.#p = null, this.#g = e, clearTimeout(t.timer), H(t), t.subscription?.then((e) => e()).catch(() => {}), this.#T(t.nextRooms);
 	}
-	#J() {
+	#X() {
 		let e = this.#o;
-		if (!this.#f && !this.#p) {
-			if (!this.#O()) return R() ? e.panelApp : e.needsHttps;
-			if (!this.#h && !this.#s && this.#c) return e.roomsFailed;
-			let t = this.#w(), n = this.#h?.[0] === "pickRoom";
-			if ((!this.#h || n) && t?.length === 0) return this.#n.length && this.#s.length ? e.noneShown : e.noRooms;
+		if (!this.#p && !this.#m) {
+			if (!this.#A()) return R() ? e.panelApp : e.needsHttps;
+			if (!this.#g && !this.#s && this.#c) return e.roomsFailed;
+			let t = this.#E(), n = this.#g?.[0] === "pickRoom";
+			if ((!this.#g || n) && t?.length === 0) return this.#n.length && this.#s.length ? e.noneShown : e.noRooms;
 			if (n && !t.some((e) => e.available)) return u(e.result, {
-				room: this.#E().map((e) => e.name).join(", "),
+				room: this.#O().map((e) => e.name).join(", "),
 				result: e.resultOffline
 			});
 		}
-		return this.#h ? u(e[this.#h[0]], this.#h[1] ?? {}) : "";
+		return this.#g ? u(e[this.#g[0]], this.#g[1] ?? {}) : "";
 	}
-	#Y() {
+	#Z() {
 		let e = this.#o;
-		f(this.#v("areas"), "aria-label", e.rooms);
-		let t = this.#E(), n = this.#k(), r = this.#p, i = !!r && r.phase !== "calling";
-		f(this.#v("card"), "class", [n && !i && "compact", this.#i && "icons"].filter(Boolean).join(" ") || null);
-		let a = h(this.#v("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
+		f(this.#y("areas"), "aria-label", e.rooms);
+		let t = this.#O(), n = this.#j(), r = this.#m, i = !!r && r.phase !== "calling";
+		f(this.#y("card"), "class", [n && !i && "compact", this.#i && "icons"].filter(Boolean).join(" ") || null);
+		let a = h(this.#y("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
 			let n = g("button");
 			return n.setAttribute("type", "button"), n.words = g("span", void 0, "words"), n.line = g("small"), n.words.append(g("span", e.name), n.line), n.append(g("span", void 0, "tick"), n.words), n.addEventListener("click", () => {
 				let { key: e, rooms: n } = t();
-				this.#f || this.#p || this.#k() || !n.some((e) => e.available) || (this.#d.delete(e) || this.#d.add(e), this.#h = null, this.#g.clear(), this.#Y());
+				this.#p || this.#m || this.#j() || !n.some((e) => e.available) || (this.#f.delete(e) || this.#f.add(e), this.#g = null, this.#_.clear(), this.#Z());
 			}), n;
-		}), o = (this.#f ?? r)?.rooms;
+		}), o = (this.#p ?? r)?.rooms;
 		for (let e of a) {
-			let { rooms: t } = e.item, { text: r, look: i } = this.#D(e.item);
-			d(e.line, r), f(e.line, "class", i), f(e, "aria-pressed", String(t.some((e) => o ? o.some(({ id: t }) => t === e.id) : this.#A(e)))), p(e, n || !!o || !t.some((e) => e.available));
+			let { rooms: t } = e.item, { text: r, look: i } = this.#k(e.item);
+			d(e.line, r), f(e.line, "class", i), f(e, "aria-pressed", String(t.some((e) => o ? o.some(({ id: t }) => t === e.id) : this.#M(e)))), p(e, n || !!o || !t.some((e) => e.available));
 		}
-		let s = this.#v("talk"), c = (this.#f ?? r)?.phase;
-		d(this.#v("title"), (r?.phase === "talking" ? r.name : (this.#i || i) && e[c]) || (this.#t ?? e.heading)), d(s, e[this.#f?.phase ?? "idle"]), f(s, "title", this.#i ? e.idle : null), f(s, "class", this.#f?.phase), s.hidden = !!r, this.#v("areas").hidden = i;
-		let l = this.#v("call"), m = e[r ? i ? "hangUp" : "cancelCall" : "call"];
-		d(l, m), f(l, "title", this.#i ? m : null), f(l, "class", r ? "live" : null), p(l, !r && (!this.#N() || !!this.#f)), l.hidden = R() && !this.#m, p(s, !this.#O());
-		let _ = this.#J();
-		d(this.#v("status"), _ || e[c]), f(this.#v("status"), "class", !_ && c ? "spoken" : null);
+		let s = this.#y("talk"), c = (this.#p ?? r)?.phase;
+		d(this.#y("title"), (r?.phase === "talking" ? r.name : (this.#i || i) && e[c]) || (this.#t ?? e.heading)), d(s, e[this.#p?.phase ?? "idle"]), f(s, "title", this.#i ? e.idle : null), f(s, "class", this.#p?.phase), s.hidden = !!r, this.#y("areas").hidden = i;
+		let l = this.#y("call"), m = e[r ? i ? "hangUp" : "cancelCall" : "call"];
+		d(l, m), f(l, "title", this.#i ? m : null), f(l, "class", r ? "live" : null), p(l, !r && (!this.#F() || !!this.#p)), l.hidden = R() && !this.#h, p(s, !this.#A());
+		let _ = this.#X();
+		d(this.#y("status"), _ || e[c]), f(this.#y("status"), "class", !_ && c ? "spoken" : null);
 		let v = t.map((e) => ({
 			name: e.name,
 			key: e.key,
-			...this.#D(e)
+			...this.#k(e)
 		})).filter((e) => e.ended);
-		h(this.#v("results"), v, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => g("li", u(e.result, {
+		h(this.#y("results"), v, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => g("li", u(e.result, {
 			room: t.name,
 			result: t.text
 		})));

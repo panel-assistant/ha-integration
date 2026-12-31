@@ -156,12 +156,14 @@ class Connection {
     cast.letGo = true;
     this.toServer(() => finish(cast));
   }
-  async callWS(message) {
-    assert.deepEqual(message, { type: 'panel_assistant/broadcast/rooms' });
-    if (!this.connected) throw Object.assign(Error('lost'), { code: 3 });
-    return new Promise((resolve, reject) => {
-      this.pending = [...this.pending ?? [], reject];
-      this.toServer(() => { const list = w.rooms(); this.toPage(() => { w.list = list; w.stale = false; resolve(structuredClone(list)); }); });
+  roomsChanged(sub = this.rooms) {
+    const list = w.rooms();
+    if (!sub?.listening) return;
+    this.toPage(() => {
+      if (sub !== this.rooms || sub.removed || !w.added) return;
+      w.list = list;
+      w.stale = false;
+      sub.callback(structuredClone(list));
     });
   }
   sendMessagePromise(message) {
@@ -180,7 +182,15 @@ class Connection {
     if (message.type === 'panel_assistant/broadcast/start') startBroadcast(sub);
     else if (message.type === 'panel_assistant/call/start') startCall(sub);
     else if (message.type === 'camera/webrtc/offer') startLink(sub);
-    else assert.fail(message.type);
+    else if (message.type === 'panel_assistant/broadcast/rooms') {
+      assert.equal(message.subscribe, true);
+      this.rooms = sub;
+      this.toServer(() => {
+        sub.listening = true;
+        this.toPage(() => sub.resolve());
+        this.roomsChanged(sub);
+      });
+    } else assert.fail(message.type);
     return answer;
   }
   drop() {
@@ -189,7 +199,7 @@ class Connection {
     for (const cast of w.casts) cast.over = true;
     for (const ring of w.rings) ring.over = true;
     for (const sub of w.subs) { if (!sub.taken) sub.reject(Error('lost')); }
-    for (const reject of this.pending?.splice(0) ?? []) reject(Error('lost'));
+    this.rooms = null;
     if (w.added) {
       if (w.press && !w.press.done) end(w.press, M.connectionLost);
       lose(w.call, M.connectionLost);
@@ -373,7 +383,7 @@ app.removeEventListener = (_name, fn) => app.listeners.delete(fn);
 
 // The owner's side of the button.
 const busyNow = () => (w.press && !w.press.done) || (w.call && !w.call.over);
-const choices = () => (w.list ?? []).filter(room => room.id !== w.own);
+const choices = () => ((busyNow() ? w.newest.list : w.list) ?? []).filter(room => room.id !== w.own);
 const chosen = () => choices().filter(room => room.available && !w.unticked.has(room.area.id));
 const canSpeak = () => !w.panel || Boolean(w.own);
 const usable = element => w.added && !element.disabled && !element.hidden;
@@ -389,7 +399,7 @@ function attempt(by) {
   const areas = Object.keys(AREAS).filter(id => choices().some(room => room.area.id === id && rooms.includes(room.id)))
     .map(id => ({ id, rooms: choices().filter(room => room.area.id === id).map(room => room.id) }));
   w.status = '';
-  return w.newest = { n: ++w.attempts, by, rooms, areas, said: [] };
+  return w.newest = { n: ++w.attempts, by, rooms, areas, list: w.list, said: [] };
 }
 function hold(by) {
   // Known: a press while the last one is finishing is dropped without a word; see the test of its own below.
@@ -479,7 +489,7 @@ const STEPS = {
     else if (state === 'failed' && app.microphone && app.call?.stage === 'talking') { const ended = app.call; app.call = app.microphone = null; app.callOver(ended, 'lost'); }
   },
   connection: state => w.connection[state](),
-  room(id) { if (!w.offline.delete(id)) w.offline.add(id); },
+  room(id) { if (!w.offline.delete(id)) w.offline.add(id); w.connection.roomsChanged(); },
   replace: () => { w.hass = { ...w.hass }; if (w.added) w.card.hass = w.hass; },
   remove() {
     if (!w.added) return;
@@ -607,7 +617,7 @@ async function play(order, panel, lag = 20) {
   w.$ = id => card.shadowRoot.querySelector(`#${id}`);
   w.talk = w.$('talk'); w.dial = w.$('call');
   w.talk.setPointerCapture = () => {};
-  w.hass = { language: 'en', states: {}, connection: w.connection, callWS: message => w.connection.callWS(message), callApi: async () => ({}) };
+  w.hass = { language: 'en', states: {}, connection: w.connection, callApi: async () => ({}) };
   card.setConfig({});
   card.hass = w.hass;
   card.isConnected = true;
@@ -654,7 +664,7 @@ async function settle() {
     await pass(500);
   }
   w.offline.clear();
-  w.connection.listeners.ready();
+  w.connection.roomsChanged();
   await pass(100);
   for (const [index, tile] of w.$('areas').children.entries()) if (w.unticked.has(tile.rowKey.slice(5))) STEPS.tile(index);
   await pass(100);

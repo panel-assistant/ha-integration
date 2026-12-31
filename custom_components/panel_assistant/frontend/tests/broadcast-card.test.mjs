@@ -61,7 +61,7 @@ test('moving while the main button or a finger is still down keeps the hold', as
   assert.ok(page.microphone.track.stopped);
 });
 
-async function mount({ rooms = ROOMS, config = {}, secure = true, open = true } = {}) {
+async function mount({ rooms = ROOMS, config = {}, secure = true, open = true, legacy = false } = {}) {
   contexts = [];
   window.isSecureContext = secure;
   document.visibilityState = 'visible';
@@ -75,12 +75,19 @@ async function mount({ rooms = ROOMS, config = {}, secure = true, open = true } 
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia() { microphone.asked++; return answer; } } });
   const listeners = {};
   const connection = {
-    subs: [], sent: [], connected: true,
+    legacy, lists: [], subs: [], sent: [], connected: true,
     socket: { send: bytes => connection.sent.push(bytes) },
     addEventListener(name, fn) { listeners[name] = fn; },
     removeEventListener(name) { delete listeners[name]; },
     async subscribeMessage(callback, message, options) {
       const sub = { callback, message, options, removed: 0 };
+      if (message.type === 'panel_assistant/broadcast/rooms') {
+        connection.lists.push(sub);
+        if (connection.legacy) throw Object.assign(Error('old server'), { code: 'invalid_format' });
+        if (connection.failed) throw Error('unavailable');
+        callback(structuredClone(rooms));
+        return async () => { sub.removed++; };
+      }
       connection.subs.push(sub);
       if (connection.refuse) throw Object.assign(Error('refused'), { code: connection.refuse });
       return async () => { sub.removed++; };
@@ -103,6 +110,7 @@ async function mount({ rooms = ROOMS, config = {}, secure = true, open = true } 
   talk.setPointerCapture = () => {};
   return {
     card, $, talk, hass, connection, listeners, microphone,
+    update: () => connection.lists.at(-1)?.callback(structuredClone(rooms)),
     press: async () => { talk.fire('pointerdown', { button: 0, pointerId: 1, preventDefault() {} }); await tick(); },
     letGo: async (name = 'pointerup') => { talk.fire(name); await tick(); },
     speak: (samples = 4096) => contexts.at(-1).processor.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(samples).fill(0.5) } }),
@@ -169,7 +177,7 @@ test('a hold sends the selected rooms, then buffered speech once the server is r
   await page.end({ k: 'played' });
   assert.equal(page.connection.subs[0].removed, 1);
   assert.equal(page.talk.textContent, M.idle);
-  assert.equal(page.hass.reads, 2);
+  assert.equal(page.hass.reads, 0);
 });
 
 test('a let-go before the server is ready still delivers the words, at most the last three seconds', async () => {
@@ -245,8 +253,8 @@ test('a lost connection, a refused start and a refused microphone each close eve
   assert.ok(lost.microphone.track.stopped && contexts[0].closed);
   assert.equal(lost.connection.subs[0].removed, 1);
   assert.equal(lost.$('status').textContent, M.connectionLost);
-  lost.listeners.ready();
-  assert.equal(lost.hass.reads, 3);
+  lost.listeners.ready?.();
+  assert.equal(lost.hass.reads, 0);
 
   const refused = await mount();
   refused.connection.refuse = true;
@@ -333,9 +341,13 @@ test('while speaking, the chips show where the broadcast is going and cannot be 
   page.speak();
   await tick();
   chips[1].fire('click');
-  // Landing drops and the list is read again mid-broadcast: it is still being spoken to.
+  // Two lists arrive during the hold. Only the last should take effect, after release.
+  rooms[2].available = true;
+  page.update();
+  rooms[2].available = false;
   rooms[1].available = false;
-  await page.listeners.ready();
+  page.update();
+  assert.equal(page.tiles()[1][1], '1 panel');
   const during = page.$('areas').children;
   assert.deepEqual(during.map(chip => [chip.getAttribute('aria-pressed'), chip.disabled]), [['true', true], ['true', true], ['false', true]]);
   assert.deepEqual(page.connection.subs[0].message.rooms, ['k', 'l']);
@@ -351,7 +363,7 @@ test('a room that comes back is offered after a press that found none, and when 
   await page.press();
   assert.equal(page.$('status').textContent, `Kitchen, Landing: ${M.resultOffline}`, 'there is nothing to choose');
   rooms[0].available = true;
-  await page.press();
+  page.update();
   assert.deepEqual(pressed(), ['true', 'false']);
   assert.equal(page.$('status').textContent, '');
   assert.equal(page.microphone.asked, 0);
@@ -360,10 +372,11 @@ test('a room that comes back is offered after a press that found none, and when 
   assert.deepEqual(page.connection.subs[0].message.rooms, ['k']);
   await page.end({ k: 'played' });
   rooms[1].available = true;
-  const reads = page.hass.reads;
+  page.update();
   document.dispatchEvent(new Event('visibilitychange'));
   await tick();
-  assert.equal(page.hass.reads, reads + 1);
+  assert.equal(page.hass.reads, 0);
+  assert.equal(page.connection.lists.length, 1);
   assert.deepEqual(pressed(), ['true', 'true']);
 });
 
@@ -765,8 +778,8 @@ test('a panel that was offline at the press still counts as missed once it is ba
   const page = await mount(home);
   await page.press();
   page.speak();
-  // The card reads the list again when a broadcast ends, and by then the panel has returned.
   home.rooms[1].available = true;
+  page.update();
   await page.end({ h: 'played', x: 'played', b: 'played' }, ['h', 'x', 'b']);
   assert.deepEqual(page.tiles(), [['Bedroom', 'Door: Offline'], ['Hall', 'Played'], ['Loose', 'Played']]);
   await page.press();
@@ -783,11 +796,10 @@ test('an area whose panels change after a broadcast claims no result; the others
   page.speak();
   await page.end({ d: 'played', b: 'played', x: 'played' }, ['d', 'b', 'x']);
   assert.deepEqual(page.tiles(), [['Bedroom', 'Played'], ['Hall', '1 panel'], ['Loose', 'Played']]);
-  // The card reads the list again when its connection comes back.
   const move = async (d, h) => {
     home.rooms[1].area = d;
     home.rooms[0].area = h;
-    page.listeners.ready();
+    page.update();
     await tick();
   };
   await move(HALL, HALL);
@@ -799,15 +811,104 @@ test('an area whose panels change after a broadcast claims no result; the others
   assert.deepEqual(page.tiles(), [['Bedroom', '2 panels'], ['Hall', '1 panel'], ['Loose', 'Played']], 'as many panels as before, but not the same ones');
 });
 
+test('a returning panel is offered and hears the next broadcast on an open card', async () => {
+  const rooms = structuredClone(ROOMS);
+  rooms[1].available = false;
+  const page = await mount({ rooms });
+  const landing = () => [page.tiles()[1][1], page.$('areas').children[1].disabled];
+  assert.deepEqual(landing(), ['Offline', true]);
+  rooms[1].available = true;
+  page.update();
+  assert.deepEqual(landing(), ['1 panel', false]);
+  await page.press();
+  page.speak();
+  const spokenTo = page.connection.subs[0].message.rooms;
+  page.ready();
+  await page.letGo();
+  await page.end(Object.fromEntries(spokenTo.map(id => [id, 'played'])), spokenTo);
+  assert.deepEqual(spokenTo, ['k', 'l']);
+  assert.equal(page.tiles()[1][1], 'Played');
+});
+
+test('a panel moving into the only chosen area appears without a page event', async () => {
+  const rooms = [{ id: 'h', name: 'Hall', available: true, area: HALL }];
+  const page = await mount({ rooms, config: { areas: ['bed'] } });
+  assert.deepEqual(page.tiles(), []);
+  rooms[0].area = BED;
+  page.update();
+  assert.deepEqual(page.tiles(), [['Bedroom', '1 panel']]);
+});
+
+test('the room list follows reconnects and a subscription ended by Core, until the card leaves', async () => {
+  const rooms = structuredClone(ROOMS);
+  const page = await mount({ rooms });
+  const { lists } = page.connection;
+  page.card.hass = { ...page.hass };
+  assert.equal(lists.length, 1);
+  page.listeners.disconnected();
+  rooms.pop();
+  page.listeners.ready?.();
+  await tick();
+  assert.equal(lists.length, 2);
+  assert.equal(lists[0].options.resubscribe, false);
+  assert.equal(page.tiles().length, 2);
+  rooms.pop();
+  lists[1].callback({ kind: 'ended' });
+  await tick();
+  assert.equal(lists.length, 3);
+  assert.equal(page.tiles().length, 1);
+  assert.equal(lists[1].removed, 0);
+  page.card.disconnectedCallback();
+  await tick();
+  assert.equal(lists[2].removed, 1);
+  lists[2].callback({ kind: 'ended' });
+  await tick();
+  assert.equal(lists.length, 3);
+  assert.equal(page.hass.reads, 0);
+});
+
+test('a failed subscription on reconnect drops old rooms and can be retried on a press', async () => {
+  const rooms = structuredClone(ROOMS);
+  const page = await mount({ rooms });
+  page.listeners.disconnected();
+  page.connection.failed = true;
+  page.listeners.ready();
+  await tick();
+  assert.deepEqual(page.tiles(), []);
+  assert.equal(page.$('status').textContent, M.roomsFailed);
+  page.connection.failed = false;
+  rooms.pop();
+  await page.press();
+  assert.equal(page.microphone.asked, 0);
+  assert.equal(page.tiles().length, 2);
+  assert.equal(page.connection.lists.length, 3);
+});
+
+test('before Core restarts the card gets one list, then follows changes after reconnect', async () => {
+  const rooms = structuredClone(ROOMS);
+  const page = await mount({ rooms, legacy: true });
+  assert.equal(page.tiles().length, 3);
+  assert.equal(page.hass.reads, 1);
+  assert.deepEqual(page.connection.lists[0].message, { type: 'panel_assistant/broadcast/rooms', subscribe: true });
+  page.listeners.disconnected();
+  page.connection.legacy = false;
+  page.listeners.ready();
+  await tick();
+  rooms.pop();
+  page.update();
+  assert.equal(page.tiles().length, 2);
+  assert.equal(page.hass.reads, 1);
+});
+
 test('the tiles follow a panel that moves to another area and an area that is renamed', async () => {
   const home = HOME();
   const page = await mount(home);
   home.rooms[2].area = HALL;
-  document.dispatchEvent(new Event('visibilitychange'));
+  page.update();
   await tick();
   assert.deepEqual(page.tiles(), [['Bedroom', '2 panels'], ['Hall', '2 panels']]);
   for (const room of [home.rooms[1], home.rooms[3]]) room.area = { id: 'bed', name: 'Loft' };
-  document.dispatchEvent(new Event('visibilitychange'));
+  page.update();
   await tick();
   assert.deepEqual(page.tiles().map(([name]) => name), ['Hall', 'Loft']);
 });
@@ -867,7 +968,7 @@ test('after a press that found the only area offline, the card says what is true
   const { rooms } = HOME();
   for (const room of rooms) room.available = false;
   const page = await mount({ rooms, config: { compact: true, areas: ['hall'] } });
-  const now = async area => { rooms[0].area = area; page.listeners.ready(); await tick(); return page.$('status').textContent; };
+  const now = async area => { rooms[0].area = area; page.update(); await tick(); return page.$('status').textContent; };
   await page.press();
   assert.equal(page.$('status').textContent, `Hall: ${M.resultOffline}`);
   assert.equal(await now({ ...HALL, name: 'Stairway' }), `Stairway: ${M.resultOffline}`);

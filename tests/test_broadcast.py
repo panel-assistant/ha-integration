@@ -6,6 +6,7 @@ from array import array
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components import frontend
@@ -13,15 +14,20 @@ from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.dispatcher import DATA_DISPATCHER
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import broadcast, voice_stream
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.const import DOMAIN
 
+from .test_native import DESCRIPTORS
 from .test_transport import OTHER_DID, WsClientFactory, _receive, _send
 from .test_transport_commands import Panel as NativePanel
-from .test_transport_commands import native  # noqa: F401  # the fixture
+from .test_transport_commands import (
+    _connect,
+    native,  # noqa: F401  # the fixture
+)
 from .test_voice_stream import (
     CAPABILITY,
     LINGERING,
@@ -376,29 +382,178 @@ async def test_a_held_button_plays_in_the_room_and_every_room_asked_for_gets_a_r
     assert abs(speaker.seconds(0) - _played(1.0)) < 0.05
 
 
-async def test_a_room_says_which_area_its_panel_is_in(
+async def _watch_rooms(client: Any) -> None:
+    reply = await _send(
+        client, {"type": f"{DOMAIN}/broadcast/rooms", "subscribe": True}
+    )
+    assert reply["success"] and reply["result"] is None, reply
+
+
+async def _next_rooms(client: Any) -> dict[str, dict[str, Any]]:
+    message = await _receive(client)
+    assert message["type"] == "event" and message["id"] == 1, message
+    return {room["id"]: room for room in message["event"]}
+
+
+async def test_open_rooms_follow_moves_and_area_changes(
     hass: HomeAssistant,
     native: MockConfigEntry,  # noqa: F811
     hass_ws_client: WsClientFactory,
-    hass_access_token: str,
+    hass_read_only_access_token: str,
 ) -> None:
     study = _absent_panel(hass, "Study")
     devices = dr.async_get(hass)
     device = devices.async_get_or_create(
         config_entry_id=study, identifiers={(DOMAIN, study)}, name="Study panel"
     )
-    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    areas = ar.async_get(hass)
+    upstairs = areas.async_create("Upstairs")
+    downstairs = areas.async_create("Downstairs")
+    await hass.async_block_till_done()
+    card = await hass_ws_client(hass, hass_read_only_access_token)
+    await _watch_rooms(card)
+    assert (await _next_rooms(card))[study]["area"] is None
+    devices.async_update_device(device.id, area_id=upstairs.id)
+    assert (await _next_rooms(card))[study]["area"] == {
+        "id": upstairs.id,
+        "name": "Upstairs",
+    }
+    # An app update must not repeat the list. The next event is the move.
+    devices.async_update_device(device.id, sw_version="2.0.0")
+    await hass.async_block_till_done()
+    devices.async_update_device(device.id, area_id=downstairs.id)
+    devices.async_update_device(device.id, name_by_user="Desk")
+    room = (await _next_rooms(card))[study]
+    assert room["area"] == {"id": downstairs.id, "name": "Downstairs"}
+    assert room["name"] == "Desk"
+    areas.async_update(downstairs.id, name="Ground floor")
+    assert (await _next_rooms(card))[study]["area"] == {
+        "id": downstairs.id,
+        "name": "Ground floor",
+    }
+    areas.async_delete(downstairs.id)
+    assert (await _next_rooms(card))[study]["area"] is None
 
-    async def area() -> dict[str, str] | None:
-        rooms = {room["id"]: room for room in await sender.rooms()}
-        found: dict[str, str] | None = rooms[study]["area"]
-        return found
 
-    assert await area() is None
-    for name in ("Upstairs", "Downstairs"):
-        entry = ar.async_get(hass).async_create(name)
-        devices.async_update_device(device.id, area_id=entry.id)
-        assert await area() == {"id": entry.id, "name": name}
+async def test_open_rooms_follow_panel_entries(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+) -> None:
+    card = await hass_ws_client(hass)
+    await _watch_rooms(card)
+    original = await _next_rooms(card)
+    entries = hass.config_entries
+    # Use Core's add notification without loading a device for the new entry.
+    study = MockConfigEntry(domain=DOMAIN, title="Study", unique_id="study")
+    with patch.object(entries, "async_setup", return_value=True):
+        await entries.async_add(study)
+    assert (await _next_rooms(card))[study.entry_id]["name"] == "Study"
+    entries.async_update_entry(study, title="Library")
+    assert (await _next_rooms(card))[study.entry_id]["name"] == "Library"
+    await entries.async_remove(study.entry_id)
+    assert await _next_rooms(card) == original
+    await entries.async_set_disabled_by(native.entry_id, ConfigEntryDisabler.USER)
+    assert await _next_rooms(card) == {}
+
+
+async def test_open_rooms_follow_sessions_even_without_a_player(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    card = await hass_ws_client(hass)
+    await _watch_rooms(card)
+    offline = await _next_rooms(card)
+    assert native.entry_id in offline
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        channels=[item for item in DESCRIPTORS if item["channel"] != "media"],
+    )
+    assert await _next_rooms(card) == {}
+    await panel.client.close()
+    assert await _next_rooms(card) == offline
+
+
+@LINGERING
+async def test_open_rooms_follow_a_player_ready_after_hello_and_its_return(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> None:
+    card = await hass_ws_client(hass)
+    await _watch_rooms(card)
+    assert (await _next_rooms(card))[native.entry_id]["available"] is False
+    panel, wire, speaker = await _native_voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires, connect=False
+    )
+    # The session and its initial sync have finished before Sendspin starts.
+    await speaker.connect(wire, panel.result[CAPABILITY])
+    await _ready(hass, speaker)
+    assert (await _next_rooms(card))[native.entry_id]["available"] is True
+    await panel.client.close()
+    assert wire.socket is not None
+    await wire.socket.close()
+    assert (await _next_rooms(card))[native.entry_id]["available"] is False
+    _, returning = await _room(hass, hass_ws_client, hass_read_only_access_token, wires)
+    assert (await _next_rooms(card))[native.entry_id]["available"] is True
+
+    # The player can drop while the panel session is still open.
+    server = voice_stream.async_get_voice_stream(hass)
+    assert server is not None
+    client = server.server.get_client(returning.client_id)
+    assert client is not None and client.connection is not None
+    await client.connection.disconnect(retry_connection=False)
+    assert (await _next_rooms(card))[native.entry_id]["available"] is False
+
+
+@LINGERING
+async def test_open_rooms_do_not_offer_a_reset_player_before_its_new_handshake(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> None:
+    panel, speaker = await _room(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    card = await hass_ws_client(hass)
+    await _watch_rooms(card)
+    assert (await _next_rooms(card))[native.entry_id]["available"] is True
+    server = voice_stream.async_get_voice_stream(hass)
+    assert server is not None
+    await server.async_reset(panel.token)
+    # The old player has not yet processed the close.
+    assert not server.ready(speaker.client_id)
+    assert (await _next_rooms(card))[native.entry_id]["available"] is False
+
+
+async def test_ending_rooms_notifies_the_card_and_removes_its_listeners(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+) -> None:
+    card = await hass_ws_client(hass)
+
+    def listeners() -> tuple[dict[Any, int], dict[str, int]]:
+        return hass.bus.async_listeners(), {
+            key: len(targets) for key, targets in hass.data[DATA_DISPATCHER].items()
+        }
+
+    before = listeners()
+    await _watch_rooms(card)
+    await _next_rooms(card)
+    await card.send_json_auto_id({"type": "unsubscribe_events", "subscription": 1})
+    last = await _receive(card)
+    assert (last["id"], last["event"]) == (1, {"kind": "ended"})
+    assert (await _receive(card))["success"]
+    assert listeners() == before
 
 
 @LINGERING
