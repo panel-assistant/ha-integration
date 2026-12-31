@@ -688,7 +688,8 @@ test('the card is defined and listed once however often its file loads, and stay
 
 test('the shipped card carries the shared mark, and not the sheet it comes from', async () => {
   const shipped = await readFile(new URL('../../static/broadcast-card.js', import.meta.url), 'utf8');
-  assert.ok(shipped.includes(JSON.stringify(ICON_SVG).slice(1, 60)));
+  // The bundler may write the mark as a quoted string or as a template, so compare it without the escapes.
+  assert.ok(shipped.replaceAll('\\"', '"').replaceAll('\\n', '\n').includes(ICON_SVG.slice(0, 200)));
   assert.ok(!shipped.includes('.topbar{'), 'a rule only the sidebar uses');
 });
 
