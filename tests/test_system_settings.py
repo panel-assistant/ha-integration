@@ -168,6 +168,9 @@ class Panel:
                 await self._answer(
                     event, self.settings_outcome, {"ok": True, "status": "saved"}
                 )
+            elif event.get("kind") == "manage":
+                # A request these tests do not need: answered, so none waits 10 s.
+                await self._answer(event, "refused", None)
 
     async def request(self, message: dict[str, Any]) -> dict[str, Any]:
         await self.ws.send_json_auto_id(message)

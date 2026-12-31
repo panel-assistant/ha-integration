@@ -105,11 +105,14 @@ async def _push(hass: HomeAssistant, panel: Panel) -> dict[str, Any]:
             return presence
 
 
-async def _settled(hass: HomeAssistant, done: Callable[[], bool]) -> None:
-    """Let background work, including a recorder read, finish (at most 2 s)."""
-    for _ in range(200):
+async def _settled(hass: HomeAssistant, done: Callable[[], bool] | None = None) -> None:
+    """Let background work, including a recorder read, finish.
+
+    At most 2 s for ``done``; without it, 30 rounds, for work that must not come.
+    """
+    for _ in range(200 if done else 30):
         await hass.async_block_till_done()
-        if done():
+        if done and done():
             return
         # A thread's sleep: the frozen clock stops the loop's own.
         await hass.async_add_executor_job(time.sleep, 0.01)
@@ -727,7 +730,7 @@ async def test_a_failed_read_is_retried_and_never_replaces_a_good_result(
     # before it; a panel then gets its sources.
     freezer.tick(timedelta(seconds=17))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     assert presence.stats.recorder_reads == 0
     freezer.tick(timedelta(seconds=4))
     async_fire_time_changed(hass)
@@ -792,7 +795,7 @@ async def test_a_database_still_starting_is_waited_for_not_reported(
     panel = await _connect(
         hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
     )
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     assert presence.stats.failures == 0
     assert presence.stats.recorder_reads == 0
 
@@ -919,7 +922,7 @@ async def test_a_source_back_from_a_restart_is_selected_at_once(
     # so only the sensor's return is left to start another evaluation.
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
 
     hass.states.async_set(MOTION, "off", attributes)
     freezer.tick(timedelta(seconds=3))
@@ -945,7 +948,7 @@ async def test_a_source_back_from_a_restart_is_selected_at_once(
     ]
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     hass.states.async_set(DOOR_MOTION, "off", door)
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
@@ -981,14 +984,14 @@ async def test_an_enabled_sensor_whose_first_state_comes_late_is_sent(
     entities.async_update_entity(DOOR_MOTION, disabled_by=None)
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
 
     hass.states.async_set(
         DOOR_MOTION, "off", {"device_class": "motion", "friendly_name": "Door"}
     )
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     sent: list[list[tuple[str, bool]]] = []
     # This read is always answered, so a push that never came cannot hang here.
     while (await _read(panel, kind="time")) and _queued(panel):

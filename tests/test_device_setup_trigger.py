@@ -525,7 +525,9 @@ async def test_a_panel_never_ready_gets_one_repair_after_the_bounded_wait(
 async def test_an_update_asking_while_a_pass_runs_gets_a_pass_of_its_own(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 0)
     _prepare(panel, "no_record")
     (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
     panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)

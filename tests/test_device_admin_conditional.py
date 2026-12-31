@@ -623,6 +623,7 @@ async def test_stale_cached_catalog_behind_recorded_inventory_keeps_admin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Stale cached brightness-zero at rev 7 behind inventory rev 8 keeps admin."""
+    from custom_components.panel_assistant import transport_sessions
     from custom_components.panel_assistant.profile_library import _profile
     from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
@@ -733,6 +734,8 @@ async def test_stale_cached_catalog_behind_recorded_inventory_keeps_admin(
         panel.state.health = replace(panel.state.health, setup_complete=True)
         (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
         (panel.directory / "admin").touch()
+        # This panel leaves the status read unanswered; do not wait its full 10 s.
+        monkeypatch.setattr(transport_sessions, "MANAGE_TIMEOUT", 0.2)
         result = await device_setup.async_attempt(
             hass, entry, entry.runtime_data.coordinator, refresh=True
         )

@@ -54,6 +54,7 @@ from custom_components.panel_assistant.runtime import DATA_REMOVED_PANELS
 from . import config_flow_helpers, test_native
 from .config_flow_helpers import _connect_found, _start_step, _zeroconf_info
 from .test_availability import _health_by_host
+from .test_local_account import _core_saves_soon as _core_saves_soon
 from .test_local_account_transport import (
     STORED,
     _exchange,

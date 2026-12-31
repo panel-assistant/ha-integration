@@ -648,6 +648,9 @@ async def test_a_silent_managed_panel_whose_address_is_another_panel(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The address is read because the session did not answer, and left out."""
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT", 0.05
+    )
     answering = {STUDY_FORWARD: STUDY_HEALTH, LOUNGE: HEALTH}
     with _http_health(answering):
         study_entry, lounge = await _study_and_lounge(
@@ -661,12 +664,7 @@ async def test_a_silent_managed_panel_whose_address_is_another_panel(
         )
         assert await _study_pushes(hass, lounge, "Hall") == []
         answering[STUDY_FORWARD] = HEALTH
-        with monkeypatch.context() as patched:
-            patched.setattr(
-                "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT",
-                0.05,
-            )
-            await study_entry.runtime_data.coordinator.async_refresh()
+        await study_entry.runtime_data.coordinator.async_refresh()
         assert await _study_pushes(hass, lounge, "Porch") == [
             ([GLOBAL_REPORTED], LISTENER_PORT)
         ]

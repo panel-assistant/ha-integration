@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
+import bleak_retry_connector
 import pytest
 from bleak.exc import BleakError
 from bleak_retry_connector import establish_connection
@@ -208,6 +209,14 @@ async def _panel(
         yield panel
     finally:
         panel.stop()
+
+
+@pytest.fixture(autouse=True)
+def _connect_again_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """After a failed attempt the library waits up to 4 s before it goes on."""
+    monkeypatch.setattr(
+        bleak_retry_connector, "calculate_backoff_time", lambda _error: 0
+    )
 
 
 async def _until(true: Callable[[], bool]) -> None:

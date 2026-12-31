@@ -63,6 +63,20 @@ async def _serve_panel(peer: HandoverPeer, received: list[list[str]]) -> None:
             )
 
 
+async def _receives(
+    serving: asyncio.Task[None], received: list[list[str]], wanted: list[str]
+) -> None:
+    """The panel takes on ``wanted`` within 3 s, and nothing else after it."""
+    for _ in range(300):
+        if received[-1:] == [wanted] or serving.done():
+            break
+        await asyncio.wait([serving], timeout=0.01)
+    await asyncio.wait([serving], timeout=0.3)
+    if serving.done():
+        serving.result()  # The panel must have stayed connected and answering.
+    assert received[-1:] == [wanted]
+
+
 @pytest.mark.parametrize(
     ("off", "authority", "reconnects", "browser_closes"),
     [
@@ -157,11 +171,7 @@ async def test_failed_off_leaves_a_filtering_panel_receiving_new_pins(
         assert pinned["success"], pinned
         await peer.hass.async_block_till_done()
         clock.advance(1200)
-        await asyncio.wait([serving], timeout=3)
-        if serving.done():
-            serving.result()  # The panel must have stayed connected and answering.
-
-        assert received[-1:] == [sorted((*_BASELINE, _PIN))]
+        await _receives(serving, received, sorted((*_BASELINE, _PIN)))
     finally:
         if serving is not None:
             serving.cancel()
@@ -230,10 +240,7 @@ async def test_a_late_answer_brings_the_pins_saved_after_a_failed_off(
     try:
         await peer.hass.async_block_till_done()
         clock.advance(1200)
-        await asyncio.wait([serving], timeout=3)
-        if serving.done():
-            serving.result()
-        assert received[-1:] == [sorted((*held, _PIN))]
+        await _receives(serving, received, sorted((*held, _PIN)))
     finally:
         serving.cancel()
         await asyncio.gather(serving, return_exceptions=True)

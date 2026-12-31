@@ -258,7 +258,7 @@ async def test_a_change_is_pushed_and_an_unknown_command_stops_pushes(
     # Let the registry changes of the panel's own hello settle first.
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
 
     # The lamp comes back: available now, re-sent after the quiet period.
     hass.states.async_set(LAMP, "off", {"friendly_name": "Kitchen lamp"})
@@ -320,7 +320,7 @@ async def test_chosen_lights_name_the_missing_and_null_stops(
     hass.states.async_set(LAMP, "off", {"friendly_name": "Kitchen lamp"})
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
     await _command(panel, type="panel_assistant/ha_read", kind="light_sources")
     assert not [
         message
@@ -459,7 +459,7 @@ async def _quiet(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     """Past the registry's quiet period, with its work done."""
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
-    await _settled(hass, lambda: False)
+    await _settled(hass)
 
 
 async def test_an_area_light_whose_first_state_comes_late_is_sent(

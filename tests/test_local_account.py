@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from homeassistant import config_entries
 from homeassistant.auth import auth_manager_from_config
+from homeassistant.auth.auth_store import AuthStore
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
@@ -34,6 +36,13 @@ _STORAGE_KEY = "panel_assistant.local_account"
 def hass_storage() -> dict[str, Any]:
     """Use Core's real stores under this test's temporary config directory."""
     return {}
+
+
+@pytest.fixture(autouse=True)
+def _core_saves_soon(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Core saves sign-ins and entries 0.1 s after a change here, instead of 1 s."""
+    monkeypatch.setattr(AuthStore._async_schedule_save, "__defaults__", (0.1,))
+    monkeypatch.setattr(config_entries, "SAVE_DELAY", 0.1)
 
 
 def _fresh_entry(hass: HomeAssistant) -> MockConfigEntry:

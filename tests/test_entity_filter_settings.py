@@ -7,7 +7,11 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.panel_assistant import entity_filter_delivery as delivery
-from custom_components.panel_assistant import transport_sessions, ui_relay
+from custom_components.panel_assistant import (
+    entity_filter_handover,
+    transport_sessions,
+    ui_relay,
+)
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
@@ -261,6 +265,8 @@ async def test_browser_close_during_release_prevents_settings_enqueue(
     )
     await _offer(peer, ("light.first", "light.second"))
     monkeypatch.setattr(delivery, "COMMAND_TIMEOUT", 10)
+    # The panel leaves the last read unanswered; its wait ends well before 20 s.
+    monkeypatch.setattr(entity_filter_handover, "COLLECTION_TIMEOUT", 0.5)
     changing = _settings(peer, browser, False)
     release = await _request(peer, "entity_filter.release")
     await browser.close()
