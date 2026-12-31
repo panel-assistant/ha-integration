@@ -138,6 +138,7 @@ from .install_receipt import (
 from .install_renderer import InstallPanel
 from .local_account import async_local_accounts
 from .options_flow import HaPaneldOptionsFlow
+from .panel_names import panel_display_name
 from .provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -1815,7 +1816,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._pending_reinstall_entry is not None:
             # Say which entry the panel rejoins; a fresh address keeps its text.
             step_id = step_id.replace("confirm_install_", "confirm_reinstall_")
-            placeholders["entry_title"] = self._pending_reinstall_entry.title
+            placeholders["entry_title"] = panel_display_name(
+                self.hass, self._pending_reinstall_entry
+            )
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({}),
