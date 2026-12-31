@@ -88,13 +88,17 @@ def webview_unachievable(status: WebViewStatus | None) -> bool:
     """The panel finally refused the update its WebView needs for the dashboard.
 
     An update still to run, or one a Retry can finish, does not count, and
-    neither does a WebView that shows the dashboard without it.
+    neither does a WebView that shows the dashboard without it. While that is
+    unread, the panel keeps whichever engine it runs.
     """
     return (
         status is not None
         and status.refused
         and status.reason not in WEBVIEW_ACHIEVED
-        and status.too_old
+        and (
+            status.shows_dashboard is False
+            or (status.shows_dashboard is None and status.renderer_engine == GECKO)
+        )
     )
 
 
@@ -121,23 +125,20 @@ def choose_renderer(
     """
     if preference != AUTOMATIC and preference not in order:
         return RendererChoice(order, preference, (), "outside_profile")
-    if preference == WEBVIEW and not (
-        status and status.renderer_engine == GECKO and status.too_old
-    ):
-        # The panel has its WebView, whatever update of it was refused. Only one
-        # that would lose the engine showing its dashboard waits for the owner.
-        return RendererChoice(order, WEBVIEW)
     if status and status.renderer_engine == GECKO:
         if not installing:
             gecko_reason = None
         if (
             preference == AUTOMATIC
             and GECKO in order
-            and (gecko_reason is None or status.too_old)
+            and (gecko_reason is None or not status.shows_dashboard)
         ):
             # The panel stays on its own engine. A build it cannot take now waits,
             # unless its WebView shows the dashboard just as well.
             preference = GECKO
+    elif preference == WEBVIEW:
+        # The panel has its WebView, whatever update of it was refused.
+        return RendererChoice(order, WEBVIEW)
     passed_over: list[tuple[str, str]] = []
     for renderer in order if preference == AUTOMATIC else (preference,):
         cause = _passed_over(renderer, status, gecko_reason)

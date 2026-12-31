@@ -7,7 +7,7 @@ import math
 import re
 import unicodedata
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from .client_errors import InvalidResponseError
@@ -741,6 +741,9 @@ def parse_status_response(body: str) -> PanelStatus:
         parsed.get("device_setup")
     )
 
+    renderer = _sanitize_component(
+        parsed, "renderer", _RENDERER_FIELDS, frozenset({"mode", "state"})
+    )
     return PanelStatus(
         warning_count=warning_count,
         capability_count=capability_count,
@@ -769,9 +772,7 @@ def parse_status_response(body: str) -> PanelStatus:
             parsed, "storage_health", _STORAGE_FIELDS, frozenset({"state"})
         ),
         storage_usage=parse_storage_usage(parsed.get("storage_usage")),
-        renderer=_sanitize_component(
-            parsed, "renderer", _RENDERER_FIELDS, frozenset({"mode", "state"})
-        ),
+        renderer=renderer,
         home_ui=_sanitize_component(
             parsed,
             "home_ui",
@@ -797,7 +798,11 @@ def parse_status_response(body: str) -> PanelStatus:
         proximity=_sanitize_component(
             parsed, "proximity", _PROXIMITY_FIELDS, frozenset({"state"})
         ),
-        webview=parse_webview(parsed["webview"])
+        webview=replace(
+            parse_webview(parsed["webview"]),
+            bridge_unavailable=renderer is not None
+            and renderer.get("outcome") == "bridge_unavailable",
+        )
         if parsed.get("webview") is not None
         else None,
     )

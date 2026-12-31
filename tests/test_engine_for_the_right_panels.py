@@ -7,6 +7,7 @@ only in its storage check.
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from hashlib import sha256
 from typing import Any
@@ -17,6 +18,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.panel_assistant.renderer_preference import (
     set_renderer_preference,
 )
+from custom_components.panel_assistant.status import parse_status_response
 
 from .test_feed_update import _feed_data
 from .test_offer_follows_inputs import (  # noqa: F401 - panels is a fixture
@@ -204,10 +206,14 @@ async def test_a_panel_on_its_own_engine_stays_on_it(
 
 @pytest.mark.parametrize(
     ("engine_version", "offered", "blocked"),
-    [(OLD, None, "insufficient_storage"), (GOOD, ORDINARY, None)],
+    [
+        (OLD, None, "insufficient_storage"),
+        (None, None, "insufficient_storage"),
+        (GOOD, ORDINARY, None),
+    ],
 )
 async def test_a_panel_without_room_for_its_own_engine_never_loses_its_dashboard(
-    on_1_0: Panels, engine_version: str, offered: Any, blocked: str | None
+    on_1_0: Panels, engine_version: str | None, offered: Any, blocked: str | None
 ) -> None:
     """Its update waits for room, unless its WebView shows the dashboard too."""
     webview = _refusing_webview(engine_version, renderer_engine="gecko")
@@ -239,6 +245,50 @@ async def test_the_offer_holds_while_a_restarted_app_has_not_measured_its_storag
     assert on_1_0.offered() == ORDINARY
     await on_1_0.panel_reports(storage_usage=None)
     assert on_1_0.offered() == ORDINARY
+
+
+@pytest.mark.parametrize(
+    ("free", "expected"), [(ROOM, OWN_ENGINE), (ROOM - 1, ORDINARY)]
+)
+async def test_an_app_that_reports_no_limit_is_judged_by_the_same_rule(
+    on_1_0: Panels, free: int, expected: Any
+) -> None:
+    """As 1.1.0-rc1 does, and a later app while an install runs."""
+    await _runs(on_1_0, "1.1.0-rc1", 93000, storage_usage=_storage(free))
+    assert on_1_0.offered() == expected
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected"),
+    [("bridge_unavailable", OWN_ENGINE), ("transport_failed", ORDINARY)],
+)
+async def test_a_panel_without_a_working_webview_gets_its_own_engine(
+    on_1_0: Panels, outcome: str, expected: Any
+) -> None:
+    """Its version can never be read; the app says that no dashboard can open."""
+    status = parse_status_response(
+        json.dumps(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "renderer": {"mode": "builtin", "state": "blocked", "outcome": outcome},
+                "webview": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "reason": "different_provider",
+                    "profile_id": "nspanel-pro",
+                    "android_sdk": 30,
+                    "supported_abis": ["armeabi-v7a"],
+                    "provider": {"package": None, "engine_version": None},
+                    "candidate": None,
+                    "transaction": None,
+                },
+            }
+        )
+    )
+    await on_1_0.panel_reports(webview=status.webview)
+    assert on_1_0.offered() == expected
 
 
 async def test_the_owners_webview_is_respected_on_a_1_0_app(

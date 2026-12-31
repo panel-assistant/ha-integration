@@ -250,6 +250,8 @@ class WebViewStatus:
     renderer_version: str | None = None
     # Bounded rollback ownership record projected by the panel app (schema v1).
     ownership: dict[str, Any] | None = None
+    # The app found that its WebView is missing, or cannot open any dashboard.
+    bridge_unavailable: bool = False
 
     @property
     def dashboard_engine(self) -> tuple[str, str | None]:
@@ -263,14 +265,16 @@ class WebViewStatus:
         return "chromium", self.provider_engine_version
 
     @property
-    def too_old(self) -> bool:
-        """The WebView cannot show the dashboard. An unread version is not too old.
+    def shows_dashboard(self) -> bool | None:
+        """Whether the WebView can show the dashboard; None while that is unread.
 
         Only the engine's own version counts: a replaced WebView can carry the
         package version of the one before.
         """
+        if self.bridge_unavailable:
+            return False
         major = parse_chromium_major(self.provider_engine_version)
-        return major is not None and major < _MIN_DASHBOARD_CHROMIUM
+        return None if major is None else major >= _MIN_DASHBOARD_CHROMIUM
 
     @property
     def refused(self) -> bool:

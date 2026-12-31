@@ -128,6 +128,8 @@ class Panel:
     reason: str = "signer_mismatch"
     space: int = 4 * SIZE
     webview_version: str = "83.0.4103.120"
+    # A replaced WebView can keep the package version of the one before.
+    package_version: str | None = None
     # Reads of the WebView before its engine says its version.
     engine_silent_reads: int = 0
     engine: str | None = None
@@ -152,7 +154,7 @@ class Panel:
             "android_sdk": 27,
             "provider": {
                 "package": "com.android.webview",
-                "version_name": self.webview_version,
+                "version_name": self.package_version or self.webview_version,
                 "engine_version": None if silent else self.webview_version,
                 "signer_sha256": [STOCK_SIGNER],
             },
@@ -324,7 +326,11 @@ async def test_a_refused_webview_gets_the_bundled_engine_and_finishes_setup(
         {"reason": "current"},
         {"webview_version": GOOD_WEBVIEW},
         {"webview_version": GOOD_WEBVIEW, "reason": "insufficient_storage"},
-        {"webview_version": GOOD_WEBVIEW, "engine_silent_reads": 2},
+        {
+            "webview_version": GOOD_WEBVIEW,
+            "package_version": "83.0.4103.120",
+            "engine_silent_reads": 2,
+        },
         {"space": 2 * SIZE - 1},
     ],
     ids=[

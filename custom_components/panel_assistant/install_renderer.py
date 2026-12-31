@@ -43,15 +43,19 @@ class InstallPanel:
             profile_id = "amazon-fire-hd-10-trona"
         entry_id = self.entry.entry_id if self.entry else None
         order = resolve_renderers(hass, entry_id, profile_id)
+        preference = renderer_preference(self.entry) if self.entry else AUTOMATIC
         selected, choice = select_renderer_build(
             release,
             order,
             status=webview,
-            preference=renderer_preference(self.entry) if self.entry else AUTOMATIC,
+            preference=preference,
             abis=self.abis,
             sdk=self.sdk,
             available_bytes=self.available_bytes,
         )
+        if selected is None and preference == AUTOMATIC:
+            # An update can wait for room. An install its owner asked for goes on.
+            return release
         if selected is None:
             raise ReleaseResolutionError(choice.blocked_reason)
         return selected

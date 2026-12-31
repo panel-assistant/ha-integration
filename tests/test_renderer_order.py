@@ -34,7 +34,7 @@ def _webview(
     renderer: dict[str, Any] | None = None,
     transaction: dict[str, Any] | None = None,
     profile_id: str | None = None,
-    engine_version: str = "83.0.4103.120",
+    engine_version: str | None = "83.0.4103.120",
 ) -> Any:
     """A panel's WebView, too old for the dashboard unless a newer one is named."""
     return parse_webview(

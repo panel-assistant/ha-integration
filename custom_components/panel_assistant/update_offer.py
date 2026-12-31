@@ -48,9 +48,10 @@ if TYPE_CHECKING:
 # Older panels cannot use this route to receive an authenticated replacement.
 _FIRST_LAN_UPDATE_VERSION = "0.8.6"
 
-# What Android wants room for while a panel installs an app update, by the app's
-# own rule (AppUpdateRoom.kt) for the route that needs the most: the upload, the
-# root helper's copy and Android's, then one more APK and its libraries.
+# What Android wants room for while a panel installs an app update, when its app
+# reports no limit: the app's own rule (AppUpdateRoom.kt) for the route that needs
+# the most. The upload, the root helper's copy and Android's, then one more APK
+# and its libraries.
 _INSTALL_COPIES = 5
 
 # HA's versionless install service runs under the caller's context. Carry the
@@ -104,11 +105,10 @@ class UpdateOffer:
         )
         entry = coordinator.hass.config_entries.async_get_entry(self._entry_id)
         storage = coordinator.reported_storage_usage if build.variants else None
-        if storage is not None:
-            available, limit = storage.available_bytes, storage.max_app_update_bytes
-        else:
-            available = coordinator.reported_update_room if build.variants else None
-            limit = available and available // _INSTALL_COPIES
+        room = coordinator.reported_update_room if build.variants else None
+        limit = storage.max_app_update_bytes if storage else None
+        if limit is None and room is not None:
+            limit = room // _INSTALL_COPIES
         abis = webview.supported_abis if webview else ()
         # ADB preflight admits only the primary ABI. The native installer can
         # choose any supported ABI in Android preference order.
@@ -121,7 +121,7 @@ class UpdateOffer:
             preference=renderer_preference(entry) if entry else AUTOMATIC,
             abis=abis,
             sdk=webview.android_sdk if webview else None,
-            available_bytes=available,
+            available_bytes=storage.available_bytes if storage else room,
             max_update_bytes=limit,
             staged_sha256=staged_sha256,
         )

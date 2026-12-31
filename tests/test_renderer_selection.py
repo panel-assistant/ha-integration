@@ -118,10 +118,14 @@ def test_choosing_webview_keeps_the_ordinary_app_and_its_updates(
 
 @pytest.mark.parametrize(
     ("engine_version", "blocked"),
-    [("83.0.4103.120", "signer_mismatch"), ("141.0.7390.122", None)],
+    [
+        ("83.0.4103.120", "signer_mismatch"),
+        (None, "signer_mismatch"),
+        ("141.0.7390.122", None),
+    ],
 )
 def test_choosing_webview_never_takes_away_the_only_engine_that_works(
-    engine_version: str, blocked: str | None
+    engine_version: str | None, blocked: str | None
 ) -> None:
     build = _download_build()
     selected, choice = select_renderer_build(
