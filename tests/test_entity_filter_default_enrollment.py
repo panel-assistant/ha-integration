@@ -515,6 +515,42 @@ async def test_a_fresh_panel_is_served_its_first_set_without_enrolment(
     assert [seed["entry_id"] for seed in document["seeded"]] == [entry.entry_id]
 
 
+@pytest.mark.parametrize("yaml", [None], indirect=True)
+async def test_live_grant_waits_for_a_complete_first_set_on_the_same_session(
+    hass: HomeAssistant,
+    ready: None,
+    entry: Any,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    runtime_owner: Any,
+) -> None:
+    """An accepted grant cannot turn a generated dashboard into a safe first list."""
+    _, clock = runtime_owner
+    await _save(hass, {"strategy": {"type": "areas"}})
+    await _settle(hass)
+    peer = await _panel(
+        hass, entry, hass_ws_client, hass_read_only_access_token, _OFFERS
+    )
+    assert "entity_filter" in peer.panel.result["capabilities"]
+    _configure_first_set(peer, "held")
+    peer.first_set = True
+    session = async_get_sessions(hass).get(entry.entry_id)
+    assert session is not None and "entity_filter" in session.capabilities
+    assert (await _drive(peer, clock=clock))[id(peer)] == []
+    await _quiet(peer.panel.client)
+    document = await peer.service.async_get_document("lovelace")
+    assert document["seeded"] == []
+    assert [row["type"] for row in document["findings"]] == ["runtime_coverage"]
+
+    # Save an explicit list of entities without a new hello or grant.
+    await _save(hass, _unicode_config())
+    offers = (await _drive(peer, expect_offer=peer))[id(peer)]
+    wanted = ("light.first", _ORPHAN)
+    assert [offer["entity_ids"] for offer in offers] == [list(wanted)]
+    assert offers[0]["hash"] == filter_hash(wanted)
+    assert async_get_sessions(hass).get(entry.entry_id) is session
+
+
 async def test_a_local_exclusion_of_a_shown_entity_is_served_until_activated(
     hass: HomeAssistant,
     ready: None,
