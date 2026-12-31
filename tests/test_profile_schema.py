@@ -179,6 +179,11 @@ def test_supplied_profile_fits_the_schema(name: str) -> None:
         (("hardware", "screen_off"), "magic", "unknown value 'magic'"),
         (("hardware", "relay_count"), 17, "17 is out of range"),
         (("hardware", "camera"), "yes", "$.hardware.camera: expected boolean"),
+        (
+            ("hardware", "camera_own_light"),
+            "yes",
+            "$.hardware.camera_own_light: expected boolean",
+        ),
         (("platform", "vendor_mdns"), ["Vendor"], "'Vendor' has the wrong form"),
         (("platform", "vendor_mdns"), ["a._b._tcp"] * 9, "too many entries"),
         (("match", "any"), {"priority": 1, "all": []}, "$.match.any: expected a list"),

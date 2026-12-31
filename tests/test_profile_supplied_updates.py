@@ -858,7 +858,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
                     **HELLO,
                     "app": {
                         **HELLO["app"],
-                        "version": "1.1.0-rc1",
+                        "version": "1.1.0-rc2",
                         "version_code": 93280,
                     },
                     "managed_profiles": {"version": 1},

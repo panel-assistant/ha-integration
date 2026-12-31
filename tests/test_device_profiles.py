@@ -1339,7 +1339,7 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     )
     current = {
         "ref": supplied_ref,
-        "content_version": "1.0.4",
+        "content_version": "1.0.5",
         "origin": "bundled",
         "compatible": True,
         "matches_this_device": True,
@@ -1353,7 +1353,7 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     }
     newer = {
         **current,
-        "content_version": "1.0.5",
+        "content_version": "1.0.6",
         "ref": {**supplied_ref, "revision": "4" * 64},
     }
     bundled = [current]

@@ -42,7 +42,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "9cbd812ab15ff777dfecf8ef63ae350f58445cf08a353f8b58575f76f9b721e2"
     ),
     "meta-portal-10-gen2.yaml": (
-        "2927dfce784b9beb9ed30a9b82338297b648a7d73bcd4a0326d137941f52cd33"
+        "2f5ebd8765551e211f5e1e6aecd20003f585ee43413f87f0f2c58491d07de746"
     ),
     "meta-portal-go.yaml": (
         "414a13248292791f32e257ab442e6d5240c54ea4820f184154ecbc24e5a34e54"
