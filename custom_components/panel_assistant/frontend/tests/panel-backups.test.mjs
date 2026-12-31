@@ -112,7 +112,10 @@ test('a restore previews what the panel would change, and only a confirmation ap
   assert.deepEqual(hass.ws[1], { type: 'panel_assistant/panel_backups/restore', entry_id: 'one', source_entry_id: 'one', snapshot_id: 's1', dry_run: false });
   const done = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(done.getAttribute('data-phase'), 'started');
-  assert.ok(texts(done).includes(formatFrontendMessage(M.restoreStarted, { panel: EVIL })));
+  // After an app restart or a timeout the panel's reply has no final outcome.
+  const check = formatFrontendMessage('The restore started, but the result is unknown. Check the settings on {panel} before trying again.', { panel: EVIL });
+  assert.ok(texts(done).includes(check), texts(done).join(' '));
+  assert.ok($('#pb-live').textContent.includes(check));
   for (const tab of ['logs', 'backups']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
   assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-phase')), 'and the outcome is gone on the next visit');
 });

@@ -1027,7 +1027,7 @@
     "close": "Close",
     "restoring": "Backing up {panel}, then restoring…",
     "restoreUnknown": "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
-    "restoreStarted": "{panel} is restoring the backup now.",
+    "restoreStarted": "The restore started, but the result is unknown. Check the settings on {panel} before trying again.",
     "restoreDone": "{panel} was restored.",
     "restorePartial": "{panel} was partly restored.",
     "restoreNotRestored": "{panel} was not restored.",

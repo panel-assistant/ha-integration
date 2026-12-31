@@ -718,7 +718,7 @@ async def test_a_restore_that_did_not_finish_well_is_told_apart_from_a_good_one(
 
 
 @pytest.mark.parametrize(
-    "mode", ["timeout", "unrelated", "unknown", "reconnect", "replacement"]
+    "mode", ["timeout", "unrelated", "unknown", "reconnect", "restart", "replacement"]
 )
 async def test_only_the_same_panel_can_report_the_restore_result(
     hass: HomeAssistant, restorable: Any, monkeypatch: pytest.MonkeyPatch, mode: str
@@ -745,13 +745,14 @@ async def test_only_the_same_panel_can_report_the_restore_result(
         }
 
     monkeypatch.setattr(panel_backup_ws, "_RESTORE_POLL_SECONDS", 0.01)
+    disconnect = mode in ("reconnect", "restart", "replacement")
     if mode == "timeout":
         monkeypatch.setattr(panel_backup_ws, "BACKUP_TIMEOUT_SECONDS", 0.1)
     async with asyncio.timeout(10):
-        if mode in ("reconnect", "replacement"):
+        if disconnect:
             reading, _ = panel.pause("install.status")
         pending = asyncio.create_task(restorable.restore())
-        if mode in ("reconnect", "replacement"):
+        if disconnect:
             await reading.wait()
             assert panel_operation_active(hass, entry.entry_id)
             await panel.close()
@@ -759,9 +760,10 @@ async def test_only_the_same_panel_can_report_the_restore_result(
                 assert adopt_moved_identity(hass, entry, OTHER_DID, reload=False)
                 monkeypatch.setitem(HELLO, "did", OTHER_DID)
             again = await restorable.connect()
-            again.install = _finished_restore("partial")
+            if mode != "restart":  # An app restart clears the in-memory result.
+                again.install = _finished_restore("partial")
         reply = await pending
-        if mode in ("reconnect", "replacement"):
+        if disconnect:
             assert "restore" not in again.ops
     assert panel.ops.count("restore") == 1
     assert not panel_operation_active(hass, entry.entry_id)
