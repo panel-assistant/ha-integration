@@ -326,6 +326,37 @@ async def test_a_registry_change_reads_only_the_new_sensor(
     assert presence.stats.last_read["entities"] == 1
 
 
+async def test_moving_the_panel_sends_the_new_areas_sources_on_the_same_session(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    """Auto sleep follows the panel's device: its request names no Area."""
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    hall = _hall(hass)
+    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, hall, "door"))
+    hass.states.async_set(DOOR_MOTION, "off", {"device_class": "motion"})
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    )
+    assert (await _push(hass, panel))["area"]["name"] == "Kitchen"
+
+    await panel.client.send_json_auto_id(
+        {"type": "panel_assistant/area", "session": panel.token, "area_id": hall}
+    )
+    while (answer := await _receive(panel.client))["type"] != "result":
+        _queued(panel).append(answer)
+    assert answer["success"], answer
+
+    freezer.tick(timedelta(seconds=3))
+    moved = await _push(hass, panel)
+    assert moved["area"] == {"id": hall, "name": "Hall"}
+    assert [source["entity_id"] for source in moved["sources"]] == [DOOR_MOTION]
+
+
 def _child_device(
     hass: HomeAssistant, parent: dr.DeviceEntry, name: str
 ) -> dr.DeviceEntry:

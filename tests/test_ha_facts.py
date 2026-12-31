@@ -22,18 +22,20 @@ from homeassistant.components.assist_pipeline import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.setup import async_setup_component
 
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_INSTALL_AREA_PENDING, DOMAIN
+from custom_components.panel_assistant.device import async_refresh_panel_device
 from custom_components.panel_assistant.voice import (
     COMMAND_VOICE_CONFIGURATION,
     VOICE_CONFIGURATION_SCHEMA,
 )
 
-from .test_availability import _load
+from .test_availability import HEALTH, _load
 from .test_device_name import _device
 from .test_management import MANAGED, Panel, _connect, _http_answers
-from .test_transport import DID, HELLO, WsClientFactory, _receive
+from .test_transport import DID, HELLO, OTHER_DID, WsClientFactory, _receive
 
 _PUSHES = ("ha_area.refresh", "ha_facts.update", "snapshot")
 
@@ -263,6 +265,144 @@ async def test_area_changes_push_the_area_section(
     # A device change that is not an Area move sends nothing.
     registry.async_update_device(device.id, configuration_url="http://panel.test/")
     await _nothing_until_the_next_area_push(hass, panel, "Attic")
+
+
+async def _choose_area(
+    panel: Panel, area_id: str | None, **fields: Any
+) -> dict[str, Any]:
+    """Send the panel's chosen Area; return Home Assistant's answer."""
+    await panel.client.send_json_auto_id(
+        {
+            "type": "panel_assistant/area",
+            "session": panel.token,
+            "area_id": area_id,
+            **fields,
+        }
+    )
+    while (message := await _receive(panel.client))["type"] != "result":
+        _queued(panel).append(message)
+    return message
+
+
+async def test_a_panel_moves_its_own_device_between_existing_areas(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """Without an administrator account: Panel Assistant does the move."""
+    entry = await _load(hass, hass_read_only_user.id)
+    areas = ar.async_get(hass)
+    office = areas.async_create("Office")
+    kitchen = areas.async_create("Kitchen")
+    dr.async_get(hass).async_update_device(_device(hass, entry).id, area_id=office.id)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+    assert panel.result["area_command"] is True
+    assert panel.result["ha"]["area"]["name"] == "Office"
+
+    assert (await _choose_area(panel, kitchen.id))["success"]
+    assert _device(hass, entry).area_id == kitchen.id
+    area = await _area_push(hass, panel)
+    assert (area["id"], area["name"]) == (kitchen.id, "Kitchen")
+
+    # "No area" clears it.
+    assert (await _choose_area(panel, None))["success"]
+    assert _device(hass, entry).area_id is None
+    assert (await _area_push(hass, panel))["id"] is None
+
+
+async def test_no_area_chosen_after_an_install_is_not_filled_in_later(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """The one-time install default must not undo what the person chose."""
+    entry = await _load(hass, hass_read_only_user.id)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_INSTALL_AREA_PENDING: True}
+    )
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+
+    assert (await _choose_area(panel, None))["success"]
+    async_refresh_panel_device(
+        hass,
+        entry.entry_id,
+        DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)}, suggested_area="Living Room"
+        ),
+    )
+
+    assert _device(hass, entry).area_id is None
+
+
+async def test_an_area_deleted_meanwhile_is_refused_and_never_created(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    areas = ar.async_get(hass)
+    office = areas.async_create("Office")
+    kitchen = areas.async_create("Kitchen")
+    dr.async_get(hass).async_update_device(_device(hass, entry).id, area_id=office.id)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+    areas.async_delete(kitchen.id)
+
+    refused = await _choose_area(panel, kitchen.id)
+
+    assert refused["error"]["code"] == "invalid_value"
+    assert _device(hass, entry).area_id == office.id
+    assert [area.id for area in areas.async_list_areas()] == [office.id]
+    # The panel's list no longer offers it.
+    area = await _area_push(hass, panel)
+    assert [row["area_id"] for row in area["areas"]] == [office.id]
+
+
+async def test_a_panel_cannot_move_another_panels_device(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """Not by naming its session, and not by naming its device."""
+    own = await _load(hass, hass_read_only_user.id, unique_id=DID)
+    theirs = await _load(
+        hass,
+        hass_admin_user.id,
+        unique_id=OTHER_DID,
+        address="192.168.1.31",
+        health=replace(HEALTH, discovery_id=OTHER_DID),
+    )
+    areas = ar.async_get(hass)
+    office = areas.async_create("Office")
+    kitchen = areas.async_create("Kitchen")
+    registry = dr.async_get(hass)
+    for entry in (own, theirs):
+        registry.async_update_device(_device(hass, entry).id, area_id=office.id)
+    other = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, did=OTHER_DID
+    )
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+    assert other.result["entry_id"] == theirs.entry_id
+    assert panel.result["entry_id"] == own.entry_id
+
+    refused = await _choose_area(panel, kitchen.id, session=other.token)
+    assert refused["error"]["code"] == "session_unknown"
+    assert _device(hass, own).area_id == office.id
+
+    moved = await _choose_area(
+        panel,
+        kitchen.id,
+        device_id=_device(hass, theirs).id,
+        entry_id=theirs.entry_id,
+    )
+    assert moved["success"]
+    assert _device(hass, own).area_id == kitchen.id
+    assert _device(hass, theirs).area_id == office.id
 
 
 async def test_a_site_change_is_pushed_as_a_facts_update(

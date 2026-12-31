@@ -78,7 +78,7 @@ from .contract import catalogue_entry, catalogue_entry_for_channel
 from .entity_filter_documents import async_panel_scope_changed
 from .entity_filter_observations import native_filter_transport_selected
 from .ha_certificate import async_get_ha_certificates
-from .ha_facts import async_get_ha_facts
+from .ha_facts import async_get_ha_facts, ws_area
 from .ha_url import (
     DATA_INSTANCE_ID,
     async_connection_urls,
@@ -838,6 +838,8 @@ def _accept_hello(
     }
 
     result["ha"] = async_get_ha_facts(hass).hello(session, connection.user)
+    # The panel may move its own device (see ``ws_area``).
+    result["area_command"] = True
 
     presence = async_get_presence_sources(hass)
     if (stated := presence.hello(session, msg.get("presence"))) is not None:
@@ -1319,6 +1321,7 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     """Register the commands once for the domain, never per entry."""
     async_get_sessions(hass)
     websocket_api.async_register_command(hass, ws_hello)
+    websocket_api.async_register_command(hass, ws_area)
     websocket_api.async_register_command(hass, ws_report_state)
     websocket_api.async_register_command(hass, ws_report_log)
     websocket_api.async_register_command(hass, ws_send_support_report)

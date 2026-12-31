@@ -190,6 +190,8 @@ MANAGE_SETTINGS: Final = "settings"
 # Tells the panel its Area facts changed, as ``args: {"ha": {"area": ...}}``.
 # An older panel ignores the args and reads its Area from Home Assistant again.
 MANAGE_HA_AREA_REFRESH: Final = "ha_area.refresh"
+# The Area a person chose on the panel, for the panel's own device.
+COMMAND_AREA: Final = f"{DOMAIN}/area"
 # Tells the panel its other changed Home Assistant facts, as ``args: {"ha": ...}``.
 MANAGE_HA_FACTS_UPDATE: Final = "ha_facts.update"
 # The panel app's own boot id, uptime and HOME, read over its session so the
@@ -738,6 +740,16 @@ NOTIFICATION_CALLBACK_SCHEMA: Final = vol.Schema(
         vol.Required("tap"): vol.All(_plain_string(64), vol.Length(min=1)),
         vol.Required("event"): vol.In(("action", "cleared")),
         vol.Optional("action"): vol.All(_plain_string(128), vol.Length(min=1)),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+AREA_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): COMMAND_AREA,
+        vol.Required("session"): _session_token,
+        # Null is no Area.
+        vol.Required("area_id"): vol.Any(None, _plain_string(MAX_STRING_LENGTH)),
     },
     extra=vol.REMOVE_EXTRA,
 )

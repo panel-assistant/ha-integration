@@ -360,7 +360,10 @@ class PresenceSources:
         return ("area", area_id) if area_id is not None else None
 
     def _area(self, entry_id: str, override: str | None) -> str | None:
-        """The named Area when one matches, else the panel device's Area."""
+        """The panel device's Area, or the one an app before 1.1.0-rc2 names.
+
+        Later apps name none. The name goes when 1.0 apps are no longer served.
+        """
         if override and override.casefold() != "null":
             wanted = override.casefold()
             for area in ar.async_get(self._hass).async_list_areas():

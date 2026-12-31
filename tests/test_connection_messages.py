@@ -34,11 +34,12 @@ from custom_components.panel_assistant.entity_filter_transport import (
 
 from .connection_messages import CONTRACT_FILE, MESSAGES, PREFIX, differences
 
-SHA256 = "65edc04dce3281f6a8e1ab5053b748a309534eb4d2b2d42ab2e31f68a322cb69"
+SHA256 = "7dc510969fe1acc293c472ab304af809d09d4bbf87de157a32b2df63d58c310c"
 
 SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_HELLO: protocol.HELLO_SCHEMA,
     protocol.COMMAND_REPORT_STATE: protocol.REPORT_STATE_SCHEMA,
+    protocol.COMMAND_AREA: protocol.AREA_SCHEMA,
     protocol.COMMAND_REPORT_EVENT: protocol.REPORT_EVENT_SCHEMA,
     protocol.COMMAND_COMMAND_RESULT: protocol.COMMAND_RESULT_SCHEMA,
     protocol.COMMAND_RESTART_NOTICE: protocol.RESTART_NOTICE_SCHEMA,

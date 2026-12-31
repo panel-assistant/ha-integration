@@ -193,7 +193,7 @@ def async_refresh_panel_device(
         ):
             updates["area_id"] = sibling
         if device.area_id is not None or reported or connections:
-            _settle_install_area(hass, entry)
+            async_settle_install_area(hass, entry)
     if reported_name:
         updates["name"] = reported_name
     if entry is not None and (pending := entry.data.get(CONF_REPLACED, {}).get("name")):
@@ -221,7 +221,7 @@ def _settle_replacement_name(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 @callback
-def _settle_install_area(hass: HomeAssistant, entry: ConfigEntry) -> None:
+def async_settle_install_area(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """End the one-time install Area default for this entry."""
     if entry.data.get(CONF_INSTALL_AREA_PENDING):
         hass.config_entries.async_update_entry(
@@ -278,7 +278,7 @@ def async_settle_install_area_on_edit(
         if device is not None and (DOMAIN, entry.entry_id) in device.identifiers:
             # Any Area edit settles the one-time install default: an owner who
             # sets and then clears it before the panel's MAC is known keeps it blank.
-            _settle_install_area(hass, entry)
+            async_settle_install_area(hass, entry)
 
     return hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, registry_changed)
 

@@ -8,6 +8,8 @@ session that grants management is sent a section again whenever its value
 changes (for the roster: a panel joining, leaving, moving or renamed): a
 changed ``area`` as ``ha_area.refresh`` (which an older panel answers by
 reading its Area again, as before), anything else as ``ha_facts.update``.
+An Area chosen on the panel comes back as ``panel_assistant/area``, which moves
+that panel's own device.
 Each session remembers what was delivered so failed pushes can be retried
 on the next trigger.
 """
@@ -18,7 +20,10 @@ import logging
 from collections.abc import Callable, Mapping
 from typing import Any, Final
 
+import voluptuous as vol
 from homeassistant.auth.models import User
+from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
@@ -36,8 +41,12 @@ from .const import (
     MAX_RELAY_LABEL_LENGTH,
     MAX_RELAY_LABELS,
 )
+from .device import async_settle_install_area
 from .shared_settings import MAX_PIPELINE_ID
 from .transport_protocol import (
+    AREA_SCHEMA,
+    ERR_INVALID_VALUE,
+    ERR_SESSION_UNKNOWN,
     FEATURE_HA_FACTS_PANELS,
     MANAGE_HA_AREA_REFRESH,
     MANAGE_HA_FACTS_UPDATE,
@@ -484,3 +493,35 @@ def async_get_ha_facts(hass: HomeAssistant) -> HaFacts:
     if facts is None:
         facts = domain_data[DATA_HA_FACTS] = HaFacts(hass)
     return facts
+
+
+@callback
+@websocket_command(vol.All(AREA_SCHEMA))
+def ws_area(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Move the asking panel's own device to an Area that exists, or to none.
+
+    The device is the session's, never one the message names. No administrator
+    account is needed: a panel's own account usually is not one. The panel
+    learns the result as it learns any other move, by ``ha_area.refresh``.
+    """
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    registry = dr.async_get(hass)
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, session.entry_id), session.entry_id
+    )
+    area_id = msg["area_id"]
+    if device is None or (
+        area_id is not None and ar.async_get(hass).async_get_area(area_id) is None
+    ):
+        connection.send_error(msg["id"], ERR_INVALID_VALUE, "No such device or area.")
+        return
+    # Choosing none is an answer too: the install default must not fill it in.
+    if (entry := hass.config_entries.async_get_entry(session.entry_id)) is not None:
+        async_settle_install_area(hass, entry)
+    registry.async_update_device(device.id, area_id=area_id)
+    connection.send_result(msg["id"])
