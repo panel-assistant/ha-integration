@@ -6,7 +6,7 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from homeassistant.components import websocket_api
+from homeassistant.components import frontend, websocket_api
 from homeassistant.helpers import instance_id
 
 from custom_components.panel_assistant.entity_filter_runtime import (
@@ -261,6 +261,30 @@ def _render_dependent_config() -> dict[str, Any]:
         {"type": "custom:auto-entities", "filter": {"template": "{{ states | list }}"}}
     )
     return config
+
+
+@pytest.mark.parametrize("linked", [False, True])
+async def test_generated_home_cannot_authorize_a_partial_first_set(
+    first_set_peer: HandoverPeer, hass_read_only_user: Any, linked: bool
+) -> None:
+    """The built-in Home page has no saved Lovelace configuration."""
+    peer = first_set_peer
+    _configure_first_set(peer, "held")
+    if not frontend.async_panel_exists(peer.hass, "home"):
+        frontend.async_register_built_in_panel(peer.hass, "home")
+    if linked:
+        await _save(peer.hass, _config("light.first", navigation="/home"))
+    else:
+        await peer.service.async_set_panel_scope(
+            peer.entry.entry_id, "/home", hass_read_only_user.id
+        )
+    await _settle(peer.hass)
+    scope = peer.service.diagnostics()["scopes"][peer.entry.entry_id]
+    assert set(scope) == ({"lovelace", "home"} if linked else {"home"})
+    home = await peer.service.async_get_document("home")
+    assert [item["type"] for item in home["findings"]] == ["runtime_coverage"]
+    assert (await peer.finish(peer.start())).reason == "first_set_audit_required"
+    assert await _select_and_settle(peer) == []
 
 
 @pytest.mark.parametrize("dashboard", ["lovelace", "dashboard-areas"])
