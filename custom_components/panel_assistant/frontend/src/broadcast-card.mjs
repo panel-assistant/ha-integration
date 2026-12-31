@@ -333,8 +333,15 @@ class BroadcastCard extends HTMLElement {
 
   // `pointer` is the pointer holding Talk down, or null for a key.
   #press(pointer = null) {
-    if (this.#live || this.#call || speaking || !this.#hass || !this.#canSpeak()) return;
-    const chosen = this.#chosen();
+    const finishing = this.#live?.phase === 'finishing';
+    if ((this.#live && !finishing) || this.#call || !this.#hass || !this.#canSpeak()) return;
+    // The last broadcast still plays, or another card on this page is speaking or calling: this press starts nothing, now or later.
+    if (finishing || speaking) {
+      this.#message = [speaking && this.#ownRoom ? 'panelBusy' : 'nothingSent'];
+      this.#render();
+      return;
+    }
+    const chosen = this.#chosen('nothingSent');
     if (chosen) {
       const { connection } = this.#hass;
       this.#live = { phase: 'starting', pointer, ...chosen, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
@@ -352,10 +359,11 @@ class BroadcastCard extends HTMLElement {
     this.#render();
   }
 
-  // The panels a press goes to, by room and by tile; without any, the card says why.
-  #chosen() {
+  // The panels a press goes to, by room and by tile; without any, the card says why: `unsent` while the list is on its way.
+  #chosen(unsent) {
     const choices = this.#choices();
     if (!choices?.length) {
+      this.#message = choices || this.#roomsFailed ? null : [unsent];
       if (this.#roomsFailed) this.#watchRooms();
       return null;
     }
@@ -371,12 +379,14 @@ class BroadcastCard extends HTMLElement {
   // the panel app keeps the press for the one time it opens its microphone, when somebody answers.
   async #dial() {
     if (this.#live || speaking || !this.#hass || !this.#canCall()) return;
-    const chosen = this.#chosen();
+    const chosen = this.#chosen('callFailed');
     if (chosen) {
       const call = speaking = this.#call = { phase: 'calling', ...chosen, connection: this.#hass.connection, source: this.#ownRoom };
       if (call.source) askPanel('callStart');
       else {
         call.player = new Audio();
+        // The browser may ask for its microphone first.
+        this.#render();
         try {
           call.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
         } catch {
