@@ -152,7 +152,7 @@ _COLORS_STORAGE_VERSION: Final = 1
 PIPELINE_COLORS: Final = (
     "#00FF88",
     "#3D8BFF",
-    "#FFB020",
+    "#0E9F8E",
     "#FF4FD8",
     "#22D3EE",
     "#9B6BFF",
