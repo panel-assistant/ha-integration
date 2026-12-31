@@ -223,21 +223,16 @@ class PlayedClient:
     """A panel's player as the Sendspin server knows it, across its connections."""
 
     available = True
-    _priority_messages = ()
     drains_in = 0.01  # for how long the end of a stream is on its way
 
     def __init__(self, server: PlayedServer) -> None:
         self.server = server
-        self.socket: Any = None
+        self.connection: PlayedConnection | None = None
         self.group = PlayedGroup(self)
 
     @property
     def is_connected(self) -> bool:
-        return self.socket is not None
-
-    @property
-    def connection(self) -> PlayedClient | None:
-        return self if self.is_connected else None
+        return self.connection is not None
 
     def roles_by_family(self, _family: str) -> list[str]:
         return ["player"]
@@ -245,16 +240,11 @@ class PlayedClient:
     async def wait_role_drained(self, _family: str) -> None:
         await asyncio.sleep(self.drains_in)
 
-    async def disconnect(self, *, retry_connection: bool) -> None:
-        assert not retry_connection
-        if self.socket is not None:
-            await self.socket.close()
-
     async def send(self, message: dict[str, Any]) -> None:
-        if self.socket is not None:
+        if self.connection is not None:
             # The server only logs a player that left meanwhile.
             with contextlib.suppress(ConnectionResetError):
-                await self.socket.send_bytes(json.dumps(message).encode())
+                await self.connection.socket.send_bytes(json.dumps(message).encode())
 
 
 class PlayedGroup:
@@ -343,22 +333,28 @@ class PlayedServer:
 class PlayedConnection:
     """One player's connection: admitted by its first frame, until it closes."""
 
+    _priority_messages = ()
+
     def __init__(self, server: PlayedServer, *, wsock_client: Any) -> None:
         self._server = server
-        self._socket = wsock_client
+        self.socket = wsock_client
+
+    async def disconnect(self, *, retry_connection: bool) -> None:
+        assert not retry_connection
+        await self.socket.close()
 
     async def handle_client(self) -> None:
-        socket = self._socket
+        socket = self.socket
         if (await socket.receive()).data is None:
             return
         client = self._server.clients.setdefault(
             socket.client_id, PlayedClient(self._server)
         )
-        client.socket = socket
+        client.connection = self
         while (await socket.receive()).data is not None:
             pass
-        if client.socket is socket:
-            client.socket = None
+        if client.connection is self:
+            client.connection = None
             await client.group.remove_client(client)
 
 
