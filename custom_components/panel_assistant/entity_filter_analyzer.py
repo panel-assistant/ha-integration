@@ -126,6 +126,7 @@ class _Entity:
 class _Plan:
     known: dict[str, _Entity]
     states: frozenset[str]
+    area_overrides: dict[str, set[str]] = field(default_factory=dict)
     literals: set[str] = field(default_factory=set)
     static: set[str] = field(default_factory=set)
     findings: list[Finding] = field(default_factory=list)
@@ -620,12 +621,11 @@ def _walk(
     if kind == "area":
         area = value.get("area")
         if isinstance(area, str) and re.fullmatch(r"[a-zA-Z0-9_-]+", area):
-            plan.expand(
-                {i for i, meta in plan.known.items() if area.lower() in meta.areas},
-                view,
-                path,
-                "selector",
-            )
+            area_id = area.lower()
+            members = {i for i, meta in plan.known.items() if area_id in meta.areas}
+            # An Area card can display sensors without moving them into the area.
+            members.update(plan.area_overrides.get(area_id, ()))
+            plan.expand(members, view, path, "selector")
         else:
             plan.finding("unbounded_selector", view, path, "area has no static id")
     if kind == "map":
@@ -740,8 +740,9 @@ def _build_plan(
     known: dict[str, _Entity],
     states: frozenset[str],
     streamline: StreamlineInputs | None = None,
+    area_overrides: dict[str, set[str]] | None = None,
 ) -> _Plan:
-    plan = _Plan(known, states)
+    plan = _Plan(known, states, area_overrides=area_overrides or {})
     if streamline is not None and streamline.status == "unavailable":
         plan.finding(
             "analysis_unavailable",
@@ -878,7 +879,18 @@ async def async_analyze_dashboard(
     # before yielding; do not reload the dashboard after asynchronous expansion.
     config, loaded_source, inputs = loaded.config, loaded.source, loaded.streamline
     known, states = _snapshot(hass)
-    plan = await hass.async_add_executor_job(_build_plan, config, known, states, inputs)
+    area_overrides = {
+        area.id: {
+            entity_id
+            for entity_id in (area.temperature_entity_id, area.humidity_entity_id)
+            if entity_id
+        }
+        for area in ar.async_get(hass).async_list_areas()
+        if area.temperature_entity_id or area.humidity_entity_id
+    }
+    plan = await hass.async_add_executor_job(
+        _build_plan, config, known, states, inputs, area_overrides
+    )
     for target, view, source in plan.targets:
         await asyncio.sleep(0)
         selected = async_extract_referenced_entity_ids(
