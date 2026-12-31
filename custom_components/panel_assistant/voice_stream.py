@@ -20,7 +20,8 @@ stream is the panel's carries the id, and ``voice_stream_end`` closes it:
 panel asks to stop, ``failed`` otherwise. Panel Assistant finishes the
 announcement or reply itself at that point. A session that negotiated
 ``speaker_ready`` sends ``voice_stream_ready`` for the stream before it receives
-PCM. Its ``voice_stream_progress`` events mark committed audio on that stream.
+PCM. Its ``voice_stream_progress`` events say that the stream goes on: they mark
+committed audio, and a reply whose agent pauses in the middle of it.
 A session that negotiated ``playback_receipt`` answers each stream that ended
 ``played`` with ``voice_stream_result`` once its speaker is done: ``played``,
 ``silent`` when it was muted or at zero, or ``failed``. Only a broadcast waits
@@ -124,6 +125,10 @@ PREPARATION_TIMEOUT: Final = 15.0
 # A reply plays as Home Assistant speaks it, so nothing is retained whole: its
 # first audio, and each later piece of its download, must come within this.
 REPLY_IDLE_TIMEOUT: Final = PREPARATION_TIMEOUT
+# A panel gives up a stream it has heard nothing of for 10 s (STREAM_IDLE_MS in
+# the app), so a reply that pauses for longer, while its agent uses a tool, says
+# this often that it goes on.
+REPLY_WAITING_INTERVAL: Final = 5.0
 # How long live speech may go quiet before it has ended.
 LIVE_IDLE_TIMEOUT: Final = 3.0
 # A small probe lets the decoder start on the first frames of a reply.
@@ -214,6 +219,10 @@ class _ReplyAudio:
     and closes it; until then the caller that made it does.
     """
 
+    # Told every REPLY_WAITING_INTERVAL while audio is awaited, also when a
+    # little of it comes in between.
+    on_waiting: Callable[[], None] | None = None
+
     def __init__(self, hass: HomeAssistant, url: str) -> None:
         self._hass = hass
         self._room = asyncio.Event()
@@ -225,6 +234,7 @@ class _ReplyAudio:
             asyncio.Queue()
         )
         self.taken = False
+        self._tell_at = hass.loop.time() + REPLY_WAITING_INTERVAL
         self._download = hass.async_create_background_task(
             self._async_download(url), f"{DOMAIN} voice reply download"
         )
@@ -275,7 +285,14 @@ class _ReplyAudio:
 
     async def _async_next(self) -> bytes | None:
         async with asyncio.timeout(REPLY_IDLE_TIMEOUT):
-            item = await self._pcm.get()
+            while True:
+                with suppress(TimeoutError):
+                    async with asyncio.timeout_at(self._tell_at):
+                        item = await self._pcm.get()
+                        break
+                self._tell_at = self._hass.loop.time() + REPLY_WAITING_INTERVAL
+                if self.on_waiting is not None:
+                    self.on_waiting()
         if item is None:
             # A download that failed is the reply's failure, not its end.
             if (
@@ -1097,6 +1114,8 @@ class VoiceStream:
         """Play ``pcm`` to the stream's panels, then tell each how it ended."""
         if not isinstance(pcm, bytes):
             pcm.taken = True
+        if isinstance(pcm, _ReplyAudio):
+            pcm.on_waiting = lambda: self._send_progress(stream)
         outcome = OUTCOME_PLAYED
         group: SendspinGroup | None = None
         try:
@@ -1128,20 +1147,7 @@ class VoiceStream:
                     else None
                 )
                 if offset >= next_progress_offset:
-                    for cid, member in stream.members.items():
-                        socket = member.socket
-                        if (
-                            socket.speaker_ready
-                            and not socket.closed
-                            and self._by_client.get(cid) is socket
-                            and socket.stream_id == stream.stream_id
-                        ):
-                            socket.send_event(
-                                {
-                                    "kind": EVENT_VOICE_STREAM_PROGRESS,
-                                    "stream_id": stream.stream_id,
-                                }
-                            )
+                    self._send_progress(stream)
                     next_progress_offset = offset + rate * 2
                 if offset == 0:
                     started.set_result(None)
@@ -1168,6 +1174,24 @@ class VoiceStream:
                 await pcm.aclose()
             for cid in list(stream.members):
                 await self._async_end(stream, cid, outcome)
+
+    @callback
+    def _send_progress(self, stream: _Stream) -> None:
+        """Tell each panel of a stream that it goes on."""
+        for cid, member in stream.members.items():
+            socket = member.socket
+            if (
+                socket.speaker_ready
+                and not socket.closed
+                and self._by_client.get(cid) is socket
+                and socket.stream_id == stream.stream_id
+            ):
+                socket.send_event(
+                    {
+                        "kind": EVENT_VOICE_STREAM_PROGRESS,
+                        "stream_id": stream.stream_id,
+                    }
+                )
 
     async def _async_leave(self, stream: _Stream, cid: str, outcome: str) -> None:
         """Take one panel off a stream, ending it for that panel alone."""
