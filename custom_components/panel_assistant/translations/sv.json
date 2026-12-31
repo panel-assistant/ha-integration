@@ -220,20 +220,20 @@
     },
     "abort": {
       "old_app_installed": "Den här panelen kör fortfarande den gamla appen ha-paneld. Följ [anvisningarna för säker återställning]({old_app_help_url}) för att byta ut den. Avinstallera inte den gamla appen först. Då kan panelen bli utan startskärm. Inställningarna från den gamla appen förs inte över.",
-      "already_configured": "Den här panelen finns redan i Home Assistant. Om den inte fungerar kontrollerar du att den är påslagen och ansluten till ditt nätverk. Se sedan om det finns ett meddelande om den under Inställningar → System → Reparationer.",
+      "already_configured": "Den här panelen finns redan i Home Assistant. Om den inte fungerar kontrollerar du att den är påslagen och ansluten till ditt nätverk. Se sedan om det finns ett meddelande om den under Inställningar → System → Lagningar.",
       "reinstall_successful": "Appen installerades på nytt. Panelen behåller sin historik och sina inställningar i Home Assistant.",
       "usb_installed": "Panel Assistant är installerad och panelen har lagts till i Home Assistant. Slutför panelens konfigurering i fönstret där du startade installationen.",
-      "reinstall_identity_mismatch": "Appen är installerad, men Home Assistant kunde inte bekräfta att den tillhör panelen du redan hade. Installationen tog inte bort panelens historik eller inställningar från Home Assistant. Öppna Inställningar → System → Reparationer. Om det finns ett meddelande om den här panelen följer du anvisningarna i det innan du försöker igen.",
+      "reinstall_identity_mismatch": "Appen är installerad, men Home Assistant kunde inte bekräfta att den tillhör panelen du redan hade. Installationen tog inte bort panelens historik eller inställningar från Home Assistant. Öppna Inställningar → System → Lagningar. Om det finns ett meddelande om den här panelen följer du anvisningarna i det innan du försöker igen.",
       "not_panel": "Det här är inte en panel som Panel Assistant kan installera appen på.",
       "invalid_discovery": "Panelen som svarade är inte den du valde, så den lades inte till. En annan panel kanske använder adressen nu, eller så kan appen ha installerats om. Kontrollera panelens aktuella adress. Lägg sedan till integrationen Panel Assistant och ange adressen.",
       "cannot_connect": "Home Assistant tog emot panelens meddelande men kunde inte ansluta till någon av adresserna som panelen angav. Kontrollera att Home Assistant kan nå panelen på TCP-port 8888. Ingen post i Home Assistant eller inställning på panelen ändrades.",
       "install_cancelled": "Installationen avbröts innan en APK installerades. Ingen post skapades i Home Assistant. Lägg till integrationen Panel Assistant och ange samma paneladress för att försöka igen.",
       "install_cancelled_after_staging_cleanup": "Installationen avbröts innan någon APK installerades. Ingen post skapades i Home Assistant. Försök igen genom att lägga till integrationen Panel Assistant och ange samma paneladress.",
-      "install_authorization_failed": "Home Assistant kunde inte använda den sparade nyckeln för att ansluta till paneler, så ingenting installerades. Lägg till integrationen Panel Assistant igen och ange samma adress. Om panelen frågar om du vill tillåta Home Assistant godkänner du det. Om det händer igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Reparationer.",
+      "install_authorization_failed": "Home Assistant kunde inte använda den sparade nyckeln för att ansluta till paneler, så ingenting installerades. Lägg till integrationen Panel Assistant igen och ange samma adress. Om panelen frågar om du vill tillåta Home Assistant godkänner du det. Om det händer igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Lagningar.",
       "install_preflight_rejected": "En kontroll på panelen misslyckades, så ingenting installerades och panelen behåller sina befintliga appar. Kontrollera att adressen går till den panel du ville installera appen på och lägg sedan till panelen igen. Om kontrollen misslyckas igen följer du stegen på [{recovery_address}]({recovery_url}).",
-      "install_artifact_rejected": "Home Assistant kunde inte hämta appen Panel Assistant eller förbereda den för installation, så den installerades inte. Kontrollera att Home Assistant har internetåtkomst och ledigt lagringsutrymme. Lägg sedan till panelen igen med samma adress. Om det händer igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Reparationer.",
-      "install_transport_failed": "Installationen avbröts innan något installerades på panelen. Kontrollera att panelen är påslagen och ansluten till ditt nätverk och att Home Assistant har internetåtkomst. Om panelen frågar om du vill tillåta en anslutning godkänner du den. Lägg sedan till panelen igen med samma adress. Om det händer igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Reparationer.",
-      "install_package_failed": "Installationen av Panel Assistant nekades, så appen installerades inte. Kontrollera om det visas ett installationsmeddelande på panelens skärm. Kontrollera också i lagringsinställningarna i Android på panelen om det finns ledigt utrymme. Lägg sedan till panelen igen med samma adress. Om installationen nekas igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Reparationer.",
+      "install_artifact_rejected": "Home Assistant kunde inte hämta appen Panel Assistant eller förbereda den för installation, så den installerades inte. Kontrollera att Home Assistant har internetåtkomst och ledigt lagringsutrymme. Lägg sedan till panelen igen med samma adress. Om det händer igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Lagningar.",
+      "install_transport_failed": "Installationen avbröts innan något installerades på panelen. Kontrollera att panelen är påslagen och ansluten till ditt nätverk och att Home Assistant har internetåtkomst. Om panelen frågar om du vill tillåta en anslutning godkänner du den. Lägg sedan till panelen igen med samma adress. Om det händer igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Lagningar.",
+      "install_package_failed": "Installationen av Panel Assistant nekades, så appen installerades inte. Kontrollera om det visas ett installationsmeddelande på panelens skärm. Kontrollera också i lagringsinställningarna i Android på panelen om det finns ledigt utrymme. Lägg sedan till panelen igen med samma adress. Om installationen nekas igen följer du anvisningarna i meddelandet för den här panelen under Inställningar → System → Lagningar.",
       "install_adb_blocked": "Panelens fasta programvara tillåter inte installation av appar via ADB. Home Assistant kunde inte heller öppna appen Filer på panelen för att installera appen därifrån. Därför installerades inte Panel Assistant. Leta upp panelens sida på panel-assistant.io. Om appen kan installeras manuellt finns instruktionerna där.",
       "install_panel_tap_missing": "Home Assistant kunde inte inom 15 minuter bekräfta att den här versionen av Panel Assistant hade installerats på panelen och slutade därför vänta. När du är vid panelen lägger du till den igen med samma adress och följer sedan anvisningarna för att installera appen på panelens skärm.",
       "install_launch_failed": "Panel Assistant är installerad på panelen, men Home Assistant kunde inte starta appen. Om panelen har en applista öppnar du Panel Assistant därifrån. Om appen öppnas lägger du till panelen igen med samma adress för att ansluta den. Om du inte kan öppna appen följer du stegen på [{recovery_address}]({recovery_url}).",
@@ -1268,7 +1268,7 @@
       "message": "Home Assistant kunde inte spara panelens uppdateringsrapport. Kontrollera loggarna i Home Assistant och försök sedan igen."
     },
     "update_unavailable": {
-      "message": "Det går inte att installera den här uppdateringen på panelen just nu. Kontrollera att panelen är påslagen och ansluten till Home Assistant och försök sedan igen. Om Reparationer i Home Assistant visar ett annat problem med panelen åtgärdar du det först."
+      "message": "Det går inte att installera den här uppdateringen på panelen just nu. Kontrollera att panelen är påslagen och ansluten till Home Assistant och försök sedan igen. Om Lagningar i Home Assistant visar ett annat problem med panelen åtgärdar du det först."
     },
     "update_busy": {
       "message": "Panelen är upptagen med en annan åtgärd. Försök igen om några minuter."
@@ -1355,13 +1355,13 @@
       "message": "Panelens härdade läge tillåter inte det här kommandot. Uppdatera panelens app till version 1.1 eller senare, där läget inte längre finns"
     },
     "hardware_unavailable": {
-      "message": "Panelen kan inte göra det här just nu. Om problemet kvarstår kontrollerar du om det finns något problem med panelen under Reparationer i Home Assistant"
+      "message": "Panelen kan inte göra det här just nu. Om problemet kvarstår kontrollerar du om det finns något problem med panelen under Lagningar i Home Assistant"
     },
     "dashboard_locked": {
       "message": "Panelen är låst till sin kontrollpanel och öppnade därför inte det här. Stäng av Android-låsningen till kontrollpanelen för den här panelen och försök sedan igen"
     },
     "failed": {
-      "message": "Panelen kunde inte utföra kommandot. Försök igen. Om kommandot fortfarande misslyckas kontrollerar du om det finns något problem med panelen under Reparationer i Home Assistant"
+      "message": "Panelen kunde inte utföra kommandot. Försök igen. Om kommandot fortfarande misslyckas kontrollerar du om det finns något problem med panelen under Lagningar i Home Assistant"
     },
     "adb_authorization_required": {
       "message": "Uppdateringar är inte tillåtna på {panel} ännu. Öppna Lagningar i Home Assistant och välj Tillåt uppdateringar på {panel}. Tryck sedan på Tillåt (Allow) i frågan ”Allow debugging?” på panelen."
@@ -1388,7 +1388,7 @@
       "message": "Utropet kanske inte spelades upp i sin helhet. Kontrollera att panelen är påslagen och ansluten till ditt nätverk och försök sedan igen"
     },
     "panel_identity_conflict": {
-      "message": "Home Assistant kunde inte koppla panelen till dess sparade reglage och sensorer och läste därför inte in panelen. Om panelen finns med under Reparationer i Home Assistant följer du anvisningarna för den reparationen. Annars tar du bort panelen från Panel Assistant i Home Assistant och lägger till den igen. Då tas panelens reglage, sensorer och inställningar bort från Home Assistant och panelen kan loggas ut. Appen och dess inställningar finns kvar på panelen."
+      "message": "Home Assistant kunde inte koppla panelen till dess sparade reglage och sensorer och läste därför inte in panelen. Om panelen finns med under Lagningar i Home Assistant följer du anvisningarna för den reparationen. Annars tar du bort panelen från Panel Assistant i Home Assistant och lägger till den igen. Då tas panelens reglage, sensorer och inställningar bort från Home Assistant och panelen kan loggas ut. Appen och dess inställningar finns kvar på panelen."
     },
     "update_failed_on_panel": {
       "message": "Uppdateringen på {panel} slutfördes inte. Öppna reparationen för panelen för att se hur du går vidare. Detaljer: {reason}"
@@ -1786,7 +1786,7 @@
         "step": {
           "init": {
             "title": "Åtgärda panelfel",
-            "description": "Det här reparationsärendet gäller appuppdateringar för {panel}. Om panelen fungerar som förväntat kan du vänta tills du är redo att uppdatera.\n\n1. Om du även uppmanas att tillåta uppdateringar på den här panelen under Reparationer gör du det först.\n2. Följ [stegen för att återställa uppdateringsfunktionen på den här panelen]({recovery_url}). Där står det om du ska fortsätta i Home Assistant eller ansluta panelen via USB.\n3. Reparationsärendet försvinner när panelen kan ta emot uppdateringar igen. Gå då tillbaka till Uppdateringar i Home Assistant.\n\n[Läs mer]({learn_more_url})",
+            "description": "Det här reparationsärendet gäller appuppdateringar för {panel}. Om panelen fungerar som förväntat kan du vänta tills du är redo att uppdatera.\n\n1. Om du även uppmanas att tillåta uppdateringar på den här panelen under Lagningar gör du det först.\n2. Följ [stegen för att återställa uppdateringsfunktionen på den här panelen]({recovery_url}). Där står det om du ska fortsätta i Home Assistant eller ansluta panelen via USB.\n3. Reparationsärendet försvinner när panelen kan ta emot uppdateringar igen. Gå då tillbaka till Uppdateringar i Home Assistant.\n\n[Läs mer]({learn_more_url})",
             "menu_options": {
               "support": "Fråga utvecklaren",
               "ignore": "Ignorera"
@@ -1906,7 +1906,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -1967,7 +1967,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2028,7 +2028,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2089,7 +2089,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2150,7 +2150,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2211,7 +2211,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2272,7 +2272,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2333,7 +2333,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2394,7 +2394,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -2466,7 +2466,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
@@ -2557,7 +2557,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
@@ -2670,7 +2670,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
@@ -2772,7 +2772,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
@@ -2873,7 +2873,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "progress": {
@@ -3218,7 +3218,7 @@
           },
           "retry_error": {
             "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Reparationer.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
+            "description": "Det nya försöket kunde inte slutföras, så felet och rapporten finns kvar under Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet:\n1. Följ [återställningsstegen]({repair_url}).\n2. Välj **Bekräfta**, sedan **Fråga utvecklaren** och **Manuellt** för att läsa om orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
@@ -3581,7 +3581,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt Android-felsökning",
-            "description": "Home Assistant behöver godkännande från Android på {panel} för att kunna slutföra konfigurationen.\n\nSå här åtgärdar du problemet:\n1. Läs [hjälpen för Reparationer]({learn_more_url}).\n2. Välj Bekräfta för att be Android på {panel} att tillåta Home Assistant att använda felsökning.\n\nGodkännandet gör att Home Assistant kan slutföra konfigurationen och uppdatera panelens app. Panelen sparar godkännandet. På de flesta paneler kan du återkalla det senare genom att öppna **Utvecklaralternativ** och välja **Återkalla behörigheter för USB-felsökning**.\n\n[Läs mer]({learn_more_url})",
+            "description": "Home Assistant behöver godkännande från Android på {panel} för att kunna slutföra konfigurationen.\n\nSå här åtgärdar du problemet:\n1. Läs [hjälpen för Lagningar]({learn_more_url}).\n2. Välj Bekräfta för att be Android på {panel} att tillåta Home Assistant att använda felsökning.\n\nGodkännandet gör att Home Assistant kan slutföra konfigurationen och uppdatera panelens app. Panelen sparar godkännandet. På de flesta paneler kan du återkalla det senare genom att öppna **Utvecklaralternativ** och välja **Återkalla behörigheter för USB-felsökning**.\n\n[Läs mer]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -3619,7 +3619,7 @@
           "panel_browser_engine": "Konfigurationen av {panel} kan inte slutföras eftersom den inbyggda webbläsarmotorn (WebView) är för gammal för att öppna din instrumentpanel. Om det finns en uppdatering för {panel} under Inställningar > System > Uppdateringar installerar du den. På många paneler innehåller uppdateringen en egen webbläsarmotor. Om det inte finns någon uppdatering eller om instrumentpanelen fortfarande inte visas väljer du ”Fråga utvecklaren” nedan.",
           "panel_identity_changed": "Home Assistant kunde inte bekräfta att den var ansluten till {panel}. Kontrollera panelens adress i Panel Assistant innan du väljer Bekräfta igen.",
           "panel_build_changed": "Appen på {panel} ändrades medan konfigurationen pågick. Vänta tills uppdateringen är klar och välj sedan Bekräfta igen om lagningen fortfarande är öppen.",
-          "panel_app_unmanaged": "Home Assistant kan inte slutföra konfigurationen med den app som körs på {panel}. Om det också står under Reparationer att {panel} fortfarande kör den gamla appen följer du först anvisningarna för den reparationen. Välj annars Fråga utvecklaren nedan.",
+          "panel_app_unmanaged": "Home Assistant kan inte slutföra konfigurationen med den app som körs på {panel}. Om det också står under Lagningar att {panel} fortfarande kör den gamla appen följer du först anvisningarna för den reparationen. Välj annars Fråga utvecklaren nedan.",
           "ha_stopping": "Home Assistant håller på att stängas av. Öppna lagningen igen när Home Assistant har startats om.",
           "panel_installing": "En installation pågår fortfarande på {panel}. Vänta tills den är klar och välj sedan Bekräfta igen om lagningen fortfarande är öppen.",
           "panel_update_unverified": "Home Assistant kunde inte verifiera uppdateringen på {panel}. Öppna lagningen för uppdateringen av {panel} och följ anvisningarna där. Gå sedan tillbaka hit och välj Bekräfta igen om den här lagningen fortfarande är öppen.",
@@ -3956,7 +3956,7 @@
       },
       "support": {
         "title": "Fråga utvecklaren",
-        "description": "Använd det här alternativet för problem som inte tas upp under Reparationer, till exempel om ett sensorvärde är okänt eller om du har problem med röstfunktionerna eller skärmen.\n\nMed alternativet Automatiskt skickas panelens namn, adress, modell och identifierare, dess senast kända status, versionerna av Panel Assistant och Home Assistant samt panelens egen diagnostik och senaste loggrader till utvecklaren av Panel Assistant. Endast utvecklaren kan läsa uppgifterna. Inget läses från panelen förrän du väljer **Bekräfta**.\n\nLäs [hur supportrapporter används]({guide_url}).",
+        "description": "Använd det här alternativet för problem som inte tas upp under Lagningar, till exempel om ett sensorvärde är okänt eller om du har problem med röstfunktionerna eller skärmen.\n\nMed alternativet Automatiskt skickas panelens namn, adress, modell och identifierare, dess senast kända status, versionerna av Panel Assistant och Home Assistant samt panelens egen diagnostik och senaste loggrader till utvecklaren av Panel Assistant. Endast utvecklaren kan läsa uppgifterna. Inget läses från panelen förrän du väljer **Bekräfta**.\n\nLäs [hur supportrapporter används]({guide_url}).",
         "data": {
           "how_to_report": "Rapporteringssätt"
         }

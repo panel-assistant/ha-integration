@@ -220,20 +220,20 @@
     },
     "abort": {
       "old_app_installed": "Na tym panelu nadal działa stara aplikacja ha-paneld. Aby ją zastąpić, wykonaj [kroki bezpiecznego odzyskiwania]({old_app_help_url}). Nie odinstalowuj wcześniej starej aplikacji, ponieważ panel może pozostać bez ekranu głównego. Ustawienia ze starej aplikacji nie zostaną przeniesione.",
-      "already_configured": "Ten panel jest już w Home Assistant. Jeśli nie działa, sprawdź, czy jest włączony i połączony z Twoją siecią, a następnie poszukaj komunikatu na jego temat w sekcji Ustawienia → System → Naprawy.",
+      "already_configured": "Ten panel jest już w Home Assistant. Jeśli nie działa, sprawdź, czy jest włączony i połączony z Twoją siecią, a następnie poszukaj komunikatu na jego temat w sekcji Ustawienia → System → Problemy.",
       "reinstall_successful": "Aplikacja została zainstalowana ponownie. Ten panel zachowuje swoją historię i ustawienia w Home Assistant.",
       "usb_installed": "Panel Assistant jest zainstalowany, a panel został dodany do Home Assistant. Dokończ konfigurację panelu w oknie otwartym na potrzeby instalacji.",
-      "reinstall_identity_mismatch": "Aplikacja jest zainstalowana, ale Home Assistant nie mógł potwierdzić, że jest powiązana ze wcześniej dodanym panelem. Instalacja nie usunęła historii ani ustawień tego panelu z Home Assistant. Przejdź do sekcji Ustawienia → System → Naprawy. Jeśli znajdziesz tam komunikat dotyczący tego panelu, wykonaj zawarte w nim instrukcje przed ponowną próbą.",
+      "reinstall_identity_mismatch": "Aplikacja jest zainstalowana, ale Home Assistant nie mógł potwierdzić, że jest powiązana ze wcześniej dodanym panelem. Instalacja nie usunęła historii ani ustawień tego panelu z Home Assistant. Przejdź do sekcji Ustawienia → System → Problemy. Jeśli znajdziesz tam komunikat dotyczący tego panelu, wykonaj zawarte w nim instrukcje przed ponowną próbą.",
       "not_panel": "To nie jest panel, na którym Panel Assistant może instalować.",
       "invalid_discovery": "Odpowiedział inny panel niż wybrany, więc nie został dodany. Być może inny panel używa teraz tego adresu lub aplikacja została zainstalowana ponownie. Sprawdź aktualny adres panelu, a następnie dodaj integrację Panel Assistant i wpisz ten adres.",
       "cannot_connect": "Home Assistant odebrał rozgłoszenie tego panelu, ale nie mógł się z nim połączyć pod żadnym z ogłoszonych adresów. Sprawdź, czy Home Assistant może połączyć się z panelem na porcie TCP 8888. Nie zmieniono żadnego wpisu Home Assistant ani ustawienia panelu.",
       "install_cancelled": "Instalacja została anulowana przed zainstalowaniem pliku APK. Nie utworzono wpisu Home Assistant. Aby spróbować ponownie, dodaj integrację Panel Assistant i wprowadź ten sam adres panelu.",
       "install_cancelled_after_staging_cleanup": "Anulowano instalację przed zainstalowaniem pakietu APK. Nie utworzono wpisu w Home Assistant. Aby spróbować ponownie, dodaj integrację Panel Assistant i wpisz ten sam adres panelu.",
-      "install_authorization_failed": "Home Assistant nie mógł użyć zapisanego klucza do łączenia się z panelami, więc niczego nie zainstalowano. Dodaj ponownie integrację Panel Assistant i wpisz ten sam adres. Jeśli panel zapyta, czy zezwolić na połączenie z Home Assistant, wyraź zgodę. Jeśli problem się powtórzy, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Naprawy.",
+      "install_authorization_failed": "Home Assistant nie mógł użyć zapisanego klucza do łączenia się z panelami, więc niczego nie zainstalowano. Dodaj ponownie integrację Panel Assistant i wpisz ten sam adres. Jeśli panel zapyta, czy zezwolić na połączenie z Home Assistant, wyraź zgodę. Jeśli problem się powtórzy, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Problemy.",
       "install_preflight_rejected": "Jedna z kontroli na panelu zakończyła się niepowodzeniem, więc niczego nie zainstalowano, a dotychczasowe aplikacje pozostały na panelu. Sprawdź, czy to adres panelu, na którym chcesz przeprowadzić instalację, a następnie dodaj panel ponownie. Jeśli kontrola znów zakończy się niepowodzeniem, wykonaj kroki opisane na stronie [{recovery_address}]({recovery_url}).",
-      "install_artifact_rejected": "Home Assistant nie mógł pobrać aplikacji Panel Assistant lub przygotować jej do instalacji, więc aplikacja nie została zainstalowana. Sprawdź, czy Home Assistant ma dostęp do internetu i wolne miejsce na dysku, a następnie dodaj panel ponownie, podając ten sam adres. Jeśli problem się powtórzy, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Naprawy.",
-      "install_transport_failed": "Instalacja została przerwana, zanim cokolwiek zainstalowano na panelu. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Jeśli panel zapyta, czy zezwolić na połączenie, wyraź zgodę. Następnie dodaj panel ponownie, podając ten sam adres. Jeśli problem się powtórzy, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Naprawy.",
-      "install_package_failed": "Odrzucono instalację aplikacji Panel Assistant, więc aplikacja nie została zainstalowana. Sprawdź, czy na ekranie panelu pojawił się komunikat dotyczący instalacji, a w ustawieniach pamięci systemu Android sprawdź ilość wolnego miejsca. Następnie dodaj panel ponownie, podając ten sam adres. Jeśli instalacja znów zostanie odrzucona, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Naprawy.",
+      "install_artifact_rejected": "Home Assistant nie mógł pobrać aplikacji Panel Assistant lub przygotować jej do instalacji, więc aplikacja nie została zainstalowana. Sprawdź, czy Home Assistant ma dostęp do internetu i wolne miejsce na dysku, a następnie dodaj panel ponownie, podając ten sam adres. Jeśli problem się powtórzy, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Problemy.",
+      "install_transport_failed": "Instalacja została przerwana, zanim cokolwiek zainstalowano na panelu. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Jeśli panel zapyta, czy zezwolić na połączenie, wyraź zgodę. Następnie dodaj panel ponownie, podając ten sam adres. Jeśli problem się powtórzy, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Problemy.",
+      "install_package_failed": "Odrzucono instalację aplikacji Panel Assistant, więc aplikacja nie została zainstalowana. Sprawdź, czy na ekranie panelu pojawił się komunikat dotyczący instalacji, a w ustawieniach pamięci systemu Android sprawdź ilość wolnego miejsca. Następnie dodaj panel ponownie, podając ten sam adres. Jeśli instalacja znów zostanie odrzucona, postępuj zgodnie z komunikatem dotyczącym tego panelu w sekcji Ustawienia → System → Problemy.",
       "install_adb_blocked": "Oprogramowanie układowe tego panelu nie pozwala na instalowanie aplikacji przez ADB. Home Assistant nie mógł otworzyć na panelu aplikacji Pliki, aby przeprowadzić instalację z jej poziomu. W rezultacie nie zainstalowano Panel Assistant. Znajdź stronę tego panelu w serwisie panel-assistant.io. Jeśli instalacja ręczna jest możliwa, znajdziesz tam instrukcje.",
       "install_panel_tap_missing": "Home Assistant nie mógł w ciągu 15 minut potwierdzić, że na panelu zainstalowano tę wersję Panel Assistant, więc przestał czekać. Gdy będziesz przy panelu, dodaj go ponownie, podając ten sam adres, a następnie wykonaj wskazane kroki na ekranie panelu, aby zainstalować aplikację.",
       "install_launch_failed": "Aplikacja Panel Assistant jest zainstalowana na panelu, ale Home Assistant nie mógł jej uruchomić. Jeśli na panelu jest dostępna lista aplikacji, uruchom z niej Panel Assistant. Jeśli aplikacja się otworzy, dodaj panel ponownie, podając ten sam adres, aby nawiązać połączenie. Jeśli nie możesz jej otworzyć, wykonaj kroki opisane na stronie [{recovery_address}]({recovery_url}).",
@@ -1277,7 +1277,7 @@
       "message": "Adres panelu zmienił się podczas odczytu jego stanu"
     },
     "update_unavailable": {
-      "message": "Nie można teraz zainstalować tej aktualizacji na panelu. Sprawdź, czy panel jest włączony i połączony z Home Assistant, a następnie spróbuj ponownie. Jeśli w sekcji Naprawy w Home Assistant widnieje inny problem z tym panelem, najpierw go rozwiąż."
+      "message": "Nie można teraz zainstalować tej aktualizacji na panelu. Sprawdź, czy panel jest włączony i połączony z Home Assistant, a następnie spróbuj ponownie. Jeśli w sekcji Problemy w Home Assistant widnieje inny problem z tym panelem, najpierw go rozwiąż."
     },
     "update_busy": {
       "message": "Panel wykonuje inną operację. Spróbuj ponownie za kilka minut."
@@ -1298,7 +1298,7 @@
       "message": "Home Assistant nie mógł pobrać aktualizacji. Sprawdź połączenie Home Assistant z internetem, a następnie spróbuj ponownie."
     },
     "staged_app_mismatch": {
-      "message": "Plik odebrany przez panel nie odpowiadał tej aktualizacji, więc niczego nie zainstalowano. Spróbuj ponownie. Jeśli problem się powtórzy, w sekcji Naprawy otwórz zgłoszenie dotyczące tego panelu i wybierz Zapytaj programistę."
+      "message": "Plik odebrany przez panel nie odpowiadał tej aktualizacji, więc niczego nie zainstalowano. Spróbuj ponownie. Jeśli problem się powtórzy, w sekcji Problemy otwórz zgłoszenie dotyczące tego panelu i wybierz Zapytaj programistę."
     },
     "update_not_accepted": {
       "message": "Home Assistant nie otrzymał jednoznacznej odpowiedzi od panelu, więc aktualizacja mogła się nie rozpocząć. Sprawdź, czy panel jest włączony i połączony. Jeśli po kilku minutach aktualizacja nadal będzie dostępna, spróbuj ponownie."
@@ -1313,10 +1313,10 @@
       "message": "Nie udało się utworzyć kopii zapasowej panelu, więc niczego nie zainstalowano. W Panel Assistant otwórz widok Wszystkie panele, przejdź do karty Kopie zapasowe i wybierz Utwórz kopię zapasową teraz. Po pomyślnym utworzeniu kopii zapasowej ponownie uruchom aktualizację."
     },
     "build_verification_failed": {
-      "message": "Pobrana aktualizacja nie przeszła kontroli bezpieczeństwa, więc niczego nie zainstalowano. Spróbuj ponownie. Jeśli problem się powtórzy, w sekcji Naprawy otwórz zgłoszenie dotyczące tego panelu i wybierz Zapytaj programistę."
+      "message": "Pobrana aktualizacja nie przeszła kontroli bezpieczeństwa, więc niczego nie zainstalowano. Spróbuj ponownie. Jeśli problem się powtórzy, w sekcji Problemy otwórz zgłoszenie dotyczące tego panelu i wybierz Zapytaj programistę."
     },
     "release_verification_failed": {
-      "message": "Pobrana aktualizacja nie przeszła kontroli bezpieczeństwa, więc niczego nie zainstalowano. Spróbuj ponownie. Jeśli problem się powtórzy, w sekcji Naprawy otwórz zgłoszenie dotyczące tego panelu i wybierz Zapytaj programistę."
+      "message": "Pobrana aktualizacja nie przeszła kontroli bezpieczeństwa, więc niczego nie zainstalowano. Spróbuj ponownie. Jeśli problem się powtórzy, w sekcji Problemy otwórz zgłoszenie dotyczące tego panelu i wybierz Zapytaj programistę."
     },
     "upload_disabled": {
       "message": "Instalowanie aplikacji na tym panelu jest wyłączone. Na karcie Instalacja tego panelu włącz opcję „Zezwalaj na instalowanie pakietów APK na tym panelu”, a następnie spróbuj ponownie."
@@ -1337,10 +1337,10 @@
       "message": "Panel był zbyt obciążony, aby wykonać polecenie na czas. Poczekaj chwilę i spróbuj ponownie"
     },
     "failed": {
-      "message": "Panel nie mógł wykonać polecenia. Spróbuj ponownie. Jeśli problem się powtarza, sprawdź w sekcji Naprawy w Home Assistant, czy zgłoszono problem z tym panelem"
+      "message": "Panel nie mógł wykonać polecenia. Spróbuj ponownie. Jeśli problem się powtarza, sprawdź w sekcji Problemy w Home Assistant, czy zgłoszono problem z tym panelem"
     },
     "hardware_unavailable": {
-      "message": "Panel nie może teraz wykonać tej czynności. Jeśli problem się powtarza, sprawdź w sekcji Naprawy w Home Assistant, czy zgłoszono problem z tym panelem"
+      "message": "Panel nie może teraz wykonać tej czynności. Jeśli problem się powtarza, sprawdź w sekcji Problemy w Home Assistant, czy zgłoszono problem z tym panelem"
     },
     "dashboard_locked": {
       "message": "Panel nie otworzył tego elementu, ponieważ ma dostęp wyłącznie do pulpitu. Wyłącz na panelu blokadę pulpitu w systemie Android i spróbuj ponownie"
@@ -1355,7 +1355,7 @@
       "message": "Nie uruchomiono panelu ponownie, ponieważ ma włączoną blokadę ekranu i po ponownym uruchomieniu pozostałby zablokowany. Uruchom go ponownie ręcznie, gdy na miejscu będzie ktoś, kto może go odblokować"
     },
     "panel_identity_conflict": {
-      "message": "Home Assistant nie mógł powiązać tego panelu z zapisanymi dla niego elementami sterującymi i czujnikami, więc go nie wczytał. Jeśli panel jest wymieniony w sekcji Naprawy w Home Assistant, wykonaj instrukcje z odpowiedniego zgłoszenia. W przeciwnym razie usuń panel z integracji Panel Assistant w Home Assistant i dodaj go ponownie. Spowoduje to usunięcie elementów sterujących, czujników i ustawień panelu z Home Assistant i może spowodować wylogowanie panelu. Aplikacja i jej ustawienia pozostaną na panelu."
+      "message": "Home Assistant nie mógł powiązać tego panelu z zapisanymi dla niego elementami sterującymi i czujnikami, więc go nie wczytał. Jeśli panel jest wymieniony w sekcji Problemy w Home Assistant, wykonaj instrukcje z odpowiedniego zgłoszenia. W przeciwnym razie usuń panel z integracji Panel Assistant w Home Assistant i dodaj go ponownie. Spowoduje to usunięcie elementów sterujących, czujników i ustawień panelu z Home Assistant i może spowodować wylogowanie panelu. Aplikacja i jej ustawienia pozostaną na panelu."
     },
     "panel_unavailable": {
       "message": "Panel nie odpowiedział, więc polecenie mogło nie zostać wykonane. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie"
@@ -1391,7 +1391,7 @@
       "message": "Słowa budzące wybiera się w Panel Assistant wspólnie dla wszystkich paneli. Aby je zmienić, przejdź do widoku „Wszystkie panele”, otwórz kartę „Ustawienia” i znajdź sekcję „Asystent głosowy”."
     },
     "update_failed_on_panel": {
-      "message": "Aktualizacja na panelu {panel} nie została ukończona. Otwórz zgłoszenie dotyczące tego panelu w sekcji Naprawy, aby dowiedzieć się, co zrobić dalej. Szczegóły: {reason}"
+      "message": "Aktualizacja na panelu {panel} nie została ukończona. Otwórz zgłoszenie dotyczące tego panelu w sekcji Problemy, aby dowiedzieć się, co zrobić dalej. Szczegóły: {reason}"
     },
     "replacement_not_finished": {
       "message": "Home Assistant nadal próbuje zapisać informację o tym, że inny panel przejął rolę poprzedniego. Próby są ponawiane automatycznie."
@@ -1445,7 +1445,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1456,7 +1456,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1490,7 +1490,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1501,7 +1501,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1549,7 +1549,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1560,7 +1560,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1592,7 +1592,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1603,7 +1603,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1635,7 +1635,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1646,7 +1646,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1674,7 +1674,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Jeśli obecne słowo wybudzające na panelu {panel} nadal działa, możesz poczekać, aż wspólne słowo wybudzające będzie Ci potrzebne.\n\nPanel {panel} nie mógł dodać wspólnego słowa wybudzającego {wake_word}. Zgłosił komunikat „{reason}”.\n\nJak rozwiązać problem:\n1. Sprawdź, czy manifest .json i model .tflite pochodzą z tego samego pobranego pakietu microWakeWord.\n2. [Otwórz ustawienia słów wybudzających]({configure_url}), wyświetl ustawienia zaawansowane karty **Głos**, a następnie ponownie zaimportuj oba pliki. Jeśli komunikat informuje, że nazwa jest już używana, najpierw sprawdź słowa wybudzające dostępne na tym panelu. Import w tym miejscu zastępuje wspólną kopię i może zaktualizować inne panele.\n3. Jeśli na stronie widzisz opcję **Zmień w sekcji Wszystkie panele**, ale nie ma przycisku importu, potrzebujesz plików .json i .tflite wspólnego modelu. Jeśli ich nie masz, pozostaw wszystko bez zmian. Nadaj plikowi .json nową nazwę. Otwórz sekcję **Wszystkie panele** i wybierz **Ustawienia**, a następnie zaimportuj oba pliki w ustawieniach zaawansowanych karty **Asystent głosowy**. Oba słowa wybudzające mogą być wyświetlane pod tą samą nazwą, przy czym stare będzie nad nowym. Dla nowego słowa wybierz tę samą opcję w polu **Uruchamia**, a następnie odznacz stare słowo. Gdy nowe słowo będzie działać na panelu {panel} i pozostałych panelach, wybierz **Usuń** przy starym słowie. Spowoduje to usunięcie go ze wszystkich paneli. Jeśli nowe słowo nie działa, ponownie zaznacz stare i jeszcze raz ustaw dla niego opcję w polu **Uruchamia**.\n4. Jeśli pliki do siebie pasują, a panel nadal odrzuca model, wybierz **Zapytaj programistę** w tym zgłoszeniu w sekcji Naprawy.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Jeśli obecne słowo wybudzające na panelu {panel} nadal działa, możesz poczekać, aż wspólne słowo wybudzające będzie Ci potrzebne.\n\nPanel {panel} nie mógł dodać wspólnego słowa wybudzającego {wake_word}. Zgłosił komunikat „{reason}”.\n\nJak rozwiązać problem:\n1. Sprawdź, czy manifest .json i model .tflite pochodzą z tego samego pobranego pakietu microWakeWord.\n2. [Otwórz ustawienia słów wybudzających]({configure_url}), wyświetl ustawienia zaawansowane karty **Głos**, a następnie ponownie zaimportuj oba pliki. Jeśli komunikat informuje, że nazwa jest już używana, najpierw sprawdź słowa wybudzające dostępne na tym panelu. Import w tym miejscu zastępuje wspólną kopię i może zaktualizować inne panele.\n3. Jeśli na stronie widzisz opcję **Zmień w sekcji Wszystkie panele**, ale nie ma przycisku importu, potrzebujesz plików .json i .tflite wspólnego modelu. Jeśli ich nie masz, pozostaw wszystko bez zmian. Nadaj plikowi .json nową nazwę. Otwórz sekcję **Wszystkie panele** i wybierz **Ustawienia**, a następnie zaimportuj oba pliki w ustawieniach zaawansowanych karty **Asystent głosowy**. Oba słowa wybudzające mogą być wyświetlane pod tą samą nazwą, przy czym stare będzie nad nowym. Dla nowego słowa wybierz tę samą opcję w polu **Uruchamia**, a następnie odznacz stare słowo. Gdy nowe słowo będzie działać na panelu {panel} i pozostałych panelach, wybierz **Usuń** przy starym słowie. Spowoduje to usunięcie go ze wszystkich paneli. Jeśli nowe słowo nie działa, ponownie zaznacz stare i jeszcze raz ustaw dla niego opcję w polu **Uruchamia**.\n4. Jeśli pliki do siebie pasują, a panel nadal odrzuca model, wybierz **Zapytaj programistę** w tym zgłoszeniu w sekcji Problemy.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "support": "Zapytaj programistę",
               "ignore": "Ignoruj"
@@ -1682,7 +1682,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1693,7 +1693,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1749,7 +1749,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1760,7 +1760,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1786,7 +1786,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Ta naprawa dotyczy aktualizacji aplikacji na panelu {panel}. Jeśli panel działa zgodnie z oczekiwaniami, możesz z nią poczekać do czasu aktualizacji.\n\n1. Jeśli w sekcji Naprawy pojawi się też prośba o zezwolenie na aktualizacje na tym panelu, najpierw na nie zezwól.\n2. Wykonaj [kroki przywracania aktualizacji na tym panelu]({recovery_url}). Dowiesz się z nich, czy kontynuować w Home Assistant, czy podłączyć panel przez USB.\n3. Ta naprawa zniknie, gdy panel znów będzie mógł odbierać aktualizacje. Wróć wtedy do sekcji Aktualizacje w Home Assistant.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Ta naprawa dotyczy aktualizacji aplikacji na panelu {panel}. Jeśli panel działa zgodnie z oczekiwaniami, możesz z nią poczekać do czasu aktualizacji.\n\n1. Jeśli w sekcji Problemy pojawi się też prośba o zezwolenie na aktualizacje na tym panelu, najpierw na nie zezwól.\n2. Wykonaj [kroki przywracania aktualizacji na tym panelu]({recovery_url}). Dowiesz się z nich, czy kontynuować w Home Assistant, czy podłączyć panel przez USB.\n3. Ta naprawa zniknie, gdy panel znów będzie mógł odbierać aktualizacje. Wróć wtedy do sekcji Aktualizacje w Home Assistant.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "support": "Zapytaj programistę",
               "ignore": "Ignoruj"
@@ -1794,7 +1794,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1805,7 +1805,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1837,7 +1837,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -1848,7 +1848,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -1888,7 +1888,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -1902,11 +1902,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1949,7 +1949,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -1963,11 +1963,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2010,7 +2010,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2024,11 +2024,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2071,7 +2071,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2085,11 +2085,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2132,7 +2132,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2146,11 +2146,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2193,7 +2193,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2207,11 +2207,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2254,7 +2254,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2268,11 +2268,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2315,7 +2315,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2329,11 +2329,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2376,7 +2376,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2390,11 +2390,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2448,7 +2448,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2462,11 +2462,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2553,11 +2553,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2578,7 +2578,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2652,7 +2652,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2666,11 +2666,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2754,7 +2754,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2768,11 +2768,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2855,7 +2855,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -2869,11 +2869,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2911,7 +2911,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -2922,7 +2922,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -2954,7 +2954,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -2965,7 +2965,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -2997,7 +2997,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3008,7 +3008,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3032,7 +3032,7 @@
         "step": {
           "init": {
             "title": "Sprawdź adres sieciowy panelu",
-            "description": "Jeśli pulpit ścienny nadal działa, możesz go pozostawić włączonego, dopóki nie będziesz potrzebować funkcji sterowania panelem {panel} w Home Assistant.\n\nHome Assistant wstrzymał te funkcje, ponieważ nie udało się potwierdzić, że urządzenie odpowiadające pod adresem {address} to ten panel.\n\n1. Sprawdź bieżący adres sieciowy panelu na liście urządzeń połączonych z routerem i porównaj go z adresem {address}.\n2. Jeśli adres się zmienił albo panel został zresetowany lub wymieniony, [otwórz listę urządzeń Panel Assistant]({integration_url}) i ponownie dodaj panel pod jego bieżącym adresem.\n3. Jeśli adres jest taki sam, a to zgłoszenie w sekcji Naprawy nadal się pojawia, wybierz opcję Zapytaj programistę.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Jeśli pulpit ścienny nadal działa, możesz go pozostawić włączonego, dopóki nie będziesz potrzebować funkcji sterowania panelem {panel} w Home Assistant.\n\nHome Assistant wstrzymał te funkcje, ponieważ nie udało się potwierdzić, że urządzenie odpowiadające pod adresem {address} to ten panel.\n\n1. Sprawdź bieżący adres sieciowy panelu na liście urządzeń połączonych z routerem i porównaj go z adresem {address}.\n2. Jeśli adres się zmienił albo panel został zresetowany lub wymieniony, [otwórz listę urządzeń Panel Assistant]({integration_url}) i ponownie dodaj panel pod jego bieżącym adresem.\n3. Jeśli adres jest taki sam, a to zgłoszenie w sekcji Problemy nadal się pojawia, wybierz opcję Zapytaj programistę.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "support": "Zapytaj programistę",
               "ignore": "Ignoruj"
@@ -3040,7 +3040,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3051,7 +3051,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3083,7 +3083,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3094,7 +3094,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3136,7 +3136,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3147,7 +3147,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3200,7 +3200,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Naprawy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Raport został wysłany. Twój numer referencyjny to **{reference}**.\n\nJak rozwiązać problem:\n1. [Otwórz formularz zgłoszenia w serwisie GitHub z już wpisanym numerem referencyjnym]({issue_url}) i opisz wykonywane czynności. Tylko programista może odczytać raport, więc podawaj numer {reference} również w każdej dyskusji w serwisie GitHub i każdej wiadomości na Discordzie na temat tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu. Dopóki to zgłoszenie w sekcji Problemy pozostaje otwarte, po wybraniu **Zapytaj programistę** i **Automatycznie** ponownie zobaczysz ten sam numer referencyjny.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "support_report": {
             "title": "Skopiuj raport",
@@ -3214,11 +3214,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Naprawy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Wraz z błędem zostanie usunięty zapisany raport. Na panelu nic się nie zmieni.\n\nJak rozwiązać problem:\n1. Jeśli potrzebujesz [raportu]({guide_url}), zamknij to okno, ponownie otwórz to zgłoszenie w sekcji Problemy i najpierw wybierz **Zapytaj programistę**.\n2. Wybierz **Zatwierdź**, aby usunąć ten błąd i raport.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Naprawy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie udało się zakończyć ponownej próby, więc błąd i raport pozostają w sekcji Problemy.{retry_guidance}\n\nJak rozwiązać problem:\n1. Postępuj zgodnie z [instrukcjami naprawy]({repair_url}).\n2. Wybierz **Zatwierdź**, następnie **Zapytaj programistę** i **Ręcznie**, aby poznać przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -3293,7 +3293,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3304,7 +3304,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3343,7 +3343,7 @@
     },
     "another_home_assistant": {
       "title": "Panel {panel} jest zalogowany do innej instancji Home Assistant",
-      "description": "Funkcje sterowania panelem {panel} są tutaj niedostępne, dopóki panel jest zalogowany na innym serwerze Home Assistant. Jeśli chcesz nadal korzystać z tamtego serwera, możesz pozostawić wszystko bez zmian.\n\n1. Na ekranie samego panelu otwórz **Konfiguracja**, a następnie **Połączenie z Home Assistant**.\n2. Jeśli chcesz używać panelu tutaj, wpisz adres, pod którym otwierasz ten serwer Home Assistant, i zapisz zmiany.\n3. Połącz się ponownie i zaloguj się na konto, z którego ma korzystać panel. Jeśli panel ma pozostać na obecnym serwerze, pozostaw jego ustawienia bez zmian i zignoruj to zgłoszenie w sekcji Naprawy.\n\n[Dowiedz się więcej]({learn_more_url})"
+      "description": "Funkcje sterowania panelem {panel} są tutaj niedostępne, dopóki panel jest zalogowany na innym serwerze Home Assistant. Jeśli chcesz nadal korzystać z tamtego serwera, możesz pozostawić wszystko bez zmian.\n\n1. Na ekranie samego panelu otwórz **Konfiguracja**, a następnie **Połączenie z Home Assistant**.\n2. Jeśli chcesz używać panelu tutaj, wpisz adres, pod którym otwierasz ten serwer Home Assistant, i zapisz zmiany.\n3. Połącz się ponownie i zaloguj się na konto, z którego ma korzystać panel. Jeśli panel ma pozostać na obecnym serwerze, pozostaw jego ustawienia bez zmian i zignoruj to zgłoszenie w sekcji Problemy.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "remove_from_panel": {
       "title": "Potwierdź usunięcie Panel Assistant z panelu {panel}",
@@ -3380,7 +3380,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3391,7 +3391,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3426,12 +3426,12 @@
           "removal_adb_lease_switch_now": "Nic nie usunięto. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na tym panelu wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie włączyć debugowanie, na panelu w ustawieniach Panel Assistant w sekcji System włącz opcję ADB przez sieć (ustawienie zaawansowane). Panel teraz na to pozwala. Jeśli jest tam włączona opcja Pozostaw ADB wyłączone, zostanie ona wyłączona. Następnie spróbuj ponownie. Możesz też przywrócić panelowi możliwość połączenia się z Home Assistant (przez port samego serwera Home Assistant), a następnie spróbować ponownie. Nic więcej nie trzeba robić.",
           "removal_adb_lease_switch": "Nic nie usunięto. Aplikacja na panelu odpowiedziała, ale panel nie może połączyć się z Home Assistant, a Android Debug Bridge jest wyłączony. Aby rozwiązać problem, uruchom panel ponownie, odblokuj go, jeśli ma blokadę ekranu, poczekaj, aż się uruchomi, a następnie spróbuj ponownie. Jeśli wolisz nie uruchamiać go ponownie, odczekaj kilka minut (około {minutes}), na panelu w ustawieniach Panel Assistant w sekcji System włącz opcję ADB przez sieć (ustawienie zaawansowane), a następnie spróbuj ponownie.",
           "removal_adb_authorization": "Panel nie zaakceptował tej instancji Home Assistant dla Android Debug Bridge. Niczego nie usunięto. Najpierw wybierz „Zezwól na aktualizacje”, a następnie spróbuj ponownie.",
-          "removal_panel_changed": "Home Assistant nie mógł potwierdzić, że urządzenie pod tym adresem to nadal ten panel. Niczego nie usunięto. Na liście urządzeń podłączonych do routera sprawdź, czy panel nadal ma adres widoczny w Panel Assistant. Jeśli adres się zmienił, ponownie dodaj panel pod jego aktualnym adresem, a następnie spróbuj ponownie. Jeśli adres jest taki sam, w tym zgłoszeniu w sekcji Naprawy wybierz Zapytaj programistę.",
+          "removal_panel_changed": "Home Assistant nie mógł potwierdzić, że urządzenie pod tym adresem to nadal ten panel. Niczego nie usunięto. Na liście urządzeń podłączonych do routera sprawdź, czy panel nadal ma adres widoczny w Panel Assistant. Jeśli adres się zmienił, ponownie dodaj panel pod jego aktualnym adresem, a następnie spróbuj ponownie. Jeśli adres jest taki sam, w tym zgłoszeniu w sekcji Problemy wybierz Zapytaj programistę.",
           "removal_approval_required": "Ten panel wymaga zatwierdzenia, aby przekazać z powrotem kontrolę nad ekranem głównym. Niczego nie zmieniono i Panel Assistant nadal jest zainstalowany. Zatwierdź prośbę na panelu, a następnie ponownie wybierz Zatwierdź.",
           "removal_no_replacement_home": "Panel nie mógł oddać ekranu głównego innemu launcherowi: nie ma na nim innej aplikacji ekranu głównego, więc Panel Assistant to jedyne, co może wyświetlać. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj launcher lub ponownie włącz launcher producenta i spróbuj ponownie.",
           "removal_original_home_missing": "Panel nie mógł oddać ekranu głównego: {launcher}, launcher używany przed Panel Assistant, nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie {launcher} lub włącz go ponownie i spróbuj ponownie.",
           "removal_original_home_missing_unnamed": "Panel nie mógł oddać ekranu głównego: launcher używany przed Panel Assistant nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie ten launcher lub włącz go ponownie i spróbuj ponownie.",
-          "removal_ownership_unreadable": "Panel nie mógł odczytać zapisanego przez siebie wykazu aplikacji producenta, które wyłączył. Niczego nie usunięto. Uruchom panel ponownie, odblokuj go, jeśli ma włączoną blokadę ekranu, zaczekaj na zakończenie uruchamiania i spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, w tym zgłoszeniu w sekcji Naprawy wybierz Zapytaj programistę.",
+          "removal_ownership_unreadable": "Panel nie mógł odczytać zapisanego przez siebie wykazu aplikacji producenta, które wyłączył. Niczego nie usunięto. Uruchom panel ponownie, odblokuj go, jeśli ma włączoną blokadę ekranu, zaczekaj na zakończenie uruchamiania i spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, w tym zgłoszeniu w sekcji Problemy wybierz Zapytaj programistę.",
           "removal_package_state_unknown": "Panel nie mógł odczytać, które aplikacje są zainstalowane ani która jest jego ekranem głównym. Nic nie zostało usunięte. Spróbuj ponownie za chwilę.",
           "removal_home_not_handed": "Panel nie potwierdził, że inna aplikacja przejęła obsługę ekranu głównego, więc nie usunięto aplikacji Panel Assistant. Spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz na panelu ustawienia systemu Android, upewnij się, że inny program uruchamiający jest włączony i ustawiony jako aplikacja ekranu głównego, a następnie spróbuj ponownie.",
           "removal_brightness_not_restored": "Panel nie mógł przywrócić ustawień jasności sprzed instalacji aplikacji Panel Assistant, więc nie usunięto aplikacji Panel Assistant. Spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, uruchom ponownie panel, odblokuj go, jeśli ma blokadę ekranu, a następnie spróbuj ponownie.",
@@ -3466,7 +3466,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3477,7 +3477,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3513,7 +3513,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3524,7 +3524,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3535,11 +3535,11 @@
         },
         "abort": {
           "restart_unavailable": "Home Assistant nie uruchomił ponownie panelu {panel}. Może to zrobić tylko wtedy, gdy panel jest połączony i zgłasza, że nie ma włączonej blokady ekranu.\n\nAby rozwiązać problem:\n1. Uruchom ponownie panel {panel} ręcznie, gdy na miejscu będzie ktoś, kto w razie potrzeby go odblokuje.\n\n[Dowiedz się więcej]({learn_more_url})",
-          "root_unreadable": "Home Assistant nie mógł sprawdzić, czy panel {panel} ma uprawnienia root, dlatego nie uruchomił go ponownie.\n\nAby rozwiązać problem:\n1. Sprawdź, czy panel {panel} ma zasilanie i jest połączony z Home Assistant.\n2. Ponownie otwórz to zgłoszenie w sekcji Naprawy. Jeśli problem się powtarza, wybierz **Zapytaj programistę**.\n\n[Dowiedz się więcej]({learn_more_url})",
-          "panel_busy": "Inna operacja korzysta z panelu {panel}, więc Home Assistant nie uruchomił go ponownie.\n\nAby rozwiązać problem:\n1. Poczekaj na zakończenie operacji.\n2. Ponownie otwórz to zgłoszenie w sekcji Naprawy.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "root_unreadable": "Home Assistant nie mógł sprawdzić, czy panel {panel} ma uprawnienia root, dlatego nie uruchomił go ponownie.\n\nAby rozwiązać problem:\n1. Sprawdź, czy panel {panel} ma zasilanie i jest połączony z Home Assistant.\n2. Ponownie otwórz to zgłoszenie w sekcji Problemy. Jeśli problem się powtarza, wybierz **Zapytaj programistę**.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "panel_busy": "Inna operacja korzysta z panelu {panel}, więc Home Assistant nie uruchomił go ponownie.\n\nAby rozwiązać problem:\n1. Poczekaj na zakończenie operacji.\n2. Ponownie otwórz to zgłoszenie w sekcji Problemy.\n\n[Dowiedz się więcej]({learn_more_url})",
           "restart_failed": "Home Assistant nie mógł potwierdzić, że panel {panel} uruchomił się ponownie.\n\nAby rozwiązać problem:\n1. Sprawdź na panelu {panel}, czy uruchomił się ponownie. Jeśli tak, poczekaj, aż ponownie połączy się z Home Assistant.\n2. Jeśli nie, uruchom go ponownie ręcznie.\n\n[Dowiedz się więcej]({learn_more_url})",
           "entry_removed": "Ten panel nie jest już skonfigurowany w Home Assistant.\n\nAby rozwiązać problem:\n1. [Otwórz listę urządzeń Panel Assistant](/config/integrations/integration/panel_assistant), jeśli chcesz ponownie dodać panel.\n2. W przeciwnym razie zamknij to okno.\n\n[Dowiedz się więcej]({learn_more_url})",
-          "restart_started": "Home Assistant wysłał do panelu {panel} polecenie ponownego uruchomienia. To zgłoszenie zniknie z sekcji Naprawy, gdy panel ponownie się połączy i przestanie zgłaszać utratę uprawnień root.\n\nAby rozwiązać problem:\n1. Poczekaj, aż panel {panel} uruchomi się ponownie i połączy się z Home Assistant.\n2. Jeśli zgłoszenie nadal będzie na liście w sekcji Naprawy, otwórz je ponownie i wybierz **Zapytaj programistę**.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "restart_started": "Home Assistant wysłał do panelu {panel} polecenie ponownego uruchomienia. To zgłoszenie zniknie z sekcji Problemy, gdy panel ponownie się połączy i przestanie zgłaszać utratę uprawnień root.\n\nAby rozwiązać problem:\n1. Poczekaj, aż panel {panel} uruchomi się ponownie i połączy się z Home Assistant.\n2. Jeśli zgłoszenie nadal będzie na liście w sekcji Problemy, otwórz je ponownie i wybierz **Zapytaj programistę**.\n\n[Dowiedz się więcej]({learn_more_url})",
           "report_cleared": "Ten problem ustąpił, więc nie ma już czego wysłać.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak wykorzystywane są raporty dla pomocy technicznej]({guide_url}).\n2. Jeśli problem powróci, otwórz ponownie sekcję Problemy.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
@@ -3553,7 +3553,7 @@
         "step": {
           "init": {
             "title": "Dokończ konfigurację panelu",
-            "description": "Jeśli pulpit na panelu {panel} działa, sprawa może poczekać, aż będziesz potrzebować którejś z pozostałych funkcji konfiguracji.\n\n1. Przeczytaj [pomoc dotyczącą sekcji Naprawy]({learn_more_url}).\n2. Aby spróbować ponownie, wybierz opcję dokończenia konfiguracji teraz. Aby pozostawić panel bez zmian, wybierz opcję wyłączenia przypomnień o konfiguracji. Jeśli wyłączysz przypomnienia, Panel Assistant nadal może nie być w stanie pełnić funkcji ekranu głównego lub blokować ekranu, a zmiany konfiguracji właściwe dla tego modelu mogą pozostać niezastosowane. Wysłane już polecenia konfiguracji mogą nadal zostać wykonane. Przy następnej instalacji lub aktualizacji etap konfiguracji zostanie powtórzony.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Jeśli pulpit na panelu {panel} działa, sprawa może poczekać, aż będziesz potrzebować którejś z pozostałych funkcji konfiguracji.\n\n1. Przeczytaj [pomoc dotyczącą sekcji Problemy]({learn_more_url}).\n2. Aby spróbować ponownie, wybierz opcję dokończenia konfiguracji teraz. Aby pozostawić panel bez zmian, wybierz opcję wyłączenia przypomnień o konfiguracji. Jeśli wyłączysz przypomnienia, Panel Assistant nadal może nie być w stanie pełnić funkcji ekranu głównego lub blokować ekranu, a zmiany konfiguracji właściwe dla tego modelu mogą pozostać niezastosowane. Wysłane już polecenia konfiguracji mogą nadal zostać wykonane. Przy następnej instalacji lub aktualizacji etap konfiguracji zostanie powtórzony.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokończ konfigurację teraz",
               "stop_asking": "Nie pytaj ponownie",
@@ -3581,7 +3581,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól na debugowanie w systemie Android",
-            "description": "Aby dokończyć konfigurację, Home Assistant potrzebuje zgody systemu Android na panelu {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [informacje o sekcji Naprawy]({learn_more_url}).\n2. Wybierz Zatwierdź, aby poprosić system Android na panelu {panel} o zezwolenie na korzystanie z debugowania przez Home Assistant.\n\nDzięki tej zgodzie Home Assistant może dokończyć konfigurację i aktualizować aplikację panelu. Panel zapamięta tę zgodę. Aby ją później wycofać, na większości paneli wystarczy otworzyć **Opcje programistyczne** i wybrać **Cofnij autoryzacje debugowania USB**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Aby dokończyć konfigurację, Home Assistant potrzebuje zgody systemu Android na panelu {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [informacje o sekcji Problemy]({learn_more_url}).\n2. Wybierz Zatwierdź, aby poprosić system Android na panelu {panel} o zezwolenie na korzystanie z debugowania przez Home Assistant.\n\nDzięki tej zgodzie Home Assistant może dokończyć konfigurację i aktualizować aplikację panelu. Panel zapamięta tę zgodę. Aby ją później wycofać, na większości paneli wystarczy otworzyć **Opcje programistyczne** i wybrać **Cofnij autoryzacje debugowania USB**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -3591,7 +3591,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3602,7 +3602,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3619,11 +3619,11 @@
           "panel_browser_engine": "Nie można dokończyć konfiguracji panelu {panel}, ponieważ wbudowany silnik przeglądarki (WebView) jest zbyt stary, aby otworzyć Twój pulpit. Jeśli w sekcji Ustawienia > System > Aktualizacje jest dostępna aktualizacja dla panelu {panel}, zainstaluj ją. Na wielu panelach aktualizacja zawiera własny silnik przeglądarki. Jeśli nie ma aktualizacji lub pulpit nadal się nie wyświetla, wybierz poniżej „Zapytaj programistę”.",
           "panel_identity_changed": "Home Assistant nie mógł potwierdzić, że połączył się z panelem {panel}. Sprawdź adres panelu w Panel Assistant, zanim ponownie wybierzesz Zatwierdź.",
           "panel_build_changed": "Aplikacja na panelu {panel} zmieniła się w trakcie konfiguracji. Poczekaj na zakończenie aktualizacji, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
-          "panel_app_unmanaged": "Home Assistant nie może dokończyć konfiguracji z aplikacją działającą na panelu {panel}. Jeśli w sekcji Naprawy jest też zgłoszenie, że na panelu {panel} nadal działa stara aplikacja, najpierw wykonaj instrukcje z tego zgłoszenia. W przeciwnym razie wybierz poniżej Zapytaj programistę.",
+          "panel_app_unmanaged": "Home Assistant nie może dokończyć konfiguracji z aplikacją działającą na panelu {panel}. Jeśli w sekcji Problemy jest też zgłoszenie, że na panelu {panel} nadal działa stara aplikacja, najpierw wykonaj instrukcje z tego zgłoszenia. W przeciwnym razie wybierz poniżej Zapytaj programistę.",
           "ha_stopping": "Home Assistant jest zamykany. Otwórz ponownie to zgłoszenie naprawy po ponownym uruchomieniu Home Assistant.",
           "panel_installing": "Na panelu {panel} wciąż trwa instalacja. Poczekaj, aż się zakończy, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
           "panel_update_unverified": "Home Assistant nie mógł zweryfikować aktualizacji na panelu {panel}. Otwórz zgłoszenie naprawy aktualizacji panelu {panel} i postępuj zgodnie z instrukcjami. Następnie wróć tutaj i ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
-          "panel_update_pending": "Home Assistant czeka na możliwość zweryfikowania aktualizacji na panelu {panel}. Dokończ instalację lub udziel wymaganych zgód zgodnie z komunikatami systemu Android na panelu. Jeśli aktualizacja się nie zakończyła, zainstaluj ją ponownie w sekcji Aktualizacje w Home Assistant. Następnie wróć tutaj, jeśli to zgłoszenie w sekcji Naprawy jest nadal otwarte.",
+          "panel_update_pending": "Home Assistant czeka na możliwość zweryfikowania aktualizacji na panelu {panel}. Dokończ instalację lub udziel wymaganych zgód zgodnie z komunikatami systemu Android na panelu. Jeśli aktualizacja się nie zakończyła, zainstaluj ją ponownie w sekcji Aktualizacje w Home Assistant. Następnie wróć tutaj, jeśli to zgłoszenie w sekcji Problemy jest nadal otwarte.",
           "panel_connection_unavailable": "Home Assistant nie mógł skorzystać z połączenia do debugowania systemu Android potrzebnego do dokończenia konfiguracji panelu {panel}. Włącz na panelu debugowanie przez sieć (Android Debug Bridge). Jeśli panel nie ma takiego ustawienia, jak w przypadku urządzenia Meta Portal, podłącz go do komputera, na którym przeglądasz tę stronę, a następnie w sekcji Ustawienia → Urządzenia i usługi ponownie dodaj Panel Assistant i wybierz Zainstaluj przez USB na tym komputerze. Następnie ponownie wybierz Wyślij. Jeśli nadal się nie uda, wybierz poniżej Zapytaj programistę.",
           "panel_approval": "Panel {panel} wciąż wymaga Twojej zgody. Będąc przy panelu, ponownie wybierz Zatwierdź, a następnie udziel zgody dla Home Assistant, gdy na ekranie panelu pojawi się prośba.",
           "panel_admin_unconfirmed": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant ma na panelu {panel} uprawnienia administratora urządzenia, których potrzebuje do blokowania ekranu. Na panelu nie trzeba niczego zatwierdzać. Ponownie wybierz Zatwierdź. Jeśli próba znów się nie powiedzie, wybierz poniżej Zapytaj programistę.",
@@ -3672,7 +3672,7 @@
     },
     "sign_in_refused": {
       "title": "Home Assistant odrzucił próbę logowania panelu {panel}",
-      "description": "Pulpit na panelu {panel} nie może się zalogować. Zaloguj panel ponownie, zanim będzie Ci potrzebny.\n\nHome Assistant nie akceptuje już danych logowania zapisanych na tym panelu. Dzieje się tak, gdy usunięto te dane z konta lub przywrócono na panelu starsze ustawienia.\n\n1. Zaloguj panel na konto Home Assistant, z którego ma korzystać. Postępuj zgodnie z instrukcjami na ekranie samego panelu.\n2. To zgłoszenie zniknie z sekcji Naprawy, gdy Home Assistant zaakceptuje nowe logowanie.\n\n[Dowiedz się więcej]({learn_more_url})"
+      "description": "Pulpit na panelu {panel} nie może się zalogować. Zaloguj panel ponownie, zanim będzie Ci potrzebny.\n\nHome Assistant nie akceptuje już danych logowania zapisanych na tym panelu. Dzieje się tak, gdy usunięto te dane z konta lub przywrócono na panelu starsze ustawienia.\n\n1. Zaloguj panel na konto Home Assistant, z którego ma korzystać. Postępuj zgodnie z instrukcjami na ekranie samego panelu.\n2. To zgłoszenie zniknie z sekcji Problemy, gdy Home Assistant zaakceptuje nowe logowanie.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} nie połączył się z Home Assistant",
@@ -3688,7 +3688,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3699,7 +3699,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3723,7 +3723,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Elementy sterujące i strona na pasku bocznym dla panelu {panel} są niedostępne w Home Assistant. Napraw połączenie, zanim te funkcje będą Ci potrzebne.\n\nPanel jest zalogowany i próbuje połączyć się z {home_assistant}. Ponowne logowanie nie pomoże.\n\n1. Upewnij się, że panel jest połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową. Jeśli {home_assistant} to błędny adres tej instancji Home Assistant, otwórz menu **Konfiguracja** na ekranie samego panelu i zmień adres.\n2. Jeśli urządzenia oddziela zapora sieciowa lub osobna sieć, zezwól panelowi na połączenie z Home Assistant pod adresem {host} na porcie TCP {port}.\n3. Poczekaj, aż panel się połączy. Zgłoszenie zniknie wtedy z sekcji Naprawy.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Elementy sterujące i strona na pasku bocznym dla panelu {panel} są niedostępne w Home Assistant. Napraw połączenie, zanim te funkcje będą Ci potrzebne.\n\nPanel jest zalogowany i próbuje połączyć się z {home_assistant}. Ponowne logowanie nie pomoże.\n\n1. Upewnij się, że panel jest połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową. Jeśli {home_assistant} to błędny adres tej instancji Home Assistant, otwórz menu **Konfiguracja** na ekranie samego panelu i zmień adres.\n2. Jeśli urządzenia oddziela zapora sieciowa lub osobna sieć, zezwól panelowi na połączenie z Home Assistant pod adresem {host} na porcie TCP {port}.\n3. Poczekaj, aż panel się połączy. Zgłoszenie zniknie wtedy z sekcji Problemy.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "support": "Zapytaj programistę",
               "ignore": "Ignoruj"
@@ -3731,7 +3731,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3742,7 +3742,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3762,7 +3762,7 @@
     },
     "tls_1_3_app_update_required": {
       "title": "Panel {panel} wymaga aktualizacji aplikacji, aby połączyć się z Home Assistant",
-      "description": "Do czasu aktualizacji aplikacji panelu elementy sterujące i strona na pasku bocznym dla panelu {panel} są niedostępne w Home Assistant.\n\nPanel {panel} działa pod kontrolą systemu Android 8 lub 9 i nie może połączyć się z {home_assistant}, ponieważ połączenie wymaga TLS 1.3.\n\n1. W Home Assistant otwórz menu **Konfiguracja** tego panelu i wybierz **Zapytaj programistę**, aby uzyskać pomoc przy tej aktualizacji.\n2. Poczekaj, aż panel po aktualizacji ponownie się połączy. Zgłoszenie zniknie wtedy z sekcji Naprawy.\n\n[Dowiedz się więcej]({learn_more_url})"
+      "description": "Do czasu aktualizacji aplikacji panelu elementy sterujące i strona na pasku bocznym dla panelu {panel} są niedostępne w Home Assistant.\n\nPanel {panel} działa pod kontrolą systemu Android 8 lub 9 i nie może połączyć się z {home_assistant}, ponieważ połączenie wymaga TLS 1.3.\n\n1. W Home Assistant otwórz menu **Konfiguracja** tego panelu i wybierz **Zapytaj programistę**, aby uzyskać pomoc przy tej aktualizacji.\n2. Poczekaj, aż panel po aktualizacji ponownie się połączy. Zgłoszenie zniknie wtedy z sekcji Problemy.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "ha_certificate_untrusted": {
       "title": "Panel {panel} nie ufa certyfikatowi Home Assistant",
@@ -3770,11 +3770,11 @@
     },
     "ha_certificate_untrusted_owner": {
       "title": "Panel {panel} nie ufa certyfikatowi Home Assistant",
-      "description": "Do czasu rozwiązania problemu elementy sterujące i strona na pasku bocznym dla panelu {panel} są niedostępne w Home Assistant, a pulpit panelu może się nie wczytać.\n\nPanel jest zalogowany, ale nie może zweryfikować certyfikatu bezpiecznego połączenia z Home Assistant. Panel Assistant nie zdołał automatycznie rozwiązać tego problemu.\n\n1. Sprawdź, czy data i godzina na panelu są prawidłowe, aplikacja panelu jest aktualna, adres Home Assistant w menu **Konfiguracja** na ekranie samego panelu jest poprawny, a certyfikat nie wygasł.\n2. Jeśli certyfikat udostępnia odwrotny serwer proxy, skonfiguruj na nim certyfikat, któremu panel już ufa.\n3. Zgłoszenie zniknie z sekcji Naprawy, gdy panel ponownie się połączy. Jeśli tak się nie stanie, wybierz **Zapytaj programistę** w menu **Konfiguracja** tego panelu.\n\n[Dowiedz się więcej]({learn_more_url})"
+      "description": "Do czasu rozwiązania problemu elementy sterujące i strona na pasku bocznym dla panelu {panel} są niedostępne w Home Assistant, a pulpit panelu może się nie wczytać.\n\nPanel jest zalogowany, ale nie może zweryfikować certyfikatu bezpiecznego połączenia z Home Assistant. Panel Assistant nie zdołał automatycznie rozwiązać tego problemu.\n\n1. Sprawdź, czy data i godzina na panelu są prawidłowe, aplikacja panelu jest aktualna, adres Home Assistant w menu **Konfiguracja** na ekranie samego panelu jest poprawny, a certyfikat nie wygasł.\n2. Jeśli certyfikat udostępnia odwrotny serwer proxy, skonfiguruj na nim certyfikat, któremu panel już ufa.\n3. Zgłoszenie zniknie z sekcji Problemy, gdy panel ponownie się połączy. Jeśli tak się nie stanie, wybierz **Zapytaj programistę** w menu **Konfiguracja** tego panelu.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "remove_previous_apps": {
       "title": "Usuń aplikacje z poprzedniej konfiguracji panelu {panel}",
-      "description": "Możesz nadal korzystać z Panel Assistant na panelu {panel} i usunąć aplikacje z poprzedniej konfiguracji w dogodnym momencie.\n\nNa panelu {panel} nadal są aplikacje z konfiguracji używanej przed instalacją Panel Assistant: {apps}. Jeśli jedna z nich służyła wcześniej jako ekran główny panelu, zachowaj ją, jeśli rozważasz późniejsze usunięcie Panel Assistant. Będzie do tego potrzebna.\n\nAby usunąć aplikacje:\n1. Otwórz stronę [Instalacja]({panel_install}) panelu i odinstaluj tam każdą aplikację. Panel poprosi o potwierdzenie usunięcia każdej z nich. Panel Assistant pozostanie zainstalowany.\n2. Zgłoszenie zniknie z sekcji Naprawy przy następnym połączeniu panelu z Home Assistant.\n\nAby zachować aplikacje, zignoruj to zgłoszenie w sekcji Naprawy."
+      "description": "Możesz nadal korzystać z Panel Assistant na panelu {panel} i usunąć aplikacje z poprzedniej konfiguracji w dogodnym momencie.\n\nNa panelu {panel} nadal są aplikacje z konfiguracji używanej przed instalacją Panel Assistant: {apps}. Jeśli jedna z nich służyła wcześniej jako ekran główny panelu, zachowaj ją, jeśli rozważasz późniejsze usunięcie Panel Assistant. Będzie do tego potrzebna.\n\nAby usunąć aplikacje:\n1. Otwórz stronę [Instalacja]({panel_install}) panelu i odinstaluj tam każdą aplikację. Panel poprosi o potwierdzenie usunięcia każdej z nich. Panel Assistant pozostanie zainstalowany.\n2. Zgłoszenie zniknie z sekcji Problemy przy następnym połączeniu panelu z Home Assistant.\n\nAby zachować aplikacje, zignoruj to zgłoszenie w sekcji Problemy."
     },
     "renderer_below_floor": {
       "title": "Panel {panel} otrzymuje starszą wersję pulpitu Home Assistant",
@@ -3812,7 +3812,7 @@
           },
           "support": {
             "title": "Zapytaj programistę",
-            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Naprawy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Po wybraniu opcji „Automatycznie” do programisty Panel Assistant trafiają to zgłoszenie z sekcji Problemy, nazwa, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko programista może odczytać te dane.\n\n1. Przeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).\n2. Wybierz sposób zgłoszenia problemu, a następnie wybierz **Zatwierdź**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "how_to_report": "Sposób zgłaszania"
             }
@@ -3823,7 +3823,7 @@
           },
           "support_report": {
             "title": "Skopiuj raport",
-            "description": "Raport opisuje to zgłoszenie z sekcji Naprawy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu dostępne w Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu i identyfikatory panelu.\n\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia problemu z integracją Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "data": {
               "report": "Raport"
             },
@@ -3956,7 +3956,7 @@
       },
       "support": {
         "title": "Zapytaj programistę",
-        "description": "Użyj tej opcji, jeśli w sekcji Naprawy nie ma informacji o Twoim problemie, np. gdy stan czujnika jest nieznany lub występuje problem z obsługą głosową albo wyświetlaczem.\n\nOpcja „Automatycznie” wysyła twórcy Panel Assistant nazwę, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant, dane diagnostyczne samego panelu oraz ostatnie wpisy z jego dziennika. Tylko twórca może odczytać te dane. Do czasu wybrania opcji **Zatwierdź** żadne dane nie są odczytywane z panelu.\n\nPrzeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).",
+        "description": "Użyj tej opcji, jeśli w sekcji Problemy nie ma informacji o Twoim problemie, np. gdy stan czujnika jest nieznany lub występuje problem z obsługą głosową albo wyświetlaczem.\n\nOpcja „Automatycznie” wysyła twórcy Panel Assistant nazwę, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant, dane diagnostyczne samego panelu oraz ostatnie wpisy z jego dziennika. Tylko twórca może odczytać te dane. Do czasu wybrania opcji **Zatwierdź** żadne dane nie są odczytywane z panelu.\n\nPrzeczytaj, [jak wykorzystywane są raporty pomocy technicznej]({guide_url}).",
         "data": {
           "how_to_report": "Sposób zgłaszania"
         }
