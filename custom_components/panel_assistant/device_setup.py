@@ -37,6 +37,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
+from secrets import token_hex
 from typing import Any, Final
 
 from adb_shell.adb_device_async import AdbDeviceAsync
@@ -106,6 +107,7 @@ from .shelly_overlay import (
     async_reconcile_shelly_overlay_issue,
     async_record_shelly_overlay,
     has_shelly_launcher,
+    shelly_overlay_observed,
     shelly_overlay_shown,
 )
 from .status import web_viewer_too_old
@@ -114,7 +116,12 @@ from .update_panel_install import (
     _PERMISSION_REPAIR_ATTEMPTS,
     _PERMISSION_REPAIR_RETRY_SECONDS,
 )
-from .vendor_provisioning import ShellySetup
+from .vendor_provisioning import (
+    ShellySetup,
+    VendorResponseError,
+    parse_shelly_overlay,
+    shelly_overlay_set_command,
+)
 from .webview import supplied_profile_yaml
 
 _LOGGER = logging.getLogger(__name__)
@@ -1042,8 +1049,6 @@ async def async_admin_release(
     only when Android currently lists the admin, then reads back status and
     HOME.
     """
-    from secrets import token_hex
-
     if target.local_commands is not None:
         fields = await _async_typed(target, typed.VERB_OBSERVE, "move")
         return AdminClaim(
@@ -1103,8 +1108,6 @@ async def async_admin_claim(
 
     Only a successful, matching readback proves the admin, on either route.
     """
-    from secrets import token_hex
-
     if target.local_commands is not None:
         fields = await _async_typed(target, typed.VERB_ADMIN)
         active, home = typed.admin_from_fields(fields)
@@ -1698,14 +1701,51 @@ async def async_attempt(
                 for launch in LAUNCH_COMPONENTS[package]
                 for home in EQUIVALENT_HOME_COMPONENTS[launch]
             }
+            shelly_handled = False
+            if admin and vendor and shelly_overlay_shown(entry):
+                if target.local_commands is None:
+                    if shelly_overlay_observed(entry) != "absent":
+                        # An install denies the overlay before it knows this
+                        # choice. Restore even if HOME was handed back; an
+                        # absent launcher falls through to other vendor setup.
+                        require_current_attempt()
+                        current_try["step"] = "Shelly's buttons"
+                        nonce = token_hex(16)
+                        lines, section_status = adb._parse_single_section(
+                            await adb._async_shell(
+                                device,
+                                shelly_overlay_set_command(nonce, show=True),
+                                read_timeout=adb._READ_TIMEOUT_SECONDS,
+                            ),
+                            prefix="SHELLY_OVERLAY",
+                            nonce=nonce,
+                        )
+                        if section_status != 0:
+                            raise adb._MalformedAdbResponse
+                        observed_shelly = parse_shelly_overlay(lines)
+                        async_record_shelly_overlay(
+                            hass, entry, observed_shelly.launcher_overlay
+                        )
+                        shelly_handled = observed_shelly.launcher_overlay != "absent"
+                        if observed_shelly.launcher_overlay not in ("allow", "absent"):
+                            _LOGGER.warning(
+                                "Device setup on %s could not restore Shelly's "
+                                "buttons (%s)",
+                                entry.title,
+                                observed_shelly.launcher_overlay,
+                            )
+                else:
+                    shelly_handled = has_shelly_launcher(
+                        entry, snapshot=current_snapshot
+                    )
             if (
                 admin
                 and vendor
+                and not shelly_handled
                 # The grant step leaves it when the app declined the claim, as
                 # it does once the owner has chosen the app, or gave no answer.
                 and (not health.home_pending or chooser in (None, "deferred"))
                 and home in own_homes
-                and not (shelly_overlay_shown(entry) and has_shelly_launcher(entry))
             ):
                 # Native completion can finish HOME before this pass. Finish
                 # vendor commissioning only while the app still owns HOME;
@@ -1854,6 +1894,7 @@ async def async_attempt(
         InstallNetworkError,
         InstallJobError,
         HaPaneldError,
+        VendorResponseError,
         adb.InstallAdbError,
         adb._MalformedAdbResponse,
         adb._UnsafeAdbPacket,
