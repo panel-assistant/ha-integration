@@ -1041,27 +1041,24 @@ async def test_one_panels_traffic_never_evicts_another_panels_live_card(
     assert (await _tap(panel, ids[-1], "t", action="OK"))["success"]
 
 
-async def test_a_timed_out_card_cannot_emit_and_its_record_stays_listed(
+async def test_a_button_still_works_when_a_talk_has_outlasted_the_cards_timeout(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
 ) -> None:
+    """The panel takes a card away at its timeout, and keeps it while somebody talks."""
     entry = await _setup(hass, hass_read_only_user.id)
     panel = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
     )
-    notifier = hass.data[DOMAIN]["notifications"]
     timed = {**GARAGE, "data": {**GARAGE["data"], "timeout": 30}}
     nid = (await _deliver(hass, entry, panel, timed))["notification"]["id"]
-    expires = notifier.callbacks[nid].expires_at
-    assert expires is not None and 29 < expires - hass.loop.time() <= 30
     fired = async_capture_events(hass, "mobile_app_notification_action")
-    with patch.object(hass.loop, "time", return_value=expires):
-        assert not (await _tap(panel, nid, "late", action="CLOSE_GARAGE"))["success"]
+    with patch.object(hass.loop, "time", return_value=hass.loop.time() + 45):
+        assert (await _tap(panel, nid, "t", action="CLOSE_GARAGE"))["success"]
     await hass.async_block_till_done()
-    assert fired == [] and nid not in notifier.callbacks
-    assert nid in await _pending(hass, hass_ws_client)
+    assert [event.data["action"] for event in fired] == ["CLOSE_GARAGE"]
 
 
 async def test_several_uri_buttons_are_admitted_like_the_companion_app(

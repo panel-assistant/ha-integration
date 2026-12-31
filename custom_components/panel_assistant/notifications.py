@@ -381,8 +381,6 @@ class _CallbackRecord:
     actions: frozenset[str]
     sticky: bool
     event_data: dict[str, Any]
-    # Loop time after which the card's timeout has ended it, if it has one.
-    expires_at: float | None = None
     taps: deque[str] = field(default_factory=lambda: deque(maxlen=MAX_TAPS))
 
 
@@ -500,9 +498,6 @@ class PanelNotificationService(BaseNotificationService):
                 frozenset(action["action"] for action in notification["actions"]),
                 request.sticky,
                 event_data,
-                None
-                if "timeout" not in notification
-                else self.hass.loop.time() + notification["timeout"],
             )
             mine = [
                 key for key, held in self.callbacks.items() if held.entry_id == entry_id
@@ -588,10 +583,6 @@ class PanelNotificationService(BaseNotificationService):
         notification_id = msg["notification_id"]
         record = self.callbacks.get(notification_id)
         if record is None or record.entry_id != entry_id:
-            return False
-        if record.expires_at is not None and self.hass.loop.time() >= record.expires_at:
-            # Its card has timed out: the HA record stays, the buttons are gone.
-            del self.callbacks[notification_id]
             return False
         if msg["tap"] in record.taps:
             return True
