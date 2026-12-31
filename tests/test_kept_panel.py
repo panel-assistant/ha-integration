@@ -119,6 +119,11 @@ async def test_kept_panel_installs_into_its_original_entry(
 
     passes = _record_passes(monkeypatch)
     entry, device, entity = await _keep_loaded_panel(hass, hass_read_only_user.id)
+    registry = dr.async_get(hass)
+    named = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+    )
+    registry.async_update_device(named.id, name_by_user="Study wall")
     # Outside a reinstall, another account asking for the kept panel is still
     # a takeover for an administrator to confirm.
     issue = f"panel_user_mismatch_{entry.entry_id}"
@@ -210,7 +215,7 @@ async def test_kept_panel_installs_into_its_original_entry(
         confirm = await _choose_version(hass, choose)
         # The install offer says the panel rejoins its kept entry (F3-26).
         assert confirm["step_id"] == "confirm_reinstall_candidate"
-        assert confirm["description_placeholders"]["entry_title"] == entry.title
+        assert confirm["description_placeholders"]["entry_title"] == "Study wall"
         progress = await hass.config_entries.flow.async_configure(
             confirm["flow_id"], {}
         )
