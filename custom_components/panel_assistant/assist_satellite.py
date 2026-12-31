@@ -51,7 +51,7 @@ from .const import (
     DEFAULT_TIMER_RING_MINUTES,
     DOMAIN,
 )
-from .duck import RoomDuck
+from .duck import FOLLOW_UP_LIMIT, RoomDuck
 from .rest_api_fallback import paired_session_required
 from .runtime import HaPaneldConfigEntry
 from .shared_settings import async_shared_settings
@@ -223,6 +223,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._ring_ids: set[str] = set()
         # Wake words heard here, while the panels settle which of them answers.
         self.claims: set[asyncio.Future[bool]] = set()
+        # Until when the panel may start to listen for the answer to its question.
+        self._answer_until = 0.0
         # The players this panel turns down while it holds a conversation.
         self._duck: RoomDuck
 
@@ -461,9 +463,10 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
         A turn that runs as the timer finishes ends for it, as in Core; one that
         began since does not, nor does one that may begin once the panels settle
-        which of them answers. Nor does a broadcast or any other speech.
+        which of them answers, or once a question was asked. Nor does a broadcast
+        or any other speech.
         """
-        if self.claims:
+        if self.claims or self.hass.loop.time() < self._answer_until:
             return True
         if (turn := self._turn) is not None:
             return turn.ring is stopped
@@ -511,13 +514,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                             self._set_state(AssistSatelliteState(err.state))
                     except SatelliteBusyError:
                         pass  # another announcement plays; ring after it
+                    except HomeAssistantError as err:
+                        if not self.available:
+                            raise
+                        _LOGGER.debug("The panel could not ring this time: %s", err)
                     # The panel reports a stop as it ends the sound, so wait for it.
                     with contextlib.suppress(TimeoutError):
                         async with asyncio.timeout(RING_PAUSE):
                             await stopped.wait()
         except TimeoutError:
             pass  # it rang for as long as the panel's options say
-        except HomeAssistantError as err:  # busy, or the panel went away
+        except HomeAssistantError as err:  # the panel went away
             _LOGGER.warning("The panel could not ring for timer %s: %s", timer.id, err)
         finally:
             del self._rings[ring]
@@ -678,6 +685,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             self._duck.end(follow_up=False)
         self._run = run
         self._reply_run = run
+        self._answer_until = 0.0
         self._reply_session = None
         self._reply_streamed = False
         self._stream_url = None
@@ -932,6 +940,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._reply_session = None
         self._reply_run = None
         self._duck.end(follow_up=self._continue_conversation)
+        if self._continue_conversation:
+            self._answer_until = self.hass.loop.time() + FOLLOW_UP_LIMIT
         super().tts_response_finished()
 
     @callback
@@ -1061,7 +1071,10 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if played is None:
             raise _RingTooLate(self.state or AssistSatelliteState.IDLE)
         if not played:
+            self._ring_ids.discard(announce_id)  # nobody heard it
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="voice_announcement_disconnected",
             )
+        if listen_after:
+            self._answer_until = self.hass.loop.time() + FOLLOW_UP_LIMIT
