@@ -150,6 +150,14 @@ async def async_setup_entry(
     async_add_entities([PanelAssistSatellite(entry.entry_id)])
 
 
+class _RingTooLate(SatelliteBusyError):
+    """Somebody spoke to the panel, or took a call at it, before a ring was sent."""
+
+    def __init__(self, state: str) -> None:
+        super().__init__()
+        self.state = state
+
+
 class PanelAssistSatellite(AssistSatelliteEntity):
     """A panel that listens for its own wake words and speaks the replies.
 
@@ -208,6 +216,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         # Set when the owner stops the timer ringing now, and the task ringing it.
         self._ring_stopped: asyncio.Event | None = None
         self._ring_task: asyncio.Task[None] | None = None
+        # Every task still ringing: Core can lose the cancellation of one that a
+        # later timer took over.
+        self._rings: dict[asyncio.Task[Any] | None, asyncio.Event] = {}
         # The announcements this ring sent; only their stop answers it.
         self._ring_ids: set[str] = set()
         # The players this panel turns down while it holds a conversation.
@@ -435,25 +446,45 @@ class PanelAssistSatellite(AssistSatelliteEntity):
     @callback
     def async_call_taken(self) -> None:
         """Whoever takes a call at the panel has heard a ringing timer."""
-        if self._ring_stopped is not None:
+        if self._ring_stopped is not None and self._ring_ids:
             self._ring_stopped.set()
+
+    @property
+    def _turn(self) -> VoiceRun | None:
+        """The turn that listens or thinks, or whose reply still plays, if any."""
+        return self._run or (self._reply_run if self._reply_started else None)
+
+    def _ring_waits(self, stopped: asyncio.Event) -> bool:
+        """Whether a ring now would cut off what somebody says or hears.
+
+        A turn that runs as the timer finishes ends for it, as in Core; one that
+        began since does not. Nor does a broadcast or any other speech.
+        """
+        if (turn := self._turn) is not None:
+            return turn.ring is stopped
+        voice_stream = async_get_voice_stream(self.hass)
+        return (
+            voice_stream is not None
+            and self._session is not None
+            and voice_stream.playing(self._session.voice_stream_client_id)
+        )
 
     async def _async_ring(self, timer: TimerInfo, stopped: asyncio.Event) -> None:
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         minutes = (entry.options if entry else {}).get(
             CONF_TIMER_RING_MINUTES, DEFAULT_TIMER_RING_MINUTES
         )
-        rung = False
         ring = asyncio.current_task()
+        self._rings[ring] = stopped
         try:
             async with asyncio.timeout(minutes * 60.0) as limit:
-                # Core loses a cancellation that comes while it stops a turn, so
-                # a ring also ends once a later timer's has taken over.
                 while self._ring_task is ring and not stopped.is_set():
                     try:
-                        if self._run is not None and self._run.ring is stopped:
-                            pass  # a ring would cancel the wake word's check
-                        elif rung and async_talking(self.hass, self._entry_id):
+                        if self._ring_waits(stopped):
+                            pass
+                        elif self._ring_ids and async_talking(
+                            self.hass, self._entry_id
+                        ):
                             # Told once; the ringing waits until they hang up.
                             limit.reschedule(self.hass.loop.time() + minutes * 60.0)
                         elif timer.name:
@@ -465,7 +496,14 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                             await self.async_internal_announce(
                                 media_id=TIMER_FINISHED_URL, preannounce=False
                             )
-                        rung = True
+                    except _RingTooLate as err:
+                        # Core shows idle once an announcement is over; the turn
+                        # it was not sent over still listens, thinks or speaks.
+                        if self._turn is not None and (
+                            err.state != AssistSatelliteState.RESPONDING
+                            or self._reply_started
+                        ):
+                            self._set_state(AssistSatelliteState(err.state))
                     except SatelliteBusyError:
                         pass  # another announcement plays; ring after it
                     # The panel reports a stop as it ends the sound, so wait for it.
@@ -477,6 +515,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         except HomeAssistantError as err:  # busy, or the panel went away
             _LOGGER.warning("The panel could not ring for timer %s: %s", timer.id, err)
         finally:
+            del self._rings[ring]
             # A later timer's ring may already have taken over.
             if self._ring_task is ring:
                 self._ring_stopped = None
@@ -623,9 +662,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         options: dict[str, Any] = {}
         if voice_support is not None and run.wake_word_audio_ms is not None:
             options["wake_word_audio_ms"] = run.wake_word_audio_ms
-        # The owner speaking to the panel answers a ringing timer, once Core has
-        # accepted a wake word it checks.
-        if options:
+        # The owner speaking to the panel answers a timer that has rung, once Core
+        # has accepted a wake word it checks. One yet to ring waits for the turn.
+        if options or not self._ring_ids:
             run.ring = self._ring_stopped
         elif self._ring_stopped is not None:
             self._ring_stopped.set()
@@ -711,7 +750,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             ):
                 self._stream_url = url
         elif event.type is PipelineEventType.WAKE_WORD_END:
-            if run.ring is not None:
+            if run.ring is not None and self._ring_ids:
                 run.ring.set()
         elif event.type is getattr(PipelineEventType, "WAKE_WORD_REJECTED", None):
             self._outcome = "wake_word_rejected"
@@ -934,8 +973,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 translation_domain=DOMAIN, translation_key="voice_assistant_off"
             )
         announce_id = secrets.token_urlsafe(12)
-        if self._ring_task is not None and asyncio.current_task() is self._ring_task:
-            self._ring_ids.add(announce_id)
+        ring = self._rings.get(asyncio.current_task())
         future: asyncio.Future[bool] = self.hass.loop.create_future()
         self._announcements[announce_id] = (session.token, future)
         preannounce = announcement.preannounce_media_id
@@ -949,6 +987,26 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             "message": announcement.message,
             "listen_after": listen_after,
         }
+
+        def _wanted() -> bool:
+            """Whether this may still be sent; only a ring may be too late by now."""
+            return ring is None or (
+                # A later timer may have taken over the ring.
+                ring is self._ring_stopped
+                and not ring.is_set()
+                and not self._ring_waits(ring)
+            )
+
+        def _send(**stream: Any) -> bool:
+            if not _wanted():
+                return False
+            if ring is not None:
+                self._ring_ids.add(announce_id)
+            session.connection.send_message(
+                event_message(session.subscription_id, event | stream)
+            )
+            return True
+
         # Every panel this one call announces to plays one stream, in step.
         # A streamed panel is told to play before the stream's first frame,
         # and the announcement is finished when the stream ends for it.
@@ -956,20 +1014,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         def _play(stream_id: str) -> bool:
             if self._session is not session or future.done():
                 return False
-            session.connection.send_message(
-                event_message(
-                    session.subscription_id,
-                    event | {"stream": True, "stream_id": stream_id},
-                )
-            )
-            return True
+            return _send(stream=True, stream_id=stream_id)
 
         def _ended(outcome: str) -> None:
             if not future.done():
                 future.set_result(outcome != OUTCOME_FAILED)
 
         voice_stream = async_get_voice_stream(self.hass)
-        listener = Listener(session.voice_stream_client_id, _play, listen_after, _ended)
+        listener = Listener(
+            session.voice_stream_client_id, _play, listen_after, _ended, wanted=_wanted
+        )
+        played: bool | None = None
         try:
             streamed = voice_stream is not None and await voice_stream.async_announce(
                 (
@@ -985,12 +1040,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 if preannounce
                 else (announcement.media_id,),
             )
-            if not streamed:
-                session.connection.send_message(
-                    event_message(session.subscription_id, event)
-                )
-            async with asyncio.timeout(ANNOUNCE_TIMEOUT):
-                played = await future
+            if streamed or _send():
+                async with asyncio.timeout(ANNOUNCE_TIMEOUT):
+                    played = await future
         except TimeoutError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="voice_announcement_timeout"
@@ -1001,6 +1053,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 future.cancel()
             if voice_stream is not None:
                 await voice_stream.async_withdraw(listener)
+        if played is None:
+            raise _RingTooLate(self.state or AssistSatelliteState.IDLE)
         if not played:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,

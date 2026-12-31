@@ -9,7 +9,9 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
+from homeassistant.components.assist_satellite.const import DATA_COMPONENT
 from homeassistant.components.intent.timers import (
+    TimerEventType,
     TimersNotSupportedError,
     async_register_timer_handler,
 )
@@ -22,8 +24,10 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.panel_assistant import assist_satellite
 from custom_components.panel_assistant.const import DOMAIN
 
+from .test_broadcast import Sender
 from .test_calls import CALLS, CHANNELS, OFFERS, Caller, _hang_up
 from .test_transport import OTHER_DID, WsClientFactory, _receive, _send
 from .test_transport_commands import _report, _result
@@ -36,10 +40,28 @@ from .test_voice import (  # noqa: F401  (fixtures)
     _ready,
     _run,
     _satellite,
+    _turn_events,
     entry,
     pipeline,
 )
-from .test_voice_stream import _second_entry
+from .test_voice_stream import (  # noqa: F401  (fixtures)
+    CLIPS,
+    LINGERING,
+    Speaker,
+    Wire,
+    _clip,
+    _ClipView,
+    _fetched,
+    _native_voice_panel,
+    _pcm,
+    _second_entry,
+    _stream_command,
+    _until,
+    _voice_panel,
+    _whole,
+    base,
+    wires,
+)
 
 
 def _device(hass: HomeAssistant, entity_id: str) -> str:
@@ -736,6 +758,399 @@ async def test_an_accepted_wake_leaves_a_later_timer_ringing(
     await _played(panel, event)
     # It rings again, so the wake word did not answer it.
     await _played(panel, await _announcement(panel), outcome="stopped")
+
+
+class _Preparing:
+    """Rings whose sound takes Home Assistant a while to make ready."""
+
+    def __init__(self, *, streamed: bool) -> None:
+        self.streamed = streamed
+        self.began = asyncio.Event()
+        self.done = asyncio.Event()
+
+    async def announce(self, _key: Any, listener: Any, _urls: Any) -> bool:
+        self.listener = listener
+        self.began.set()
+        await self.done.wait()
+        return self.streamed and listener.play("stream")
+
+    async def hold(self) -> None:
+        """Wait until the next ring is being made ready, and keep it there."""
+        self.began.clear()
+        self.done.clear()
+        async with asyncio.timeout(5):
+            await self.began.wait()
+
+
+@pytest.fixture(params=[False, True], ids=["fetched", "streamed"])
+async def preparing(request: pytest.FixtureRequest) -> Any:
+    preparing = _Preparing(streamed=request.param)
+    preparing.done.set()
+    with patch(
+        "custom_components.panel_assistant.voice_stream.VoiceStream.async_announce",
+        lambda _stream, *args: preparing.announce(*args),
+    ):
+        yield preparing
+
+
+async def _end_turn(panel: Panel, run: int) -> None:
+    await panel.send({"type": "unsubscribe_events", "subscription": run})
+
+
+async def test_a_turn_begun_as_the_next_ring_is_prepared_answers_the_timer(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    preparing: _Preparing,
+) -> None:
+    """The panel ends a turn for a ring, so one that comes late costs the command."""
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await _timer(hass, _device(hass, entity_id))
+    await _played(panel, await _announcement(panel))
+    await preparing.hold()
+    run, _ = await _run(panel, "hey_jarvis")
+    preparing.done.set()
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert not pipeline.cancelled
+    assert hass.states.get(entity_id).state == "listening"
+
+    await _end_turn(panel, run)
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert hass.states.get(entity_id).state == "idle"
+
+
+@pytest.mark.parametrize("after_another", [False, True])
+async def test_a_timer_nobody_has_heard_yet_rings_once_the_turn_is_over(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    preparing: _Preparing,
+    after_another: bool,
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    device_id = _device(hass, entity_id)
+    if after_another:
+        await _timer(hass, device_id)
+        await _played(panel, await _announcement(panel))
+        await preparing.hold()
+    await _timer(hass, device_id)
+    await preparing.hold()
+    run, _ = await _run(panel, "hey_jarvis")
+    preparing.done.set()
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert not pipeline.cancelled
+
+    await _end_turn(panel, run)
+    async with asyncio.timeout(5):
+        while (event := (await panel.receive()).get("event") or {}).get(
+            "kind"
+        ) != "voice_announce":
+            pass
+    await _played(panel, event, outcome="stopped")
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+
+async def test_a_ring_being_prepared_waits_for_a_wake_word_to_be_checked(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    wake_check: _WakeCheck,
+    preparing: _Preparing,
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await _timer(hass, _device(hass, entity_id))
+    await _played(panel, await _announcement(panel))
+    await preparing.hold()
+    await _run(panel, "hey_jarvis", wake_word_audio_ms=1500)
+    async with asyncio.timeout(5):
+        await wake_check.started.wait()
+    preparing.done.set()
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert not wake_check.cancelled.is_set()
+
+    # It was not the wake word after all: nobody has answered the timer.
+    wake_check.verdict.set_result(PipelineEventType.WAKE_WORD_REJECTED)
+    async with asyncio.timeout(5):
+        ended = (await panel.receive())["event"]
+    assert ended == {"kind": "end", "outcome": "wake_word_rejected"}
+    # And goes on until somebody does.
+    await _played(panel, await _announcement(panel))
+    await _played(panel, await _announcement(panel), outcome="stopped")
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+
+async def test_a_ring_being_prepared_is_not_heard_in_a_call_taken_meanwhile(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    line: _Line,
+    preparing: _Preparing,
+) -> None:
+    panel, entity_id = line.panel, _satellite(hass, entry)
+    await _timer(hass, _device(hass, entity_id))
+    await _played(panel, await _announcement(panel))
+    await preparing.hold()
+    held = await line.call()
+    preparing.done.set()
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    await line.hang_up(held)
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert hass.states.get(entity_id).state == "idle"
+
+
+async def test_a_timer_nobody_has_heard_yet_still_rings_in_a_call_taken_meanwhile(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    line: _Line,
+    preparing: _Preparing,
+) -> None:
+    """Once, as when it finishes in a call, and on once they hang up."""
+    panel = line.panel
+    await _timer(hass, _device(hass, _satellite(hass, entry)))
+    await preparing.hold()
+    held = await line.call()
+    preparing.done.set()
+    await _played(panel, await _announcement(panel))
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    await line.hang_up(held)
+    await _played(panel, await _announcement(panel), outcome="stopped")
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+
+async def test_a_ring_that_a_later_timer_took_over_is_not_sent_for_it(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    line: _Line,
+    preparing: _Preparing,
+) -> None:
+    """The first one's sound is ready just as the second finishes."""
+    panel, entity_id = line.panel, _satellite(hass, entry)
+    await _timer(hass, _device(hass, entity_id))
+    await preparing.hold()
+    earlier = preparing.listener
+    satellite = hass.data[DATA_COMPONENT].get_entity(entity_id)
+    assert isinstance(satellite, assist_satellite.PanelAssistSatellite)
+    # In one step: the earlier ring's task has yet to hear that it is cancelled.
+    later: Any = SimpleNamespace(name=None)
+    satellite._timer_event(TimerEventType.FINISHED, later)
+    assert not earlier.play("stream")
+
+    await preparing.hold()
+    held = await line.call()
+    preparing.done.set()
+    # Nobody has heard the second one, so taking a call does not answer it.
+    await _played(panel, await _announcement(panel))
+    await line.hang_up(held)
+    await _played(panel, await _announcement(panel), outcome="stopped")
+
+
+async def test_a_ring_taken_over_while_it_ends_a_turn_leaves_the_next_command(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    preparing: _Preparing,
+) -> None:
+    """Core loses the cancellation of the earlier ring, which then goes on."""
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    satellite = hass.data[DATA_COMPONENT].get_entity(entity_id)
+    assert isinstance(satellite, assist_satellite.PanelAssistSatellite)
+    later: Any = SimpleNamespace(name=None)
+    # The turn is over by then, and the earlier ring is about to go on.
+    pipeline.on_cancel = lambda: hass.loop.call_soon(
+        satellite._timer_event, TimerEventType.FINISHED, later
+    )
+    await _run(panel, "hey_jarvis")
+    await _timer(hass, _device(hass, entity_id))
+    await preparing.hold()
+    assert pipeline.cancelled
+    pipeline.on_cancel, pipeline.cancelled = None, False
+    await _nothing_announced(panel)
+
+    run, _ = await _run(panel, "hey_jarvis")
+    preparing.done.set()
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert not pipeline.cancelled
+
+    await _end_turn(panel, run)
+    async with asyncio.timeout(5):
+        while (event := (await panel.receive()).get("event") or {}).get(
+            "kind"
+        ) != "voice_announce":
+            pass
+    await _played(panel, event, outcome="stopped")
+
+
+async def test_a_timer_first_rings_once_the_reply_is_over(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    preparing: _Preparing,
+) -> None:
+    """The reply plays on when Core is done with the turn, and so does its state."""
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await _timer(hass, _device(hass, entity_id))
+    await preparing.hold()
+    run, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    assert [event["kind"] for event in await _turn_events(panel, run)][-2:] == [
+        "play",
+        "end",
+    ]
+    preparing.done.set()
+    # Past the next rounds too.
+    await asyncio.sleep(0.4)
+    await _nothing_announced(panel)
+    assert hass.states.get(entity_id).state == "responding"
+
+    played = {"type": "panel_assistant/voice_played", "session": panel.token}
+    assert (await panel.send(played))["success"]
+    await _played(panel, await _announcement(panel), outcome="stopped")
+
+
+async def test_a_timer_that_waited_for_a_turn_still_sounds_once_in_a_call(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    line: _Line,
+    pipeline: FakePipeline,  # noqa: F811
+    preparing: _Preparing,
+) -> None:
+    panel = line.panel
+    await _timer(hass, _device(hass, _satellite(hass, entry)))
+    await preparing.hold()
+    run, _ = await _run(panel, "hey_jarvis")
+    preparing.done.set()
+    # Some rounds pass by while they speak.
+    await asyncio.sleep(0.4)
+    held = await line.call()
+    await _end_turn(panel, run)
+    async with asyncio.timeout(5):
+        while (event := (await panel.receive()).get("event") or {}).get(
+            "kind"
+        ) != "voice_announce":
+            pass
+    await _played(panel, event)
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    await line.hang_up(held)
+    await _played(panel, await _announcement(panel), outcome="stopped")
+
+
+@pytest.fixture
+def ringtone(
+    hass: HomeAssistant,
+    base: str,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> asyncio.Event:
+    """A timer's sound that Home Assistant can stream, once this is set."""
+    url = f"{base}/test_voice_stream/chime"
+    monkeypatch.setattr(assist_satellite, "TIMER_FINISHED_URL", url)
+    held: asyncio.Event = hass.data[_ClipView.name].held.setdefault(
+        "chime", asyncio.Event()
+    )
+    return held
+
+
+@LINGERING
+async def test_a_streamed_reply_is_heard_whole_before_a_timer_first_rings(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    base: str,  # noqa: F811
+    ringtone: asyncio.Event,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The panel has one player: a ring too late to be sent must not empty it."""
+    monkeypatch.setitem(CLIPS, "spoken", _clip(2.0))
+    pipeline.events[-2] = PipelineEvent(
+        PipelineEventType.TTS_END,
+        {"tts_output": {"url": f"{base}/test_voice_stream/spoken"}},
+    )
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    entity_id = _satellite(hass, entry)
+    await _timer(hass, _device(hass, entity_id))
+    await _until(lambda: "chime" in _fetched(hass))
+    run, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _turn_events(panel, run)
+    await _until(lambda: bool(speaker.streams and speaker.streams[0].chunks))
+    ringtone.set()
+    await asyncio.sleep(0.5)
+    assert hass.states.get(entity_id).state == "responding"
+
+    ringing = await _announcement(panel)
+    assert wire.ends[0]["outcome"] == "played"
+    assert speaker.seconds(0) == _whole(_pcm("spoken"))
+    await _played(panel, ringing, outcome="stopped")
+    await _until(lambda: len(wire.ends) == 2)
+
+
+@LINGERING
+async def test_a_broadcast_is_heard_whole_between_two_rings(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    ringtone: asyncio.Event,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> None:
+    room, wire, _ = await _native_voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires, also=["voice"]
+    )
+    panel = Panel(room.client, {"id": room.subscription, "result": room.result})
+    assert (await panel.configure())["success"]
+    await hass.async_block_till_done()
+    ringtone.set()
+    await _timer(hass, _device(hass, _satellite(hass, entry)))
+    await _announcement(panel)
+    ringtone.clear()
+    await _until(lambda: len(wire.ends) == 1)
+
+    sender = Sender(await hass_ws_client(hass, hass_read_only_access_token))
+    await sender.press([entry.entry_id])
+    await sender.speak(400)
+    await _stream_command(room)
+    ringtone.set()
+    await sender.speak(1000)
+    await sender.let_go()
+    assert await sender.results() == {entry.entry_id: "played"}
+    ringing = await _announcement(panel)
+    assert len(wire.ends) >= 2
+    await _played(panel, ringing, outcome="stopped")
+    await _until(lambda: len(wire.ends) == 3)
 
 
 async def _countdown(panel: Panel) -> list[tuple[str | None, int]]:

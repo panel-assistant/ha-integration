@@ -73,6 +73,8 @@ class FakePipeline:
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
         self.cancelled = False
+        # Called while a run is being cut off.
+        self.on_cancel: Callable[[], object] | None = None
         self.audio: list[bytes] = []
         self.events: list[Any] = [
             PipelineEvent(PipelineEventType.STT_START),
@@ -107,6 +109,10 @@ class FakePipeline:
                 self.audio.append(chunk)
         except asyncio.CancelledError:
             self.cancelled = True
+            # As in Core, a run that is cut off still says that it is over.
+            callback(PipelineEvent(PipelineEventType.RUN_END))
+            if self.on_cancel is not None:
+                self.on_cancel()
             raise
         for event in events:
             # A test paces the run with a coroutine function between events.

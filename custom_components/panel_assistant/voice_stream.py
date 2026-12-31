@@ -636,7 +636,8 @@ class Listener:
     """One panel's part in an announcement or a reply.
 
     ``play`` sends the message that tells the panel to play the stream it
-    names, and returns whether it was sent. ``ended`` hears the stream's
+    names, and returns whether it was sent. ``wanted`` is asked before that, and
+    before anything the panel plays is ended for it. ``ended`` hears the stream's
     outcome once it has ended for this panel. ``receipt`` is set just before
     that when the stream played and the panel will report on it: it resolves to
     the panel's own outcome, or never, so a wait for it needs a limit.
@@ -647,6 +648,7 @@ class Listener:
     listen_after: bool = False
     ended: Callable[[str], None] | None = None
     receipt: asyncio.Future[str] | None = None
+    wanted: Callable[[], bool] = lambda: True
 
 
 @dataclass(slots=True)
@@ -904,6 +906,10 @@ class VoiceStream:
             and bool(client.roles_by_family("player"))
         )
 
+    def playing(self, client_id: str | None) -> bool:
+        """Return whether a panel is on a stream, playing or about to."""
+        return client_id in self._playing
+
     async def async_announce(
         self, key: Hashable, listener: Listener, urls: tuple[str, ...]
     ) -> bool:
@@ -1035,8 +1041,11 @@ class VoiceStream:
             ]
             # Take these panels off what they were playing first, so its end
             # reaches each of them before the new stream does.
-            for listener in eligible:
+            for listener in list(eligible):
                 if not any(member is listener for member in listeners):
+                    continue
+                if not listener.wanted():
+                    eligible.remove(listener)
                     continue
                 assert listener.client_id is not None
                 if (old := self._playing.get(listener.client_id)) is not None:

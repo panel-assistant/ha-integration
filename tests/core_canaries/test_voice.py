@@ -427,6 +427,7 @@ async def test_a_wake_word_somebody_said(hass: HomeAssistant, connect: Connect) 
     panel = await connect()
     ring = asyncio.Event()
     panel.entity._ring_stopped = ring
+    panel.entity._ring_ids.add("ring")
     with voice_part(
         "PipelineEventType.WAKE_WORD_END for a wake word a panel heard",
         owners_lose="a ringing timer stopping when they speak to the panel",
