@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -20,7 +21,8 @@ from custom_components.panel_assistant.adb_protocol import (
 )
 from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
 from custom_components.panel_assistant.client_errors import CannotConnectError
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
+from custom_components.panel_assistant.device_setup import device_setup_issue_id
 from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 from custom_components.panel_assistant.install_executor import (
     async_get_install_executor,
@@ -76,6 +78,11 @@ async def test_try_again_that_reinstalls_a_known_panel_ends_as_done(
         "async_get_health",
         AsyncMock(return_value=health),
     )
+
+    async def setup_complete(self: HaPaneldClient) -> bool:
+        return await asyncio.sleep(0, True)
+
+    monkeypatch.setattr(HaPaneldClient, "async_get_setup_complete", setup_complete)
     monkeypatch.setattr(install_executor, "async_verify_installed_target", AsyncMock())
     monkeypatch.setattr(f"{PACKAGE}.config_flow.async_offer_ha_url", AsyncMock())
 
@@ -199,6 +206,9 @@ async def test_try_again_that_reinstalls_a_known_panel_ends_as_done(
     assert entries in ([], [added])
     assert fresh.consumed_entry_id == added.entry_id
     assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
+    if retained and not reloaded and CONF_DEVICE_SETUP_OWED in added.data:
+        setup = device_setup_issue_id(added.entry_id)
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup) is not None
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
     # So the dialog says so, instead of "Home Assistant could not finish adding
