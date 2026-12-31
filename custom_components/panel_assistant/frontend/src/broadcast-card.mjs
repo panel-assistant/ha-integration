@@ -361,6 +361,7 @@ class BroadcastCard extends HTMLElement {
 
   // The panels a press goes to, by room and by tile; without any, the card says why: `unsent` while the list is on its way.
   #chosen(unsent) {
+    this.#results.clear();
     const choices = this.#choices();
     if (!choices?.length) {
       this.#message = choices || this.#roomsFailed ? null : [unsent];
@@ -368,7 +369,6 @@ class BroadcastCard extends HTMLElement {
       return null;
     }
     const rooms = choices.filter(room => this.#selected(room));
-    this.#results.clear();
     this.#message = !rooms.length ? ['pickRoom'] : this.#hass.connection.connected === false ? ['connectionLost'] : null;
     return this.#message ? null : { rooms, groups: this.#groups().filter(group => group.rooms.some(room => rooms.includes(room))) };
   }

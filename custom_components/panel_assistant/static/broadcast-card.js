@@ -1492,10 +1492,11 @@ var U = class extends HTMLElement {
 		this.#Z();
 	}
 	#P(e) {
+		this.#_.clear();
 		let t = this.#E();
 		if (!t?.length) return this.#g = t || this.#c ? null : [e], this.#c && this.#w(), null;
 		let n = t.filter((e) => this.#M(e));
-		return this.#_.clear(), this.#g = n.length ? this.#e.connection.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#g ? null : {
+		return this.#g = n.length ? this.#e.connection.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#g ? null : {
 			rooms: n,
 			groups: this.#O().filter((e) => e.rooms.some((e) => n.includes(e)))
 		};
