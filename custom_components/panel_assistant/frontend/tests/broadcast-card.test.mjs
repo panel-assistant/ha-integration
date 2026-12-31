@@ -165,7 +165,7 @@ test('a hold sends the selected rooms, then buffered speech once the server is r
   assert.ok(page.connection.sent.every(bytes => bytes[0] === 7));
   assert.ok(page.microphone.track.stopped && contexts[0].closed);
   await page.press();
-  assert.equal(page.microphone.asked, 1, 'a press while finishing is ignored');
+  assert.equal(page.microphone.asked, 1, 'a press while finishing opens nothing');
   await page.end({ k: 'played' });
   assert.equal(page.connection.subs[0].removed, 1);
   assert.equal(page.talk.textContent, M.idle);
@@ -1015,4 +1015,37 @@ test('on a panel the app keeps the press, and talks to the Intercom of the room 
   call.fire('click');
   await app.say({ type: 'callStart', ok: false, reason: 'muted' });
   assert.deepEqual([page.connection.subs.length, page.$('status').textContent], [1, M.panelMuted]);
+});
+
+test('a press while another card on the page calls says that it came to nothing', async t => {
+  for (const onPanel of [false, true]) {
+    const { page, app } = onPanel ? await inPanel(t, 'k') : { page: await calling() };
+    const other = new Card();
+    other.setConfig({});
+    other.hass = page.hass;
+    other.isConnected = true;
+    other.connectedCallback();
+    t.after(() => { other.disconnectedCallback(); page.card.disconnectedCallback(); });
+    await tick();
+    if (onPanel) await app.say({ type: 'broadcastState', room: 'k', calls: true });
+    await page.press();
+    if (onPanel) { await page.ready(); await app.say({ type: 'broadcastTalk', ok: true }); } else { page.speak(); page.ready(); }
+    await page.letGo();
+    const last = page.connection.subs.at(-1), refused = onPanel ? M.panelBusy : M.nothingSent;
+    other.shadowRoot.querySelector('#call').fire('click');
+    await tick();
+    // While its own last broadcast finishes, and once that is over.
+    await page.press();
+    assert.deepEqual([page.talk.textContent, page.$('status').textContent], [M.finishing, refused]);
+    last.callback({ kind: 'end', rooms: { k: 'played', l: 'played' } });
+    await tick();
+    assert.deepEqual([page.talk.textContent, page.$('status').textContent], [M.idle, refused]);
+    await page.letGo();
+    await page.press();
+    assert.deepEqual([page.talk.textContent, page.$('status').textContent], [M.idle, refused]);
+    assert.ok(contexts.every(context => context.closed));
+    assert.equal(page.connection.subs.filter(sub => sub.message.type === 'panel_assistant/broadcast/start').length, 1);
+    other.disconnectedCallback();
+    page.card.disconnectedCallback();
+  }
 });

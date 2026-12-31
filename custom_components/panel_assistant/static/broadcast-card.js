@@ -1448,15 +1448,20 @@ var U = class extends HTMLElement {
 		return e.available && (this.#k() || !this.#d.has(this.#T(e)));
 	}
 	#j(e = null) {
-		if (this.#f || this.#p || V || !this.#e || !this.#O()) return;
-		let t = this.#M();
-		if (t) {
-			let { connection: n } = this.#e;
+		let t = this.#f?.phase === "finishing";
+		if (this.#f && !t || this.#p || !this.#e || !this.#O()) return;
+		if (t || V) {
+			this.#h = [V && this.#l ? "panelBusy" : "nothingSent"], this.#Y();
+			return;
+		}
+		let n = this.#M("nothingSent");
+		if (n) {
+			let { connection: t } = this.#e;
 			this.#f = {
 				phase: "starting",
 				pointer: e,
-				...t,
-				connection: n,
+				...n,
+				connection: t,
 				source: this.#l,
 				pending: [],
 				framer: C(),
@@ -1466,13 +1471,13 @@ var U = class extends HTMLElement {
 		}
 		this.#Y();
 	}
-	#M() {
-		let e = this.#w();
-		if (!e?.length) return this.#C(), null;
-		let t = e.filter((e) => this.#A(e));
-		return this.#g.clear(), this.#h = t.length ? this.#e.connection.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], t.length || this.#C(), this.#h ? null : {
-			rooms: t,
-			groups: this.#E().filter((e) => e.rooms.some((e) => t.includes(e)))
+	#M(e) {
+		let t = this.#w();
+		if (!t?.length) return this.#h = t || this.#c ? null : [e], this.#C(), null;
+		let n = t.filter((e) => this.#A(e));
+		return this.#g.clear(), this.#h = n.length ? this.#e.connection.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], n.length || this.#C(), this.#h ? null : {
+			rooms: n,
+			groups: this.#E().filter((e) => e.rooms.some((e) => n.includes(e)))
 		};
 	}
 	#N() {
@@ -1480,7 +1485,7 @@ var U = class extends HTMLElement {
 	}
 	async #P() {
 		if (this.#f || V || !this.#e || !this.#N()) return;
-		let e = this.#M();
+		let e = this.#M("callFailed");
 		if (e) {
 			let t = V = this.#p = {
 				phase: "calling",
@@ -1490,7 +1495,7 @@ var U = class extends HTMLElement {
 			};
 			if (t.source) z("callStart");
 			else {
-				t.player = new Audio();
+				t.player = new Audio(), this.#Y();
 				try {
 					t.stream = await navigator.mediaDevices.getUserMedia({ audio: {
 						echoCancellation: !0,

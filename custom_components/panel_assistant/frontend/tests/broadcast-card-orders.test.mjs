@@ -78,7 +78,6 @@ Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { 
     }
     if (mode === 'silent') track.lost = true;
     w.tracks.push(track);
-    if (owner === w.call && !owner.over) owner.shown = true;
     resolve({ track, getTracks: () => [track], getAudioTracks: () => [track] });
   }));
 } } });
@@ -111,12 +110,12 @@ globalThis.RTCPeerConnection = class {
 };
 window.loadCardHelpers = () => new Promise(resolve => later(300, () => resolve({ createCardElement: async () => ({ picture: true }) })));
 
-// What the owner knows: an attempt (a press or a call) is over, and why. A status of null is one no rule settles.
+// What the owner knows: an attempt (a press or a call) is over, and why.
 function end(attempt, why) {
   if (attempt.done || attempt.over) return;
   attempt.done = attempt.over = true;
   attempt.why = why;
-  if (attempt === w.newest) w.status = attempt.pressedAgain && !why ? null : why;
+  if (attempt === w.newest) w.status = why || (attempt.unsent ? M.nothingSent : '');
 }
 function lose(call, why) { if (call && !call.over) end(call, why); }
 
@@ -379,12 +378,11 @@ const canSpeak = () => !w.panel || Boolean(w.own);
 const usable = element => w.added && !element.disabled && !element.hidden;
 function attempt(by) {
   if (busyNow()) return null;
-  // Known: a press before the first list of areas arrives says nothing; see the test of its own below.
-  if (!w.list) { w.status = null; return null; }
   w.skipTiles = false;
   const rooms = chosen().map(room => room.id).sort();
   w.press = w.press?.done ? null : w.press;
   w.newest = null;
+  if (!w.list) { w.status = by === 'call' ? M.callFailed : M.nothingSent; return null; }
   if (!rooms.length || !w.connection.connected) { w.status = rooms.length ? M.connectionLost : 'choose'; return null; }
   const areas = Object.keys(AREAS).filter(id => choices().some(room => room.area.id === id && rooms.includes(room.id)))
     .map(id => ({ id, rooms: choices().filter(room => room.area.id === id).map(room => room.id) }));
@@ -392,8 +390,14 @@ function attempt(by) {
   return w.newest = { n: ++w.attempts, by, rooms, areas, said: [] };
 }
 function hold(by) {
-  // Known: a press while the last one is finishing is dropped without a word; see the test of its own below.
-  if (w.press && !w.press.done && !w.press.held) { w.press.pressedAgain = true; w.count.refusedPress++; }
+  if (w.press && !w.press.done && !w.press.held) {
+    // The last broadcast still finishes: this press starts nothing, now or later, and the card says so.
+    w.count.refused++;
+    if (chosen().map(room => room.id).sort().join() !== w.press.rooms.join()) w.count.changed++;
+    w.press.unsent = true;
+    w.press.limit = false;
+    return;
+  }
   const press = attempt(by);
   if (press) { w.press = Object.assign(press, { held: true }); w.count.presses++; }
 }
@@ -443,8 +447,7 @@ const STEPS = {
     if (w.panel) { app.touch('call'); app.lift('call'); }
     if (w.call && !w.call.over) { hangUp(); w.count.hungUp++; } else {
       const call = attempt('call');
-      // Known: until the browser gives its microphone the card does not show the call; see the test of its own below.
-      if (call) { w.call = Object.assign(call, { stage: 'calling', shown: w.panel }); w.count.calls++; }
+      if (call) { w.call = Object.assign(call, { stage: 'calling' }); w.count.calls++; }
     }
     fire(w.dial, 'click');
   },
@@ -479,6 +482,9 @@ const STEPS = {
     else if (state === 'failed' && app.microphone && app.call?.stage === 'talking') { const ended = app.call; app.call = app.microphone = null; app.callOver(ended, 'lost'); }
   },
   connection: state => w.connection[state](),
+  // A panel that is moved to another area, and a list that is read again at any moment.
+  move: ([id, area]) => { w.homes[id] = area; },
+  read: () => { if (w.added) w.connection.listeners.ready?.(); },
   room(id) { if (!w.offline.delete(id)) w.offline.add(id); },
   replace: () => { w.hass = { ...w.hass }; if (w.added) w.card.hass = w.hass; },
   remove() {
@@ -537,14 +543,13 @@ function check() {
     assert.equal(w.talk.disabled, !canSpeak());
     assert.equal(w.dial.disabled, !calling && (!canSpeak() || Boolean(press && !press.done)), 'Call can be pressed only while nothing else runs');
   }
-  if (!calling || call.shown) {
-    if (!w.stale) {
-      assert.equal(dial, !calling ? M.call : call.stage === 'calling' ? M.cancelCall : M.hangUp, 'the Call button says how the call stands');
-      assert.equal(w.talk.hidden, calling, 'Call and Hold to talk never run at once');
-      assert.equal(title, !calling || call.stage === 'calling' ? M.heading : call.stage === 'talking' ? call.name : M.connecting);
-    }
-    if (!calling) { assert.equal(w.$('picture').children.length, 0, 'no picture is left behind'); assert.ok(!call?.player?.srcObject, 'nobody is heard any more'); }
+  if (!w.stale) {
+    assert.equal(dial, !calling ? M.call : call.stage === 'calling' ? M.cancelCall : M.hangUp, 'the Call button says how the call stands');
+    assert.equal(w.talk.hidden, calling, 'Call and Hold to talk never run at once');
+    assert.equal(title, !calling || call.stage === 'calling' ? M.heading : call.stage === 'talking' ? call.name : M.connecting);
   }
+  if (!calling) { assert.equal(w.$('picture').children.length, 0, 'no picture is left behind'); assert.ok(!call?.player?.srcObject, 'nobody is heard any more'); }
+  if (press?.unsent && !press.done) assert.equal(status, M.nothingSent, 'a press while the last broadcast finishes says so');
   // Asked for an area, the card is quiet again once there was one.
   if (w.status === 'choose' && chosen().length) w.status = null;
   if (!busyNow() && w.status !== null && canSpeak() && !w.stale && w.list) {
@@ -552,16 +557,23 @@ function check() {
     else if (w.status === 'choose') assert.ok(status, 'a press with no area to go to says so');
     else assert.equal(status, w.status, 'the card says how the newest attempt ended');
   }
+  // The tiles show where a broadcast or call goes, or where the next one would.
+  const going = busyNow() ? (calling ? call : press).rooms : null;
+  if (!w.stale && w.list) for (const tile of w.$('areas').children) {
+    const to = choices().filter(room => room.area.id === tile.rowKey.slice(5)).some(room => (going ? going.includes(room.id) : chosen().includes(room)));
+    assert.equal(tile.getAttribute('aria-pressed'), String(to), 'a tile shows whether its area is spoken to');
+  }
   // One true result per area, for the newest press only.
   // Known and filed: the provisional results of a call that was called off locally stay (`skipTiles`).
-  if (w.stale || w.skipTiles || !w.list || (calling && !call.shown)) return;
+  if (w.stale || w.skipTiles || !w.list) return;
   if (w.newest?.by === 'call' && w.newest.over && !w.newest.ring?.over) return;
   const tiles = new Map(w.$('areas').children.map(tile => [tile.rowKey.slice(5), tile.line.textContent]));
   for (const area of Object.keys(AREAS)) {
     const rooms = choices().filter(room => room.area.id === area);
     assert.equal(tiles.has(area), rooms.length > 0);
     if (!rooms.length) continue;
-    const known = w.newest?.results?.get(area);
+    // An area that gained or lost a panel since claims nothing.
+    const claimed = w.newest?.results?.get(area), known = claimed?.map(([id]) => id).sort().join() === rooms.map(room => room.id).sort().join() ? claimed : undefined;
     assert.equal(tiles.get(area), line(rooms, known), `${AREAS[area]} shows the newest press's own result`);
   }
 }
@@ -580,11 +592,11 @@ async function pass(ms) {
     if (!next || next.due > until) break;
     clock = next.due;
     timers = timers.filter(timer => timer !== next);
-    next.fn();
     // What only time ends: a result that never came, a call that never connects or stays dropped.
     if (w.press && !w.press.done && w.press.waits <= clock) end(w.press, M.noResult);
     const { call } = w;
     if (call && !call.over && !w.panel && ((call.stage === 'connecting' && clock >= call.answered + CONNECT_MS) || clock >= call.dropped)) lose(call, call.stage === 'talking' ? M.callLost : M.callFailed);
+    next.fn();
     await tick();
     // Of what falls on the same moment, the order is nobody's promise.
     if (!timers.some(timer => timer.due === clock)) check();
@@ -594,11 +606,11 @@ async function pass(ms) {
 
 async function play(order, panel, lag = 20) {
   clock = 0; timers = []; app.reset(); app.microphone = null;
-  w = { panel, lag, appLag: 10, microphone: 'grant', link: 'ok', refusal: null, silent: false, busy: null, offline: new Set(), unticked: new Set(), own: null,
+  w = { panel, lag, appLag: 10, microphone: 'grant', link: 'ok', refusal: null, silent: false, busy: null, offline: new Set(), homes: {}, unticked: new Set(), own: null,
     list: null, stale: true, attempts: w?.attempts ?? 0, contexts: [], tracks: [], peers: [], casts: [], rings: [], offers: [], subs: [], down: new Set(), onTalk: new Set(),
     press: null, call: null, newest: null, status: '', added: true, count: w?.count ?? {} };
-  for (const name of ['presses', 'sent', 'spoken', 'results', 'refusedPress', 'calls', 'rang', 'answered', 'talked', 'hungUp']) w.count[name] ??= 0;
-  w.rooms = () => HOME.map(([id, name, area]) => ({ id, name, area: { id: area, name: AREAS[area] }, available: !w.offline.has(id) }));
+  for (const name of ['presses', 'sent', 'spoken', 'results', 'refused', 'changed', 'calls', 'rang', 'answered', 'talked', 'hungUp']) w.count[name] ??= 0;
+  w.rooms = () => HOME.map(([id, name, home]) => { const area = w.homes[id] ?? home; return { id, name, area: { id: area, name: AREAS[area] }, available: !w.offline.has(id) }; });
   w.connection = new Connection();
   document.visibilityState = 'visible';
   window.isSecureContext = !panel;
@@ -653,7 +665,7 @@ async function settle() {
     await tick(); check();
     await pass(500);
   }
-  w.offline.clear();
+  w.offline.clear(); w.homes = {};
   w.connection.listeners.ready();
   await pass(100);
   for (const [index, tile] of w.$('areas').children.entries()) if (w.unticked.has(tile.rowKey.slice(5))) STEPS.tile(index);
@@ -684,16 +696,20 @@ function random(seed) {
 const DECK = [[16, 'down', [1, 1, 1, 2]], [13, 'up', [1, 1, 1, 2]], [2, 'cancel', [1]], [2, 'taken', [1]], [5, 'key', ['down', 'down', 'up', 'up']], [11, 'call', [null]], [4, 'tile', [0, 1, 2]], [9, 'wait', [null]],
   [5, 'microphone', ['grant', 'grant', 'slow', 'slow', 'refuse', 'silent']], [1, 'lost', [null]], [3, 'lag', [20, 300, 900]], [2, 'appLag', [10, 150, 400]], [3, 'refusal', [null, 'busy', 'not_found']], [1, 'silent', [false, true]],
   [2, 'cut', [null]], [12, 'answer', [0, 1, 2]], [4, 'decline', [0, 1]], [1, 'busy', [null, 'l']], [3, 'theyHangUp', [null]], [5, 'link', ['ok', 'ok', 'fails', 'never', 'error', 'unheard']], [4, 'peer', ['disconnected', 'connected', 'failed']],
-  [4, 'connection', ['drop', 'back', 'back']], [2, 'room', ['l', 'b', 'd']], [2, 'replace', [null]], [2, 'remove', [null]], [3, 'add', [null]], [2, 'hide', [null]], [3, 'show', [null]], [1, 'leave', ['blur', 'pagehide']], [3, 'mute', [true, false]], [1, 'away', [true, false, false]]]
+  [4, 'connection', ['drop', 'back', 'back']], [4, 'room', ['l', 'b', 'd']], [2, 'move', [['l', 'bed'], ['l', 'hall'], ['b', 'hall'], ['b', 'bed']]], [2, 'read', [null]], [2, 'replace', [null]], [2, 'remove', [null]], [3, 'add', [null]], [2, 'hide', [null]], [3, 'show', [null]], [1, 'leave', ['blur', 'pagehide']], [3, 'mute', [true, false]], [1, 'away', [true, false, false]]]
   .flatMap(([times, ...card]) => Array(times).fill(card));
 const WAITS = [0, 0, 5, 40, 120, 400, 400, 1300, 1300, 1900, 3500, 6000, 13000];
 // Most presses are spoken into, and most calls ring before the next thing happens.
-const HELD = { down: [40, 400, 1300, 1300, 1900, 3500], up: [5, 40, 120, 400, 1900, 3500, 6000], key: [40, 400, 1300], call: [40, 400, 1300, 1300], answer: [40, 400, 1300, 3500] };
+const HELD = { down: [40, 400, 1300, 1300, 1900, 3500], up: [5, 40, 120, 400, 1900, 3500, 6000], room: [0, 40], move: [0, 40], key: [40, 400, 1300], call: [40, 400, 1300, 1300], answer: [40, 400, 1300, 3500] };
 function shuffle(seed) {
-  const next = random(seed), pick = list => list[Math.floor(next() * list.length)], order = [];
+  const next = random(seed), pick = list => list[Math.floor(next() * list.length)];
+  // Some homes begin with a panel that is off.
+  const off = pick([null, null, 'l', 'd']), order = off ? [['room', off, 0], ['read', null, 40]] : [];
   for (let left = 15 + Math.floor(next() * 11); left > 0; left--) {
     // What usually follows: a finger that is down lifts, one that lifted presses again, a call that rings is answered.
-    const [last, value] = order.at(-1) ?? [], usual = next() < 0.5 && ({ down: ['up', [value]], up: ['down', [value]], key: ['key', ['up']], call: ['answer', [0, 1, 2]], answer: ['peer', ['disconnected']], peer: ['peer', ['connected']] })[last];
+    const [last, value] = order.at(-1) ?? [], usual = next() < 0.5 && ({ down: ['up', [value]], up: ['down', [value]], key: ['key', ['up']], call: ['answer', [0, 1, 2]], answer: ['peer', ['disconnected']], peer: ['peer', ['connected']], room: ['read', [null]], move: ['read', [null]] })[last];
+    // A panel comes or goes while a broadcast finishes, and Talk is pressed again.
+    if (last === 'up' && next() < 0.15) order.push(['room', off ?? 'l', 0], ['read', null, 40], ['down', 1, pick(HELD.down)]);
     const [name, values] = usual || pick(DECK);
     order.push([name, pick(values), pick(HELD[name] ?? WAITS)]);
   }
@@ -721,7 +737,7 @@ for (const panel of [false, true]) test(`every order of ${panel ? 'a panel\'s ow
   }
   t.diagnostic(`${ORDERS} orders: ${JSON.stringify(w.count)}`);
   // The orders are worth something only while they hold these.
-  for (const [name, least] of Object.entries({ sent: 0.6, results: 0.5, refusedPress: 0.1, answered: 0.2, talked: 0.15, hungUp: 0.2 })) assert.ok(w.count[name] >= least * ORDERS, `enough orders hold ${name}: ${w.count[name]}`);
+  for (const [name, least] of Object.entries({ sent: 0.6, results: 0.5, refused: 0.1, changed: 0.02, answered: 0.2, talked: 0.15, hungUp: 0.2 })) assert.ok(w.count[name] >= least * ORDERS, `enough orders hold ${name}: ${w.count[name]}`);
 });
 
 // Two presses on a real panel sent nothing. The first: a finger woke the dark screen, 2.8 s later another held Talk
@@ -733,22 +749,32 @@ test('a press shortly after the screen woke, heard late by a busy page, is sent'
 });
 
 // The second: Talk held again 1.8 s after the finger of the last broadcast lifted, before its result was in.
-test('a press while the last broadcast is finishing opens nothing, and leaves the last result and the next press whole', async () => {
-  w = undefined;
-  await play([['down', 1, 1200], ['up', 1, 1850], ['down', 1, 1200], ['see', () => assert.deepEqual([w.count.presses, w.count.refusedPress, app.microphone, app.talk], [1, 1, null, null])], ['up', 1, 2000],
-    ['see', () => assert.deepEqual([w.count.sent, w.count.results], [1, 1])]], true);
+for (const panel of [false, true]) test(`a press while the last broadcast is finishing sends nothing, says so and starts nothing later, on ${panel ? 'a panel' : 'a phone'}`, async () => {
+  const shown = () => [w.count.presses, w.casts.length, w.count.results, w.talk.textContent, w.$('status').textContent];
+  for (const again of [['down', 1, 100], ['key', 'down', 100]]) {
+    w = undefined;
+    await play([['down', 1, 1200], ['up', 1, 1000], again,
+      ['see', () => assert.deepEqual(shown(), [1, 1, 0, M.finishing, M.nothingSent])], ['wait', null, 5000],
+      ['see', () => assert.deepEqual(shown(), [1, 1, 1, M.idle, M.nothingSent], 'the first result shows, and the finger still down starts nothing')],
+      ['see', () => assert.deepEqual([app.microphone ?? null, app.talk, w.contexts.filter(context => !context.closed)], [null, null, []])],
+      again[0] === 'key' ? ['key', 'up', 100] : ['up', 1, 100], ['down', 1, 1200], ['up', 1, 5000],
+      ['see', () => assert.deepEqual(shown(), [2, 2, 2, M.idle, ''], 'a new press works')]], panel);
+  }
 });
-
-// Faults known in the card: each fails until it is repaired.
-test('a press made while the last broadcast is finishing says that it was not sent', { todo: 'dropped without a word' }, async () => {
-  w = undefined;
-  await play([['down', 1, 1200], ['up', 1, 1850], ['down', 1, 3000], ['see', () => assert.ok(w.$('status').textContent)]], true);
+test('the press after a refused one goes to the rooms then shown, though one came online and one moved meanwhile', async () => {
+  for (const panel of [false, true]) {
+    w = undefined;
+    const rooms = () => w.casts.map(cast => cast.sub.message.rooms.includes('d'));
+    await play([['room', 'd', 0], ['read', null, 100], ['down', 1, 1200], ['up', 1, 1000], ['room', 'd', 0], ['move', ['l', 'bed'], 0], ['read', null, 100], ['down', 1, 5000],
+      ['see', () => assert.deepEqual([rooms(), w.count.changed], [[false], 1])], ['up', 1, 100], ['down', 1, 1200],
+      ['see', () => assert.deepEqual(rooms(), [false, true])], ['up', 1, 5000]], panel);
+  }
 });
-test('Call shows that it is calling while the browser still asks for the microphone', { todo: 'still says Call, and pressing it again calls it off' }, async () => {
+test('Call shows that it is calling while the browser still asks for the microphone', async () => {
   w = undefined;
   await play([['microphone', 'slow', 0], ['call', null, 500], ['see', () => assert.deepEqual([w.dial.textContent, w.talk.hidden], [M.cancelCall, true])]], false);
 });
-test('a press before the list of areas has arrived says that nothing was sent', { todo: 'dropped without a word' }, async () => {
+for (const [name, step, text] of [['press', ['down', 1, 300], M.nothingSent], ['call', ['call', null, 300], M.callFailed]]) test(`a ${name} before the list of areas has arrived says that it came to nothing`, async () => {
   w = undefined;
-  await play([['down', 1, 300], ['see', () => assert.ok(w.$('status').textContent)]], false, 900);
+  await play([step, ['see', () => assert.equal(w.$('status').textContent, text)]], false, 900);
 });
