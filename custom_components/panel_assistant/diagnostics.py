@@ -5,10 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .address import MANAGED_DIRECT_ENDPOINT
@@ -22,6 +25,8 @@ from .const import (
     CONF_WEBVIEW_OWNERSHIP,
     DOMAIN,
 )
+from .device_areas import entity_area_id
+from .entity_filter_delivery_plan import PanelFilterPlan, async_plan_panel_filter
 from .entity_filter_observations import native_filter_transport_selected
 from .entity_filter_shadow import async_collect_shadow
 from .entity_filter_store import DATA_DOCUMENTS
@@ -31,7 +36,7 @@ from .presence_sources import DATA_PRESENCE, PresenceSources
 from .repairs_restart import restart_pending
 from .runtime import HaPaneldConfigEntry, PanelSnapshot
 from .transport_protocol import CAPABILITY_ENTITY_FILTER
-from .transport_sessions import async_get_sessions, session_diagnostics
+from .transport_sessions import PanelSession, async_get_sessions, session_diagnostics
 
 # The record of an earlier move off MQTT names identities and MQTT IDs, and is
 # not shown. The supported channels are shown, but not the identity that
@@ -60,13 +65,82 @@ _HEALTH_KEYS_TO_REDACT = {
 _STATUS_KEYS_TO_REDACT = {"serial_number", "network_macs", "ownership"}
 
 
+def _areas_coverage(
+    hass: HomeAssistant,
+    plan: PanelFilterPlan,
+    session: PanelSession,
+    status: dict[str, Any],
+) -> dict[str, Any]:
+    """Compare possible Areas inputs with the plan, never certify rendered cards."""
+    if (
+        plan.status != "diagnostic"
+        or plan.user_id != session.user_id
+        or status["dashboard"] not in plan.scope
+    ):
+        return {"status": "unavailable"}
+
+    # Areas can use explicit environmental sensors outside their own area.
+    # Include all readable members, even ones a particular view might omit.
+    areas = list(ar.async_get(hass).async_list_areas())
+    area_ids = {area.id for area in areas}
+    members = {
+        entity_id
+        for area in areas
+        for entity_id in (area.temperature_entity_id, area.humidity_entity_id)
+        if entity_id
+    }
+    members.update(
+        entity.entity_id
+        for entity in er.async_get(hass).entities.values()
+        if entity_area_id(hass, entity) in area_ids
+    )
+    permissions = session.connection.user.permissions
+    candidates = {
+        entity_id
+        for entity_id in members
+        if hass.states.get(entity_id) is not None
+        and permissions.check_entity(entity_id, POLICY_READ)
+    }
+    missing = candidates.difference(plan.entity_ids)
+    applied = status["applied"]
+    matches = (
+        applied["authority"] == "server"
+        and applied["stream"] == "filtered"
+        and applied["pending"] is None
+        and applied["hash"] == plan.filter_hash
+        and applied["count"] == len(plan.entity_ids)
+    )
+    result = "render_check_required" if matches else "not_applied"
+    return {
+        "status": "missing_candidates" if missing else result,
+        "candidates": len(candidates),
+        "missing": len(missing),
+        "applied_matches": matches,
+    }
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: HaPaneldConfigEntry
 ) -> dict[str, Any]:
     """Return redacted diagnostics for a config entry."""
     shadow = await async_collect_shadow(hass, entry.entry_id)
+    documents = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+    sessions = async_get_sessions(hass)
+    current = sessions.get(entry.entry_id)
+    plan = None
+    if (
+        current is not None
+        and current.filter_status is not None
+        and documents is not None
+        and documents.areas_dashboards.intersection(
+            documents.scopes.get(entry.entry_id, ())
+        )
+    ):
+        plan = await async_plan_panel_filter(
+            hass, entry.entry_id, require_published_readiness=True
+        )
     transport = session_diagnostics(hass, entry.entry_id)
-    session = async_get_sessions(hass).get(entry.entry_id)
+    session = sessions.get(entry.entry_id)
     if (
         session is not None
         and session.filter_status is not None
@@ -85,7 +159,10 @@ async def async_get_config_entry_diagnostics(
                 for key in ("authority", "hash", "count", "stream", "pending")
             },
         }
-    documents = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+        if plan is not None and current is session:
+            transport["filter_status"]["areas_coverage"] = _areas_coverage(
+                hass, plan, session, status
+            )
     storage = async_get_panel_storage(hass)
     history = storage.get(entry.entry_id, entry.unique_id) if storage else None
     runtime = getattr(entry, "runtime_data", None)

@@ -185,6 +185,7 @@ class EntityFilterDocuments:
         self._running_ticks: dict[str, tuple[str, float]] = {}
         self._context_epoch = uuid.uuid4().hex
         self._context_fences: dict[str, int] = {}
+        self.areas_dashboards: set[str] = set()
         self._published_analyses: dict[str, tuple[Any, ...]] = {}
         self._pending_analyses: set[str] = set()
         self._raw_dirty: set[str] = set()
@@ -1704,6 +1705,9 @@ class EntityFilterDocuments:
                     # asked for nothing itself. The repeat has less to save.
                     self._fence_context(key)
                     self.schedule("refresh")
+            self.areas_dashboards = {
+                key for key, source in loaded.items() if source.uses_areas_strategy
+            }
             self._notify_documents()
 
     async def async_start(self) -> None:

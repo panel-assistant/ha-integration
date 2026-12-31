@@ -41,6 +41,12 @@ class LoadedDashboard:
         object.__setattr__(self, "streamline", streamline)
 
     @property
+    def uses_areas_strategy(self) -> bool:
+        """Whether Home Assistant generates the dashboard from area membership."""
+        strategy = (self._config or {}).get("strategy")
+        return isinstance(strategy, dict) and strategy.get("type") == "areas"
+
+    @property
     def config(self) -> dict[str, Any] | None:
         """Return a copy so analysis cannot drift from the captured identity."""
         return copy.deepcopy(self._config)
