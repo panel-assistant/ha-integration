@@ -544,7 +544,7 @@ async def test_a_stop_between_two_saves_loses_nothing(
             assert changes(was, home.place(entry_id)) == {}, landed
 
 
-@pytest.mark.parametrize("full", [False, True], ids=["slow", "full"])
+@pytest.mark.parametrize("full", [False, True], ids=["late", "full"])
 async def test_a_panel_gets_its_own_sign_in_once_its_entry_is_saved(
     home: Home, monkeypatch: pytest.MonkeyPatch, full: bool
 ) -> None:
@@ -568,12 +568,13 @@ async def test_a_panel_gets_its_own_sign_in_once_its_entry_is_saved(
         (row,) = json.loads(home.files()[ENTRIES])["data"]["entries"]
         return row["data"].get(CONF_TRANSPORT_USER_ID)
 
+    # A save that is not due yet, as holding one up would hold up this test too.
+    soon = config_entries.SAVE_DELAY
     disk.full = full
-    disk.writable.clear()
+    if not full:
+        monkeypatch.setattr(config_entries, "SAVE_DELAY", 600)
     client = await home.probed(FRESH)
     offer = asyncio.create_task(home.offer(client))
-    if full:
-        disk.writable.set()
     await asyncio.sleep(2)
     if full:
         # Core's start waits for this, and must not wait for the disk.
@@ -585,17 +586,16 @@ async def test_a_panel_gets_its_own_sign_in_once_its_entry_is_saved(
     assert "panel_assistant.local_account" not in home.files()
 
     disk.full = False
-    disk.writable.set()
-    if full:
-        # Core tries a failed save again with the next change to any entry.
-        home.hass.config_entries.async_update_entry(entry, title="beta")
+    # Core tries a failed save again with the next change to any entry.
+    home.hass.config_entries.async_update_entry(entry, title="beta")
+    await home.flush()
     grant = await home.take(client, await offer)
     # The panel starts to use it, which the entry on the disk does not say yet.
-    disk.writable.clear()
+    monkeypatch.setattr(config_entries, "SAVE_DELAY", 600)
     assert await home.call(FRESH, grant) == "accepted"
     killed, account = home.files(), saved_account()
     assert account not in (None, entry.data[CONF_TRANSPORT_USER_ID])
-    disk.writable.set()
+    monkeypatch.setattr(config_entries, "SAVE_DELAY", soon)
     await home.start(killed)
     await _loaded(home, entry.entry_id)
     assert await home.call(FRESH, grant) == "accepted"

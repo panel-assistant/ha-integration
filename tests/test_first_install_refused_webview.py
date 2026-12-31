@@ -11,7 +11,6 @@ download are stand-ins.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterator
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -173,7 +172,7 @@ class Panel:
 
 
 @pytest.fixture
-def panel_app(request: pytest.FixtureRequest) -> Iterator[Panel]:
+def panel_app(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Panel:
     """The panel's app and its ADB, behind the real selection and exchange."""
     panel = Panel(**getattr(request, "param", {}))
     seeded = seeded_target()
@@ -199,59 +198,57 @@ def panel_app(request: pytest.FixtureRequest) -> Iterator[Panel]:
         )
 
     module = "custom_components.panel_assistant.renderer_switch"
-    with (
-        patch.object(HaPaneldClient, "async_get_setup_state", setup),
-        patch.object(HaPaneldClient, "async_get_setup_complete", complete),
-        patch.object(HaPaneldClient, "async_get_status", status),
-        patch(
-            f"{module}.async_revalidate_install_target",
-            AsyncMock(side_effect=lambda _hass, pinned: pinned),
+    monkeypatch.setattr(HaPaneldClient, "async_get_setup_state", setup)
+    monkeypatch.setattr(HaPaneldClient, "async_get_setup_complete", complete)
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+    monkeypatch.setattr(
+        f"{module}.async_revalidate_install_target",
+        AsyncMock(side_effect=lambda _hass, pinned: pinned),
+    )
+    monkeypatch.setattr(
+        f"{module}.async_get_durable_adb_credential",
+        AsyncMock(return_value=SimpleNamespace(signer=object())),
+    )
+    monkeypatch.setattr(
+        f"{module}.async_probe_install_target",
+        AsyncMock(
+            return_value=InstallTargetProbe(
+                InstallTargetState.INSTALLED,
+                model=seeded.model,
+                serial=seeded.adb_serial,
+                primary_abi=seeded.primary_abi,
+                android_sdk=seeded.android_sdk,
+                available_bytes=panel.space,
+            )
         ),
-        patch(
-            f"{module}.async_get_durable_adb_credential",
-            AsyncMock(return_value=SimpleNamespace(signer=object())),
+    )
+    monkeypatch.setattr(
+        f"{module}.async_resolve_install_choice", AsyncMock(return_value=RELEASE)
+    )
+    monkeypatch.setattr(
+        f"{module}.async_download_install_artifact",
+        AsyncMock(return_value=SimpleNamespace(path="/private/gecko.apk")),
+    )
+    monkeypatch.setattr(f"{module}.async_cleanup_install_artifact", AsyncMock())
+    monkeypatch.setattr(f"{module}.async_update_installed_apk", panel.update)
+    monkeypatch.setattr(
+        f"{module}.async_preflight_install",
+        AsyncMock(
+            return_value=AdbPreflight(
+                seeded.adb_serial,
+                seeded.model,
+                seeded.primary_abi,
+                seeded.android_sdk,
+                AdbRootMode.ROOTLESS,
+                True,
+            )
         ),
-        patch(
-            f"{module}.async_probe_install_target",
-            AsyncMock(
-                return_value=InstallTargetProbe(
-                    InstallTargetState.INSTALLED,
-                    model=seeded.model,
-                    serial=seeded.adb_serial,
-                    primary_abi=seeded.primary_abi,
-                    android_sdk=seeded.android_sdk,
-                    available_bytes=panel.space,
-                )
-            ),
-        ),
-        patch(
-            f"{module}.async_resolve_install_choice", AsyncMock(return_value=RELEASE)
-        ),
-        patch(
-            f"{module}.async_download_install_artifact",
-            AsyncMock(return_value=SimpleNamespace(path="/private/gecko.apk")),
-        ),
-        patch(f"{module}.async_cleanup_install_artifact", AsyncMock()),
-        patch(f"{module}.async_update_installed_apk", panel.update),
-        patch(
-            f"{module}.async_preflight_install",
-            AsyncMock(
-                return_value=AdbPreflight(
-                    seeded.adb_serial,
-                    seeded.model,
-                    seeded.primary_abi,
-                    seeded.android_sdk,
-                    AdbRootMode.ROOTLESS,
-                    True,
-                )
-            ),
-        ),
-        patch(
-            f"{module}.async_start_installed_app",
-            AsyncMock(return_value=AppLaunch(LaunchOutcome.STARTED, "deferred")),
-        ),
-    ):
-        yield panel
+    )
+    monkeypatch.setattr(
+        f"{module}.async_start_installed_app",
+        AsyncMock(return_value=AppLaunch(LaunchOutcome.STARTED, "deferred")),
+    )
+    return panel
 
 
 async def _install_over_network(

@@ -18,7 +18,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiohttp import web
@@ -336,7 +336,7 @@ class FakePanel:
 
 @pytest.fixture
 async def panel(
-    tmp_path: Path, socket_enabled: None
+    tmp_path: Path, socket_enabled: None, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[tuple[FakePanel, TestServer]]:
     fake = FakePanel(tmp_path)
     app = web.Application()
@@ -380,21 +380,21 @@ async def panel(
         assert address == pin.pinned
         return HaPaneldClient(session, PanelAddress("127.0.0.1", server.port), **kwargs)
 
-    with (
-        patch.object(removal, "HaPaneldClient", side_effect=panel_client),
-        patch.object(
-            removal,
-            "async_get_durable_adb_credential",
-            AsyncMock(return_value=SimpleNamespace(signer=object())),
-        ),
-        patch.object(removal, "async_pin_install_target", AsyncMock(return_value=pin)),
-        patch.object(removal, "async_probe_install_target", fake.probe),
-        patch.object(install_adb, "_async_connect", AsyncMock(return_value=object())),
-        patch.object(install_adb, "_async_close", AsyncMock()),
-        patch.object(install_adb, "_parse_identity_root", lambda *_args: None),
-        patch.object(install_adb, "_async_shell", fake.shell),
-    ):
-        yield fake, server
+    monkeypatch.setattr(removal, "HaPaneldClient", MagicMock(side_effect=panel_client))
+    monkeypatch.setattr(
+        removal,
+        "async_get_durable_adb_credential",
+        AsyncMock(return_value=SimpleNamespace(signer=object())),
+    )
+    monkeypatch.setattr(
+        removal, "async_pin_install_target", AsyncMock(return_value=pin)
+    )
+    monkeypatch.setattr(removal, "async_probe_install_target", fake.probe)
+    monkeypatch.setattr(install_adb, "_async_connect", AsyncMock(return_value=object()))
+    monkeypatch.setattr(install_adb, "_async_close", AsyncMock())
+    monkeypatch.setattr(install_adb, "_parse_identity_root", lambda *_args: None)
+    monkeypatch.setattr(install_adb, "_async_shell", fake.shell)
+    yield fake, server
     await server.close()
 
 

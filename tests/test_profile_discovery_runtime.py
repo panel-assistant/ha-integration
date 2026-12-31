@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterator
 from ipaddress import ip_address
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import yaml
@@ -129,19 +128,19 @@ class Network:
 
 
 @pytest.fixture
-def network(hass: HomeAssistant) -> Iterator[Network]:
+def network(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Network:
     """HA discovers through the production config flow, with no panel app answering."""
     hass.set_state(CoreState.running)
     lan = Network(hass)
-    with (
-        patch.object(
-            runtime, "async_get_async_instance", AsyncMock(return_value=lan.shared)
-        ),
-        patch.object(runtime, "AsyncServiceBrowser", side_effect=lan.browser),
-        patch.object(runtime, "AsyncServiceInfo", side_effect=lan.info),
-        patch(HEALTH_CHECK, lan.health),
-    ):
-        yield lan
+    monkeypatch.setattr(
+        runtime, "async_get_async_instance", AsyncMock(return_value=lan.shared)
+    )
+    monkeypatch.setattr(
+        runtime, "AsyncServiceBrowser", MagicMock(side_effect=lan.browser)
+    )
+    monkeypatch.setattr(runtime, "AsyncServiceInfo", MagicMock(side_effect=lan.info))
+    monkeypatch.setattr(HEALTH_CHECK, lan.health)
+    return lan
 
 
 async def drain(hass: HomeAssistant) -> None:
