@@ -156,6 +156,7 @@ class _ClipView(HomeAssistantView):
         # A clip named here arrives slowly for as long as anyone reads it,
         # as a long reply that is still being spoken does.
         self.trickle: set[str] = set()
+        self.scrap = (512, 0.05)  # its bytes at a time, and the wait after each
 
     async def get(self, request: web.Request, name: str) -> web.StreamResponse:
         self.fetched.append(name)
@@ -166,9 +167,12 @@ class _ClipView(HomeAssistantView):
             response = web.StreamResponse()
             await response.prepare(request)
             with suppress(ConnectionResetError):
-                for offset in range(0, len(body), 512):
-                    await response.write(body[offset : offset + 512])
-                    await asyncio.sleep(0.05)
+                offset = 0
+                while offset < len(body):
+                    size, wait = self.scrap
+                    await response.write(body[offset : offset + size])
+                    offset += size
+                    await asyncio.sleep(wait)
                 await response.write_eof()
             return response
         if (rest := self.split.get(name)) is not None:
@@ -1476,6 +1480,88 @@ async def test_a_streamed_reply_plays_before_its_speech_has_finished(
     )
     # One download serves the whole reply.
     assert _fetched(hass) == ["spoken"]
+
+
+@LINGERING
+async def test_a_reply_says_that_it_goes_on_while_its_agent_is_silent(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The app gives up a stream it has heard nothing of for 10 s."""
+    assert voice_stream_module.REPLY_WAITING_INTERVAL < 10
+    monkeypatch.setattr(voice_stream_module, "REPLY_WAITING_INTERVAL", 0.05)
+    monkeypatch.setitem(CLIPS, "spoken", _clip(3.0, "mp3"))
+    rest = asyncio.Event()
+    hass.data[_ClipView.name].split["spoken"] = rest
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/spoken")
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _turn_events(panel, run_id)
+    await _until(lambda: bool(speaker.streams) and bool(speaker.streams[0].chunks))
+    voice_stream = voice_stream_module.async_get_voice_stream(hass)
+    assert voice_stream is not None
+    for socket in voice_stream._by_client.values():
+        socket.speaker_ready = True
+    # Nothing more of the reply comes, and the panel is told again and again.
+    await _until(lambda: len(wire.progress) >= 5)
+    assert not rest.is_set() and not wire.ends
+
+    rest.set()
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
+
+
+@LINGERING
+async def test_a_reply_that_comes_in_scraps_says_that_it_goes_on(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No single silence is long, yet a second of speech takes far too long."""
+    monkeypatch.setattr(voice_stream_module, "REPLY_WAITING_INTERVAL", 1.0)
+    monkeypatch.setitem(CLIPS, "scraps", _clip(6.0, "mp3"))
+    view = hass.data[_ClipView.name]
+    view.trickle.add("scraps")
+    # The decoder hands on 1 KiB at a time, each half a second after the last,
+    # and a second of speech takes two.
+    view.scrap = (128, 0.06)
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/scraps")
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _turn_events(panel, run_id)
+    await _until(lambda: bool(speaker.streams) and bool(speaker.streams[0].chunks))
+    voice_stream = voice_stream_module.async_get_voice_stream(hass)
+    assert voice_stream is not None
+    for socket in voice_stream._by_client.values():
+        socket.speaker_ready = True
+    # Once for each second of speech would be three times.
+    await _until(lambda: len(wire.progress) >= 5)
+    assert not wire.ends
+
+    view.scrap = (4096, 0)
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
 
 
 @LINGERING
